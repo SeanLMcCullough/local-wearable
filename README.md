@@ -1,7 +1,7 @@
 # Local Wearable
 
 Own your wearable's data: a local-first Android app and Home Assistant integration.
-No vendor app, no vendor cloud. Works with the Anko smart ring (SKU 43721191).
+No vendor app, no vendor cloud.
 
 **Status:** early development. The desktop test bench and the Kotlin protocol
 library exist; the app and Home Assistant integration do not yet.
@@ -9,6 +9,17 @@ library exist; the app and Home Assistant integration do not yet.
 - [Architecture](docs/architecture.md)
 - [Ring protocol](docs/protocol.md)
 - [Test bench](bench/README.md)
+
+## Supported rings
+
+| Ring | Advertised name | Firmware | Status |
+|---|---|---|---|
+| Anko smart ring, SKU 43721191 (Kmart, Target Australia) | `Anko43721191` | `00010056V114` | In development: steps and heart rate history read; sleep not yet confirmed |
+| Other Anko smart ring SKUs | `Anko<SKU>` | | Untested, expected to work |
+| Other rings that use the JRing app | Varies | | Untested, may share the protocol |
+
+If you try another ring, please open an issue with its advertised name, its firmware
+version and what worked. Leave out its MAC address.
 
 This is an independent project, not affiliated with Kmart, Target or the ring's
 manufacturer. It is not a medical device.
