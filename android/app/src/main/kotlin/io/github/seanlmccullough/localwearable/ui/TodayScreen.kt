@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -37,6 +38,7 @@ import io.github.seanlmccullough.localwearable.data.Range
 import io.github.seanlmccullough.localwearable.data.Reading
 import io.github.seanlmccullough.localwearable.data.Ring
 import io.github.seanlmccullough.localwearable.energy.EnergyUnit
+import io.github.seanlmccullough.localwearable.sync.SyncStatus
 import io.github.seanlmccullough.localwearable.ui.ring.RingFinish
 import io.github.seanlmccullough.localwearable.ui.ring.RingIllustration
 import io.github.seanlmccullough.localwearable.ui.ring.RingPose
@@ -111,16 +113,19 @@ private fun Summary(
     onMeasure: () -> Unit,
     onAddProfile: () -> Unit,
 ) {
-    val busy = today.sync.running || today.measure.running
+    val isSyncing = today.sync?.isSyncing == true
+    val busy = isSyncing || today.measure.running
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            ring.lastSyncedAt?.let { stringResource(R.string.last_synced, formatTime(it)) } ?: stringResource(R.string.never_synced),
-            Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { today.sync?.let { SyncTimes(it) } }
         RingIllustration(ring.finish ?: RingFinish.SILVER, ring.size, RingPose.LYING, 88.dp)
     }
-    today.sync.error?.let {
-        Text(stringResource(R.string.sync_failed, it), color = MaterialTheme.colorScheme.error)
+    if (today.sync?.isLate == true) LateNotice(today.sync)
+    val label = @Composable { Text(stringResource(if (isSyncing) R.string.syncing else R.string.sync_now)) }
+    // Stands out only when pressing it might help.
+    if (today.sync?.isLate == true || ring.lastSyncedAt == null) {
+        Button(onSync, Modifier.fillMaxWidth(), enabled = !busy) { label() }
+    } else {
+        OutlinedButton(onSync, Modifier.fillMaxWidth(), enabled = !busy) { label() }
     }
     MetricCard(R.string.heart_rate, today.heartRate?.let { stringResource(R.string.bpm, it.value) }) {
         today.heartRate?.let { Text(stringResource(R.string.measured_at, formatTime(it.at))) }
@@ -137,8 +142,44 @@ private fun Summary(
         }
     }
     MetricCard(R.string.battery, ring.batteryPercent?.let { stringResource(R.string.percent, it) })
-    Button(onClick = onSync, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(if (today.sync.running) R.string.syncing else R.string.sync_now))
+}
+
+@Composable
+private fun SyncTimes(status: SyncStatus) {
+    Text(
+        status.lastSyncedAt?.let { stringResource(R.string.last_synced, formatTime(it)) } ?: stringResource(R.string.never_synced),
+    )
+    val failure = status.failure
+    val detail =
+        when {
+            status.isSyncing -> stringResource(R.string.syncing)
+
+            // The notice explains lateness in full.
+            failure != null && !status.isLate -> stringResource(R.string.last_try_failed, formatTime(failure.at), failure.reason)
+
+            else -> null
+        }
+    detail?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+    if (!status.isSyncing) {
+        Text(
+            status.nextAt?.let { stringResource(R.string.next_sync, formatTime(it)) } ?: stringResource(R.string.next_sync_due),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+@Composable
+private fun LateNotice(status: SyncStatus) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = colors.errorContainer, contentColor = colors.onErrorContainer),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.sync_late), style = MaterialTheme.typography.titleMedium)
+            status.failure?.let { Text(stringResource(R.string.last_try_failed, formatTime(it.at), it.reason)) }
+            Text(stringResource(R.string.sync_late_help))
+        }
     }
 }
 
@@ -210,7 +251,7 @@ private fun TodayPreview() {
     val ring = Ring("02:00:00:00:00:01", "Ring", batteryPercent = 75, lastSyncedAt = 1_767_286_800)
     val heartRate = Reading(ring.id, Metric.HEART_RATE, 1_767_286_800, 72)
     MaterialTheme {
-        TodayScreen(Today(ring, heartRate, Range(58, 104), 4321, null, Task(), Task(), EnergyToday(EnergyUnit.KILOJOULES, 5400, 1200)), {
+        TodayScreen(Today(ring, heartRate, Range(58, 104), 4321, null, null, Task(), EnergyToday(EnergyUnit.KILOJOULES, 5400, 1200)), {
         }, {}, {}, {})
     }
 }

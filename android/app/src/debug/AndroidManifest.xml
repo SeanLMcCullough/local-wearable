@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Exported so adb can start it. Only in debug builds. -->
+        <activity
+            android:name="io.github.seanlmccullough.localwearable.ExportRingImages"
+            android:exported="true" />
+    </application>
+</manifest>

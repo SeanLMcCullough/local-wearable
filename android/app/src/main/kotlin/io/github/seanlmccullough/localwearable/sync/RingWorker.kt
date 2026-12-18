@@ -30,6 +30,11 @@ abstract class RingWorker(
         link: RingLink,
     ): String?
 
+    protected open suspend fun onFinished(
+        ring: Ring,
+        error: String?,
+    ) = Unit
+
     override suspend fun doWork(): Result {
         val error =
             try {
@@ -40,6 +45,7 @@ abstract class RingWorker(
             } catch (_: SecurityException) {
                 "Allow nearby devices for this app in Android settings"
             }
+        app.dao.ring()?.let { onFinished(it, error) }
         app.log.add("$title finished: ${error ?: "ok"}")
         // Even a failed sync can save some readings.
         if (app.login.load() != null) UploadWorker.enqueue(app)

@@ -77,6 +77,10 @@ data class Ring(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     /** Null until the person chooses one. */
     val finish: RingFinish? = null,
+    /** When the newest sync ended, whether or not it worked, in UTC epoch seconds. */
+    val lastTriedAt: Long? = null,
+    /** Why the newest sync failed, or null if it worked. */
+    val lastError: String? = null,
 )
 
 data class MetricSummary(
@@ -220,6 +224,13 @@ abstract class WearableDao {
         finish: RingFinish,
     )
 
+    @Query("UPDATE ring SET lastTriedAt = :at, lastError = :error WHERE id = :id")
+    abstract suspend fun setOutcome(
+        id: Long,
+        at: Long,
+        error: String?,
+    )
+
     /** Forgets a ring along with everything read from it. */
     @Transaction
     open suspend fun remove(ring: Ring) {
@@ -252,7 +263,7 @@ abstract class WearableDao {
     }
 }
 
-@Database(entities = [Reading::class, Ring::class, Profile::class], version = 5)
+@Database(entities = [Reading::class, Ring::class, Profile::class], version = 6)
 @TypeConverters(Converters::class)
 abstract class WearableDatabase : RoomDatabase() {
     abstract fun dao(): WearableDao
@@ -261,8 +272,16 @@ abstract class WearableDatabase : RoomDatabase() {
         fun open(context: Context): WearableDatabase =
             Room
                 .databaseBuilder(context, WearableDatabase::class.java, "wearable.db")
-                .addMigrations(NUMERIC_KEYS, UPLOAD_QUEUE, PROFILE, FINISH)
+                .addMigrations(NUMERIC_KEYS, UPLOAD_QUEUE, PROFILE, FINISH, SYNC_OUTCOME)
                 .build()
+
+        private val SYNC_OUTCOME =
+            object : Migration(5, 6) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE ring ADD COLUMN lastTriedAt INTEGER")
+                    db.execSQL("ALTER TABLE ring ADD COLUMN lastError TEXT")
+                }
+            }
 
         private val FINISH =
             object : Migration(4, 5) {

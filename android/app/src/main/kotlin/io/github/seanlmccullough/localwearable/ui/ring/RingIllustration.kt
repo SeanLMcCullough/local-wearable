@@ -6,11 +6,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
@@ -36,29 +39,44 @@ fun RingIllustration(
 ) {
     Spacer(
         modifier.size(boxSize).drawWithCache {
-            val scale = size.minDimension / (2 * RingSize.LARGE.radius + 0.1f)
-            val parts = RingDrawing(RingGeometry(pose, Offset(size.width / 2, size.height / 2), scale), finish, ringSize).parts()
-            val hole = parts.hole
-            onDrawBehind {
-                parts.body.forEach { (path, brush) -> drawPath(path, brush) }
-                clipPath(parts.wall) { parts.inside.forEach { (path, brush) -> drawPath(path, brush) } }
-                clipPath(hole) { drawPath(parts.farEdge, Color.White.copy(alpha = 0.25f), style = Stroke(0.02f * scale)) }
-                drawPath(hole, Color.White.copy(alpha = 0.28f), style = Stroke(0.012f * scale))
-            }
+            val parts = ringParts(size, finish, ringSize, pose)
+            onDrawBehind { draw(parts) }
         },
     )
+}
+
+/** Draws the ring filling the current drawing area. */
+fun DrawScope.drawRing(
+    finish: RingFinish,
+    ringSize: RingSize,
+    pose: RingPose,
+) = draw(ringParts(size, finish, ringSize, pose))
+
+private fun ringParts(
+    area: Size,
+    finish: RingFinish,
+    ringSize: RingSize,
+    pose: RingPose,
+): Parts {
+    // Scaled for the largest ring, so that sizes compare.
+    val scale = area.minDimension / (2 * RingSize.LARGE.radius + 0.1f)
+    return RingDrawing(RingGeometry(pose, area.center, scale), finish, ringSize).parts(scale)
+}
+
+private fun DrawScope.draw(parts: Parts) {
+    parts.body.forEach { drawPath(it.path, it.brush) }
+    clipPath(parts.wall) { parts.inside.forEach { drawPath(it.path, it.brush) } }
+    clipPath(parts.hole) { drawPath(parts.farEdge, Color.White.copy(alpha = 0.25f), style = Stroke(0.02f * parts.scale)) }
+    drawPath(parts.hole, Color.White.copy(alpha = 0.28f), style = Stroke(0.012f * parts.scale))
 }
 
 private class Part(
     val path: Path,
     val brush: Brush,
-) {
-    operator fun component1() = path
-
-    operator fun component2() = brush
-}
+)
 
 private class Parts(
+    val scale: Float,
     val body: List<Part>,
     /** Everything seen through the near opening. */
     val hole: Path,
@@ -79,7 +97,7 @@ private class RingDrawing(
     private val lining = outer - 0.11f
     private val inner = outer - 0.17f
 
-    fun parts(): Parts {
+    fun parts(scale: Float): Parts {
         val hole = path(geometry.circle(inner, HALF_WIDTH))
         val farEdge = path(geometry.circle(inner, -HALF_WIDTH))
         val band =
@@ -91,6 +109,7 @@ private class RingDrawing(
         val bevel = hull(geometry.circle(outer, HALF_WIDTH - BEVEL) + geometry.circle(rim, HALF_WIDTH))
         val wall = hole - farEdge
         return Parts(
+            scale = scale,
             body =
                 listOf(
                     Part(path(band) - hole, shaded(isInside = false) { metal(it, tilt = 0f, gloss = 14) }),

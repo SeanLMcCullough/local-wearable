@@ -65,7 +65,11 @@
     <string name="battery">Ring battery</string>
     <string name="percent">%1$d%%</string>
     <string name="no_data">No data</string>
-    <string name="sync_failed">Last sync failed: %1$s</string>
+    <string name="last_try_failed">Last try %1$s: %2$s</string>
+    <string name="next_sync">Next sync around %1$s</string>
+    <string name="next_sync_due">Next sync due soon</string>
+    <string name="sync_late">Syncing is late</string>
+    <string name="sync_late_help">Your readings are safe. The ring keeps about a week of them. Bring it close to the phone, and the next sync will catch up. If it keeps failing, see Help in Settings.</string>
     <string name="settings">Settings</string>
     <string name="ring">Ring</string>
     <string name="home_assistant">Home Assistant</string>

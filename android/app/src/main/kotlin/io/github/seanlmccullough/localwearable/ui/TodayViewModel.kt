@@ -17,7 +17,9 @@ import io.github.seanlmccullough.localwearable.energy.EnergyUnit
 import io.github.seanlmccullough.localwearable.energy.estimator
 import io.github.seanlmccullough.localwearable.sync.MeasureWorker
 import io.github.seanlmccullough.localwearable.sync.RingWorker
+import io.github.seanlmccullough.localwearable.sync.SyncStatus
 import io.github.seanlmccullough.localwearable.sync.SyncWorker
+import io.github.seanlmccullough.localwearable.sync.syncStatus
 import io.github.seanlmccullough.localwearable.ui.ring.RingFinish
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -46,7 +48,8 @@ data class Today(
     val heartRateRange: Range?,
     val steps: Int,
     val bloodOxygen: Reading?,
-    val sync: Task,
+    /** Null without a ring. */
+    val sync: SyncStatus?,
     val measure: Task,
     /** Null without a profile. */
     val energy: EnergyToday? = null,
@@ -86,7 +89,31 @@ class TodayViewModel(
                 Task(running = !work.state.isFinished, error = error.takeIf { work.state == WorkInfo.State.FAILED })
             }
 
-    private val tasks = combine(task(SyncWorker.NOW), task(MeasureWorker.NOW), ::Pair)
+    private val backgroundSync =
+        WorkManager
+            .getInstance(application)
+            .getWorkInfosForUniqueWorkFlow(SyncWorker.PERIODIC)
+            .map { it.firstOrNull() }
+
+    /** Follows the clock, so a sync turns late without anything else changing. */
+    private val syncStatus =
+        combine(dao.observeRing(), task(SyncWorker.NOW), backgroundSync, everyMinute) { ring, manual, background, now ->
+            ring?.let {
+                syncStatus(
+                    it,
+                    isSyncing = manual.running || background?.state == WorkInfo.State.RUNNING,
+                    nextAt =
+                        background
+                            ?.takeIf { work -> work.state == WorkInfo.State.ENQUEUED }
+                            ?.nextScheduleTimeMillis
+                            ?.takeIf { millis -> millis != Long.MAX_VALUE }
+                            ?.div(1000),
+                    now = now.epochSecond,
+                )
+            }
+        }
+
+    private val tasks = combine(syncStatus, task(MeasureWorker.NOW), ::Pair)
 
     private val latest =
         combine(dao.observeLatest(Metric.HEART_RATE), dao.observeLatest(Metric.BLOOD_OXYGEN), ::Pair)

@@ -25,8 +25,13 @@ class SyncWorker(
         return result.error
     }
 
+    override suspend fun onFinished(
+        ring: Ring,
+        error: String?,
+    ) = app.dao.setOutcome(ring.id, Instant.now().epochSecond, error)
+
     companion object {
-        private const val PERIODIC = "sync"
+        const val PERIODIC = "sync"
         const val NOW = "sync-now"
         private val INTERVAL = Duration.ofMinutes(15) // the shortest Android allows
 

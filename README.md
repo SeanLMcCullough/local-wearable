@@ -78,6 +78,11 @@ git config core.hooksPath .githooks
 
 Run them by hand with `scripts/check.sh`.
 
+### Ring pictures
+
+[docs/images/rings](docs/images/rings) has transparent PNGs of the ring in every colour, size and
+pose. `scripts/export-ring-images.sh` regenerates them from the app's own drawing code.
+
 ### Releases
 
 Download the APK from the repository's Releases page. To publish one, raise `appVersion` in
