@@ -106,6 +106,15 @@ abstract class WearableDao {
     abstract suspend fun ring(): Ring?
 
     @Query("SELECT * FROM reading WHERE metric = :metric ORDER BY at DESC LIMIT 1")
+    abstract suspend fun latest(metric: Metric): Reading?
+
+    @Query("SELECT COALESCE(SUM(value), 0) FROM reading WHERE metric = :metric AND at >= :since")
+    abstract suspend fun total(
+        metric: Metric,
+        since: Long,
+    ): Int
+
+    @Query("SELECT * FROM reading WHERE metric = :metric ORDER BY at DESC LIMIT 1")
     abstract fun observeLatest(metric: Metric): Flow<Reading?>
 
     @Query("SELECT * FROM reading WHERE metric = :metric AND at >= :from AND at < :until ORDER BY at")

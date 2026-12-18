@@ -64,7 +64,10 @@ fun TodayRoute(
         onSync = viewModel::sync,
         onMeasure = viewModel::measure,
         onAddProfile = onAddProfile,
-        ringActions = { RingActions(viewModel, R.string.find_ring) },
+        ringActions = {
+            RingActions(viewModel, R.string.find_ring)
+            ShareLogButton(viewModel)
+        },
         modifier = modifier,
     )
 }

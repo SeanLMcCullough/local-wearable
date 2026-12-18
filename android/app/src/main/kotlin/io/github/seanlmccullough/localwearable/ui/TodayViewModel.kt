@@ -23,6 +23,7 @@ import io.github.seanlmccullough.localwearable.sync.SyncStatus
 import io.github.seanlmccullough.localwearable.sync.SyncWorker
 import io.github.seanlmccullough.localwearable.sync.syncStatus
 import io.github.seanlmccullough.localwearable.ui.ring.RingFinish
+import io.github.seanlmccullough.localwearable.widget.ReadingsWidget
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
@@ -177,6 +178,7 @@ class TodayViewModel(
         viewModelScope.launch {
             val ring = dao.ring() ?: return@launch
             dao.remove(ring)
+            ReadingsWidget.refresh(getApplication())
             removeFromHealth()
             val companions = getApplication<Application>().getSystemService(CompanionDeviceManager::class.java)
             companions.associations.filter { it.equals(ring.address, ignoreCase = true) }.forEach(companions::disassociate)

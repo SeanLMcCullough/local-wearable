@@ -1,189 +1,206 @@
 package io.github.seanlmccullough.localwearable.ui.settings
 
-import android.Manifest
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedSecureTextField
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.isSensitiveData
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.seanlmccullough.localwearable.R
-import io.github.seanlmccullough.localwearable.homeassistant.parseAddress
-import io.github.seanlmccullough.localwearable.ui.Step
-import io.github.seanlmccullough.localwearable.ui.formatTime
+import io.github.seanlmccullough.localwearable.data.Ring
+import io.github.seanlmccullough.localwearable.ui.ring.RingFinish
+import io.github.seanlmccullough.localwearable.ui.ring.RingSize
+import io.github.seanlmccullough.localwearable.ui.ring.shownFinish
+import io.github.seanlmccullough.localwearable.ui.ring.size
 
+/** @param page the open page, or null for the list */
 @Composable
 fun SettingsRoute(
+    page: SettingsPage?,
+    onOpen: (SettingsPage?) -> Unit,
+    ring: Ring?,
     ringActions: @Composable ColumnScope.() -> Unit,
+    shareLog: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = viewModel(),
 ) {
+    val locationSettings by viewModel.locationSettings.collectAsStateWithLifecycle()
     val locationCount by viewModel.locationCount.collectAsStateWithLifecycle()
     val export by viewModel.export.collectAsStateWithLifecycle()
     val health by viewModel.health.collectAsStateWithLifecycle()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val homeAssistant by viewModel.homeAssistant.collectAsStateWithLifecycle()
-    Column(
-        modifier
-            .fillMaxSize()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Section(R.string.profile) {
-            profile?.let { ProfileForm(it.profile, viewModel::save) }
-        }
-        Section(R.string.health_connect) { HealthSection(health, viewModel::refreshHealth) }
-        Section(R.string.home_assistant) {
-            when {
-                !homeAssistant.isLoaded -> Unit
-                homeAssistant.address == null -> ConnectForm(homeAssistant, rememberLocalNetworkAccess(viewModel::connect))
-                else -> Connected(homeAssistant, viewModel::disconnect)
+    // Permissions can change in Android's own settings, so they are checked again on every visit.
+    LifecycleResumeEffect(Unit) {
+        viewModel.refreshHealth()
+        onPauseOrDispose {}
+    }
+    BackHandler(enabled = page != null) { onOpen(null) }
+
+    // Keyed, so that every page starts at its top.
+    key(page) {
+        Column(
+            modifier
+                .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (page == null) {
+                SettingsList(onOpen) {
+                    when (it) {
+                        SettingsPage.RING -> {
+                            ring?.let { paired -> ringStatus(paired) }
+                        }
+
+                        SettingsPage.PROFILE -> {
+                            stringResource(
+                                if (profile?.profile ==
+                                    null
+                                ) {
+                                    R.string.status_not_added
+                                } else {
+                                    R.string.status_added
+                                },
+                            )
+                        }
+
+                        SettingsPage.HEALTH_CONNECT -> {
+                            onOrOff(health?.shared?.isNotEmpty() == true)
+                        }
+
+                        SettingsPage.HOME_ASSISTANT -> {
+                            homeAssistantStatus(homeAssistant)
+                        }
+
+                        SettingsPage.LOCATION -> {
+                            onOrOff(locationSettings.isOn)
+                        }
+
+                        SettingsPage.EXPORT -> {
+                            stringResource(R.string.status_export)
+                        }
+
+                        SettingsPage.HELP -> {
+                            stringResource(R.string.status_help)
+                        }
+                    }
+                }
+                return@Column
             }
-        }
-        Section(R.string.location) { LocationSection() }
-        Section(R.string.export_title) { ExportSection(export, profile?.profile != null, locationCount > 0, viewModel::export) }
-        Section(R.string.ring, ringActions)
-        Section(R.string.help) { HelpTopics() }
-    }
-}
-
-/**
- * Asks for access to the home network before [connect], which Android 17 needs when the
- * address leads to a device there. Connects either way, because other addresses don't need it.
- */
-@Composable
-private fun rememberLocalNetworkAccess(connect: (String, String) -> Unit): (String, String) -> Unit {
-    var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val permission =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-            pending?.invoke()
-            pending = null
-        }
-    return { address, token ->
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
-            pending = { connect(address, token) }
-            permission.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
-        } else {
-            connect(address, token)
-        }
-    }
-}
-
-@Composable
-private fun Section(
-    title: Int,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton({ onOpen(null) }) { Text(stringResource(R.string.back_to_settings)) }
             Text(
-                stringResource(title),
-                style = MaterialTheme.typography.titleMedium,
+                stringResource(page.title),
+                style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.semantics { heading() },
             )
-            content()
+            when (page) {
+                SettingsPage.RING -> {
+                    ringActions()
+                }
+
+                SettingsPage.PROFILE -> {
+                    profile?.let { ProfileForm(it.profile, viewModel::save) }
+                }
+
+                SettingsPage.HEALTH_CONNECT -> {
+                    HealthSection(health, viewModel::refreshHealth)
+                }
+
+                SettingsPage.HOME_ASSISTANT -> {
+                    HomeAssistantSection(homeAssistant, viewModel::connect, viewModel::disconnect)
+                }
+
+                SettingsPage.LOCATION -> {
+                    LocationSection()
+                }
+
+                SettingsPage.EXPORT -> {
+                    ExportSection(export, profile?.profile != null, locationCount > 0, viewModel::export)
+                }
+
+                SettingsPage.HELP -> {
+                    HelpTopics()
+                    shareLog()
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun ConnectForm(
-    state: HomeAssistantState,
-    onConnect: (address: String, token: String) -> Unit,
+private fun SettingsList(
+    onOpen: (SettingsPage) -> Unit,
+    status: @Composable (SettingsPage) -> String?,
 ) {
-    var address by rememberSaveable { mutableStateOf("") }
-    // Not saveable, because Android writes saved state outside the app's storage.
-    val token = remember { TextFieldState() }
-    val links = LocalUriHandler.current
-    val hacs = stringResource(R.string.hacs_url)
-    val downloads = stringResource(R.string.downloads_url)
-    Text(stringResource(R.string.home_assistant_help))
-    Step(1, R.string.ha_step_1) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton({ links.openUri(hacs) }) { Text(stringResource(R.string.open_hacs)) }
-            TextButton({ links.openUri(downloads) }) { Text(stringResource(R.string.open_downloads)) }
+    SettingsPage.entries.groupBy { it.group }.forEach { (group, pages) ->
+        group.title?.let {
+            Text(
+                stringResource(it),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 16.dp).semantics { heading() },
+            )
         }
-    }
-    Step(2, R.string.ha_step_2)
-    Step(3, R.string.ha_step_3)
-    OutlinedTextField(
-        value = address,
-        onValueChange = { address = it },
-        label = { Text(stringResource(R.string.address)) },
-        placeholder = { Text(stringResource(R.string.address_example)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Step(4, R.string.ha_step_4) {
-        val validAddress = parseAddress(address, allowHttp = false)
-        OutlinedButton({ links.openUri("$validAddress/profile/security") }, enabled = validAddress != null) {
-            Text(stringResource(R.string.open_token_page))
+        Card(Modifier.fillMaxWidth()) {
+            pages.forEachIndexed { i, page ->
+                if (i > 0) HorizontalDivider()
+                Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(page) }.padding(16.dp)) {
+                    Text(stringResource(page.title), style = MaterialTheme.typography.titleMedium)
+                    status(page)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                }
+            }
         }
-    }
-    Step(5, R.string.ha_step_5)
-    OutlinedSecureTextField(
-        state = token,
-        label = { Text(stringResource(R.string.access_token)) },
-        textObfuscationMode = TextObfuscationMode.Hidden,
-        // Screen readers still work, but other apps with accessibility access can't read the token.
-        modifier = Modifier.fillMaxWidth().semantics { isSensitiveData = true },
-    )
-    Text(stringResource(R.string.ha_token_note), style = MaterialTheme.typography.bodySmall)
-    state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-    Button(
-        onClick = { onConnect(address, token.text.toString()) },
-        enabled = !state.isConnecting && address.isNotBlank() && token.text.isNotBlank(),
-    ) {
-        Text(stringResource(if (state.isConnecting) R.string.connecting else R.string.connect))
     }
 }
 
 @Composable
-private fun Connected(
-    state: HomeAssistantState,
-    onDisconnect: () -> Unit,
-) {
-    Text(stringResource(R.string.connected_to, state.address.orEmpty()))
-    state.uploadedAt?.let { Text(stringResource(R.string.last_upload, formatTime(it))) }
-    if (state.waiting > 0) Text(pluralStringResource(R.plurals.waiting_to_upload, state.waiting, state.waiting))
-    state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-    OutlinedButton(onDisconnect) { Text(stringResource(R.string.disconnect)) }
+private fun onOrOff(isOn: Boolean) = stringResource(if (isOn) R.string.status_on else R.string.status_off)
+
+@Composable
+private fun homeAssistantStatus(state: HomeAssistantState) =
+    when {
+        !state.isLoaded -> null
+        state.address == null -> stringResource(R.string.status_not_connected)
+        else -> state.error ?: stringResource(R.string.status_connected)
+    }
+
+@Composable
+private fun ringStatus(ring: Ring): String {
+    val size =
+        when (ring.size) {
+            RingSize.SMALL -> R.string.small
+            RingSize.MEDIUM -> R.string.medium
+            RingSize.LARGE -> R.string.large
+        }
+    val finish =
+        when (ring.shownFinish) {
+            RingFinish.SILVER -> R.string.silver
+            RingFinish.BLACK -> R.string.black
+            RingFinish.ROSE_GOLD -> if (ring.size == RingSize.SMALL) R.string.rose_gold else R.string.gold
+        }
+    return stringResource(R.string.status_ring, stringResource(size), stringResource(finish))
 }

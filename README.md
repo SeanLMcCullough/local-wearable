@@ -22,6 +22,7 @@ Needs Android 12 or newer.
 1. Download the `.apk` from the [latest release](https://github.com/SeanLMcCullough/local-wearable/releases/latest) on your phone.
 2. Open it, and allow installing from your browser if asked.
 3. Follow the steps in the app to connect your ring. Help is in the Settings tab.
+4. For heart rate, steps and battery on your home screen, add the Local Wearable widget.
 
 ## More
 
@@ -71,7 +72,7 @@ Needs Home Assistant 2026.12 or newer, reachable over HTTPS.
      Home Assistant configuration folder.
 2. Go to Settings, Devices & services, Add integration, and add **Local Wearable**.
 3. In your Home Assistant profile, under Security, create a long-lived access token.
-4. In the app's Settings tab, enter your address and the token.
+4. In the app, open Settings, then Home Assistant, and enter your address and the token.
 5. For a ready-made dashboard, go to Settings, Dashboards, Add dashboard, and choose
    **Local Wearable**, which shows each person their own ring, or **Local Wearable household**,
    which shows everyone side by side.

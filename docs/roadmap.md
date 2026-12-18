@@ -10,10 +10,10 @@ In rough order. Nothing here is promised.
 
 ## Later
 
-- **Home screen widgets.**
 - **Spike: which notifications are useful?** Candidates: ring left behind, goal met, ring fully
   charged, battery low, not synced for a long time. Find out what the ring can actually report
-  (charging state is unknown), what Android allows in the background, and which of these people
+  (if it doesn't say when it is charging, a rising
+  battery level may show it), what Android allows in the background, and which of these people
   would keep switched on.
 - **Home Assistant:** send energy estimates.
 - **Optional on-device or self-hosted AI companion.**

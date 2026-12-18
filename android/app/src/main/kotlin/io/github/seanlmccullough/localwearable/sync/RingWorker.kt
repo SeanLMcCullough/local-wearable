@@ -14,6 +14,7 @@ import io.github.seanlmccullough.localwearable.data.Ring
 import io.github.seanlmccullough.localwearable.health.HealthConnect
 import io.github.seanlmccullough.localwearable.health.HealthWorker
 import io.github.seanlmccullough.localwearable.homeassistant.UploadWorker
+import io.github.seanlmccullough.localwearable.widget.ReadingsWidget
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
@@ -49,6 +50,7 @@ abstract class RingWorker(
             }
         app.dao.ring()?.let { onFinished(it, error) }
         app.log.add("$title finished: ${error ?: "ok"}")
+        ReadingsWidget.refresh(app)
         // Even a failed sync can save some readings.
         if (app.login.load() != null) UploadWorker.enqueue(app)
         if (app.health.availability == HealthConnect.Availability.READY) HealthWorker.enqueue(app)

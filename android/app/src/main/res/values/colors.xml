@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="icon_background">#0F3D3E</color>
+    <color name="widget_background">@android:color/system_neutral1_50</color>
+    <color name="widget_value">@android:color/system_neutral1_900</color>
+    <color name="widget_label">@android:color/system_neutral2_700</color>
 </resources>

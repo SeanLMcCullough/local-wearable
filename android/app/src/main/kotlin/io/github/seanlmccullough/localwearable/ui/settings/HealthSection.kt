@@ -14,7 +14,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.seanlmccullough.localwearable.R
 import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.health.HealthConnect
@@ -25,7 +24,7 @@ data class HealthState(
     val waiting: Int,
 )
 
-/** @param onChanged called whenever the permissions might have changed, including outside the app */
+/** @param onChanged called after the person answers Android's permission screen */
 @Composable
 internal fun HealthSection(
     state: HealthState?,
@@ -34,10 +33,6 @@ internal fun HealthSection(
     val context = LocalContext.current
     val request =
         rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { onChanged() }
-    LifecycleResumeEffect(Unit) {
-        onChanged()
-        onPauseOrDispose {}
-    }
     Text(stringResource(R.string.health_help))
     if (state == null) return
     when (state.availability) {

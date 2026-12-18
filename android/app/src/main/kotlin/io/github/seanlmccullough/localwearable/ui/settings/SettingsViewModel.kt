@@ -97,6 +97,7 @@ class SettingsViewModel(
         }
     }
 
+    val locationSettings = app.location.settings
     val locationCount = app.location.count.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     private val _export = MutableStateFlow<ExportState>(ExportState.Idle)

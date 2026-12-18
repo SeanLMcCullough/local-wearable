@@ -31,7 +31,7 @@ import io.github.seanlmccullough.localwearable.ui.ring.size
 import io.github.seanlmccullough.localwearable.ui.settings.Choice
 import kotlinx.coroutines.launch
 
-/** Pairing and log sharing, offered both before a ring is paired and in settings. */
+/** Pairing, offered both before a ring is paired and in settings. */
 @Composable
 fun RingActions(
     viewModel: TodayViewModel,
@@ -40,8 +40,6 @@ fun RingActions(
 ) {
     val today by viewModel.today.collectAsStateWithLifecycle()
     if (canRemove) today?.ring?.let { RingColour(it, viewModel::choose) }
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var problem by rememberSaveable { mutableStateOf<Int?>(null) }
     val pair = rememberPairing(onPaired = viewModel::pair, onProblem = { problem = it })
     OutlinedButton(
@@ -51,10 +49,16 @@ fun RingActions(
         },
     ) { Text(stringResource(pairLabel)) }
     problem?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+    if (canRemove) RemoveRing(viewModel::removeRing)
+}
+
+@Composable
+fun ShareLogButton(viewModel: TodayViewModel) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     TextButton(onClick = { scope.launch { context.startActivity(viewModel.shareLogIntent()) } }) {
         Text(stringResource(R.string.share_log))
     }
-    if (canRemove) RemoveRing(viewModel::removeRing)
 }
 
 /** Shows the ring in the colour its name suggests, until the person chooses another. */

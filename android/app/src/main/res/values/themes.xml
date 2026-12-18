@@ -1,4 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.App" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Widget" parent="" />
+
+    <style name="Widget.Label">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/widget_label</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <!-- Shrinks to fit, because a long step count is wider than a small widget's column. -->
+    <style name="Widget.Value">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">34sp</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">12sp</item>
+        <item name="android:autoSizeMaxTextSize">26sp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/widget_value</item>
+    </style>
 </resources>

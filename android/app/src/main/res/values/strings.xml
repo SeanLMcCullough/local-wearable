@@ -159,6 +159,28 @@
     </plurals>
     <string name="include_location">Include location history</string>
     <string name="include_location_warning">The file will show where you live and go. Be careful who you share it with.</string>
+    <string name="group_you">You and your ring</string>
+    <string name="group_share">Share</string>
+    <string name="group_data">Your data</string>
+    <string name="back_to_settings">‹ Settings</string>
+    <string name="status_on">On</string>
+    <string name="status_off">Off</string>
+    <string name="status_added">Added</string>
+    <string name="status_not_added">Not added. Needed to estimate energy</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_not_connected">Not connected</string>
+    <string name="status_export">Save your readings as files</string>
+    <string name="status_help">How things work, and reporting a problem</string>
+    <string name="status_ring">%1$s, %2$s</string>
+    <string name="small">Small</string>
+    <string name="medium">Medium</string>
+    <string name="large">Large</string>
+    <string name="widget_description">Your newest heart rate, today\'s steps and the ring\'s battery.</string>
+    <string name="widget_bpm">bpm</string>
+    <string name="widget_battery">Ring</string>
+    <string name="widget_synced">Synced %1$s</string>
+    <string name="widget_no_ring">No ring connected</string>
+    <string name="widget_nothing" translatable="false">–</string>
     <string name="share_log">Share debug log</string>
     <string name="need_permission">Allow nearby devices to connect to your ring.</string>
     <string name="bluetooth_off">Turn on Bluetooth, then try again.</string>

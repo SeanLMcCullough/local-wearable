@@ -9,6 +9,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,6 +21,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.seanlmccullough.localwearable.R
 import io.github.seanlmccullough.localwearable.ui.history.HistoryRoute
 import io.github.seanlmccullough.localwearable.ui.history.Span
+import io.github.seanlmccullough.localwearable.ui.settings.SettingsPage
 import io.github.seanlmccullough.localwearable.ui.settings.SettingsRoute
 
 private enum class Page(
@@ -36,6 +38,15 @@ private enum class Page(
 fun AppScreen(viewModel: TodayViewModel = viewModel()) {
     val today by viewModel.today.collectAsStateWithLifecycle()
     var page by rememberSaveable { mutableStateOf(Page.TODAY) }
+    var settingsPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+    // Without a ring there are no tabs, so only the welcome screen makes sense.
+    val hasNoRing = today?.let { it.ring == null } == true
+    LaunchedEffect(hasNoRing) {
+        if (hasNoRing) {
+            page = Page.TODAY
+            settingsPage = null
+        }
+    }
     Scaffold(
         topBar = {
             if (today?.ring != null) {
@@ -43,7 +54,10 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
                     Page.entries.forEach {
                         Tab(
                             selected = page == it,
-                            onClick = { page = it },
+                            onClick = {
+                                page = it
+                                settingsPage = null
+                            },
                             text = { Text(stringResource(it.title)) },
                             unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -53,13 +67,36 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
         },
     ) { insets ->
         val modifier = Modifier.padding(insets)
-        // Without a ring there are no tabs, so only the welcome screen makes sense.
-        val hasNoRing = today?.let { it.ring == null } == true
         when (if (hasNoRing) Page.TODAY else page) {
-            Page.TODAY -> TodayRoute(viewModel, onAddProfile = { page = Page.SETTINGS }, modifier)
-            Page.DAY -> HistoryRoute(Span.DAY, modifier)
-            Page.WEEK -> HistoryRoute(Span.WEEK, modifier)
-            Page.SETTINGS -> SettingsRoute({ RingActions(viewModel, R.string.change_ring, canRemove = true) }, modifier)
+            Page.TODAY -> {
+                TodayRoute(
+                    viewModel,
+                    onAddProfile = {
+                        page = Page.SETTINGS
+                        settingsPage = SettingsPage.PROFILE
+                    },
+                    modifier,
+                )
+            }
+
+            Page.DAY -> {
+                HistoryRoute(Span.DAY, modifier)
+            }
+
+            Page.WEEK -> {
+                HistoryRoute(Span.WEEK, modifier)
+            }
+
+            Page.SETTINGS -> {
+                SettingsRoute(
+                    page = settingsPage,
+                    onOpen = { settingsPage = it },
+                    ring = today?.ring,
+                    ringActions = { RingActions(viewModel, R.string.change_ring, canRemove = true) },
+                    shareLog = { ShareLogButton(viewModel) },
+                    modifier = modifier,
+                )
+            }
         }
     }
 }
