@@ -66,6 +66,30 @@ class HomeAssistantTest {
     }
 
     @Test
+    fun `sends energy beside readings and reports what was accepted`() {
+        respond(200, """{"accepted": 0}""")
+        val ring = Ring("02:00:00:00:00:01", "Ring", id = 7)
+        val accepted = runBlocking { HomeAssistantClient().upload(login, ring, emptyList(), listOf(EnergyUse(1_767_286_800, 42))) }
+        assertEquals(0, accepted)
+        val sent = JSONObject(requests.single().second).getJSONArray("readings").getJSONObject(0)
+        assertEquals("active_energy", sent.getString("metric"))
+        assertEquals(42, sent.getInt("value"))
+    }
+
+    @Test
+    fun `energy is added up by quarter hour without losing any to rounding`() {
+        // 6.276 kJ a quarter: rounding each one would give 24 for the hour instead of 25.
+        val use = energyUse((0L until 60).associateWith { 0.1 }, minutesWithReadings = emptyList())
+        assertEquals(listOf(0L, 900L, 1800L, 2700L), use.map { it.at })
+        assertEquals(25, use.sumOf { it.kilojoules })
+    }
+
+    @Test
+    fun `quarters with readings but no energy are sent as zero`() {
+        assertEquals(listOf(EnergyUse(0, 0), EnergyUse(900, 4)), energyUse(mapOf(20L to 1.0), listOf(3L, 20L)))
+    }
+
+    @Test
     fun `a refused token is not worth retrying`() {
         respond(401, "")
         assertFailsWith<HomeAssistantRefused> { runBlocking { HomeAssistantClient().owner(login) } }

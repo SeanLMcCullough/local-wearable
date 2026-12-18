@@ -5,6 +5,7 @@ import io.github.seanlmccullough.localwearable.ble.RingConnector
 import io.github.seanlmccullough.localwearable.data.WearableDatabase
 import io.github.seanlmccullough.localwearable.debug.EventLog
 import io.github.seanlmccullough.localwearable.health.HealthConnect
+import io.github.seanlmccullough.localwearable.homeassistant.EnergyUpload
 import io.github.seanlmccullough.localwearable.homeassistant.HomeAssistantClient
 import io.github.seanlmccullough.localwearable.homeassistant.LoginStore
 import io.github.seanlmccullough.localwearable.location.LocationHistory
@@ -17,6 +18,7 @@ class WearableApp : Application() {
     val location by lazy { LocationHistory(this, log::add) }
     val login by lazy { LoginStore(this) }
     val homeAssistant by lazy { HomeAssistantClient() }
+    val energyUpload by lazy { EnergyUpload(this, dao, homeAssistant) }
 
     override fun onCreate() {
         super.onCreate()

@@ -34,7 +34,7 @@
     <string name="measuring">Measuring…</string>
     <string name="keep_still">Keep your hand still. This takes up to a minute.</string>
     <string name="profile">Profile</string>
-    <string name="profile_help">Used only on this phone, to estimate the energy you use.</string>
+    <string name="profile_help">Never leaves this phone, except in an encrypted Google backup. Used to estimate the energy you use.</string>
     <string name="birth_year">Year of birth</string>
     <string name="height_cm">Height (cm)</string>
     <string name="weight_kg">Weight (kg)</string>
@@ -73,6 +73,9 @@
     <string name="settings">Settings</string>
     <string name="ring">Ring</string>
     <string name="home_assistant">Home Assistant</string>
+    <string name="ha_energy">Also send energy estimates</string>
+    <string name="ha_energy_note">Sends active energy only, never your profile. Everyone who can log in to your Home Assistant can see it. Turning this off keeps what was already sent.</string>
+    <string name="ha_energy_needs_profile">Add your profile in Settings first.</string>
     <string name="home_assistant_help">Optional. Copies your readings to your own Home Assistant.</string>
     <string name="address">Address</string>
     <string name="address_example">https://home.example.com</string>

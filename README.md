@@ -79,6 +79,9 @@ Needs Home Assistant 2026.12 or newer, reachable over HTTPS.
 
 <img src="docs/images/home-assistant.png" width="640" alt="Home Assistant dashboard with current readings and charts of heart rate and steps">
 
+Energy estimates are sent only if you turn that on in the app, on the same page. Your profile is never
+sent.
+
 (Made-up data.) Each person does steps 3 and 4 with their own account, and gets their own ring device.
 Everyone who can log in to your Home Assistant can see these sensors. Readings are stored in
 `local_wearable.db`; deleting a ring's device deletes its readings and statistics.

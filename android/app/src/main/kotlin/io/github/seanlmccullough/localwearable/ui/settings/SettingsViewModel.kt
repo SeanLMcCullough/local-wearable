@@ -130,7 +130,17 @@ class SettingsViewModel(
     }
 
     fun save(profile: Profile) {
-        viewModelScope.launch { app.dao.save(profile) }
+        viewModelScope.launch {
+            app.dao.save(profile)
+            UploadWorker.enqueue(app)
+        }
+    }
+
+    val isSharingEnergy = app.energyUpload.isOn
+
+    fun shareEnergy(isOn: Boolean) {
+        app.energyUpload.turn(isOn)
+        if (isOn) UploadWorker.enqueue(app)
     }
 
     init {
@@ -159,6 +169,7 @@ class SettingsViewModel(
                     app.homeAssistant.owner(login)
                     app.login.save(login)
                     app.dao.queueEverything()
+                    app.energyUpload.forgetHistory()
                     UploadWorker.enqueue(app)
                     null
                 } catch (e: HomeAssistantRefused) {
@@ -177,6 +188,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             WorkManager.getInstance(app).cancelUniqueWork(UploadWorker.NAME)
             app.login.clear()
+            app.energyUpload.turn(false)
             connection.update { HomeAssistantState(isLoaded = true) }
         }
     }

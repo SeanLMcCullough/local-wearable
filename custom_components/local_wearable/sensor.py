@@ -15,7 +15,7 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorEntityDescription,
 )
-from homeassistant.const import PERCENTAGE, EntityCategory
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfEnergy
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -53,6 +53,13 @@ SENSORS = (
         translation_key="steps_today",
         native_unit_of_measurement=STEPS,
         value=lambda s: s.steps_today,
+    ),
+    WearableSensorDescription(
+        key="active_energy_today",
+        translation_key="active_energy_today",
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.KILO_JOULE,
+        value=lambda s: s.active_energy_today,
     ),
     WearableSensorDescription(
         key=BLOOD_OXYGEN,

@@ -46,13 +46,17 @@ class UploadWorker(
         app.dao.ring()?.let { app.homeAssistant.upload(login, it, emptyList()) }
         while (true) {
             val batch = app.dao.waitingForUpload(BATCH)
-            if (batch.isEmpty()) return count
+            if (batch.isEmpty()) break
             for ((ringId, readings) in batch.groupBy { it.ring }) {
-                app.homeAssistant.upload(login, app.dao.ring(ringId), readings)
+                val ring = app.dao.ring(ringId)
+                app.homeAssistant.upload(login, ring, readings)
+                app.energyUpload.sendDaysOf(login, ring, readings)
                 app.dao.markUploaded(readings)
                 count += readings.size
             }
         }
+        app.energyUpload.sendHistory(login)
+        return count
     }
 
     companion object {

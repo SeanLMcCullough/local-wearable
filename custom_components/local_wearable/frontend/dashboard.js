@@ -41,8 +41,9 @@ const heartRate = (wearables, period, days) =>
     stat_types: wearables.length === 1 ? ["mean", "min", "max"] : ["mean"],
   });
 
-const steps = (wearables, period, days) =>
-  graph(wearables, "steps", {
+/** A total for each hour or day, such as steps. */
+const totals = (wearables, metric, period, days) =>
+  graph(wearables, metric, {
     period,
     days_to_show: days,
     chart_type: "bar",
@@ -70,6 +71,8 @@ const nowSection = ({ entities, statistics }, title) =>
     timedTile(entities.heart_rate, "Heart rate", "red"),
     statistics.blood_oxygen && timedTile(entities.blood_oxygen, "Blood oxygen", "blue"),
     tile(entities.steps_today, "Steps today", { color: "green" }),
+    statistics.active_energy &&
+      tile(entities.active_energy_today, "Active energy today", { color: "orange" }),
     tile(entities.battery, "Ring battery"),
     tile(entities.last_sync, "Last sync"),
   );
@@ -114,7 +117,11 @@ async function generate(hass, everyone) {
           "Heart rate, last 24 hours",
           heartRate(wearables, "hour", 1),
         ]),
-        chartSection("mdi:walk", ["Steps, last 24 hours", steps(wearables, "hour", 1)]),
+        chartSection("mdi:walk", ["Steps, last 24 hours", totals(wearables, "steps", "hour", 1)]),
+        chartSection("mdi:fire", [
+          "Active energy, last 24 hours",
+          totals(wearables, "active_energy", "hour", 1),
+        ]),
       ]),
       view("Trends", "trends", "mdi:chart-line", [
         chartSection(
@@ -124,8 +131,13 @@ async function generate(hass, everyone) {
         ),
         chartSection(
           "mdi:walk",
-          ["Steps, last 7 days", steps(wearables, "day", 7)],
-          ["Steps, last 30 days", steps(wearables, "day", 30)],
+          ["Steps, last 7 days", totals(wearables, "steps", "day", 7)],
+          ["Steps, last 30 days", totals(wearables, "steps", "day", 30)],
+        ),
+        chartSection(
+          "mdi:fire",
+          ["Active energy, last 7 days", totals(wearables, "active_energy", "day", 7)],
+          ["Active energy, last 30 days", totals(wearables, "active_energy", "day", 30)],
         ),
         chartSection("mdi:water-percent", [
           "Blood oxygen, last 30 days",
@@ -153,12 +165,12 @@ function offer(type, name, description, everyone) {
 offer(
   "local-wearable",
   "Local Wearable",
-  "Your own heart rate, steps and blood oxygen. Each person sees only their own ring.",
+  "Your own heart rate, steps, energy and blood oxygen. Each person sees only their own ring.",
   false,
 );
 offer(
   "local-wearable-household",
   "Local Wearable household",
-  "Everyone's heart rate, steps and blood oxygen side by side, for anyone who opens it.",
+  "Everyone's heart rate, steps, energy and blood oxygen side by side, for anyone who opens it.",
   true,
 );

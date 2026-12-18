@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
@@ -23,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,10 +33,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isSensitiveData
 import androidx.compose.ui.semantics.semantics
@@ -52,6 +56,7 @@ internal fun HomeAssistantSection(
     state: HomeAssistantState,
     onConnect: (address: String, token: String) -> Unit,
     onDisconnect: () -> Unit,
+    energy: @Composable () -> Unit,
 ) {
     when {
         !state.isLoaded -> {}
@@ -61,7 +66,7 @@ internal fun HomeAssistantSection(
         }
 
         else -> {
-            Connected(state, onDisconnect)
+            Connected(state, onDisconnect, energy)
         }
     }
 }
@@ -145,10 +150,32 @@ private fun ConnectForm(
 private fun Connected(
     state: HomeAssistantState,
     onDisconnect: () -> Unit,
+    energy: @Composable () -> Unit,
 ) {
     Text(stringResource(R.string.connected_to, state.address.orEmpty()))
     state.uploadedAt?.let { Text(stringResource(R.string.last_upload, formatTime(it))) }
     if (state.waiting > 0) Text(pluralStringResource(R.plurals.waiting_to_upload, state.waiting, state.waiting))
     state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    energy()
     OutlinedButton(onDisconnect) { Text(stringResource(R.string.disconnect)) }
+}
+
+/** Off until turned on, because everyone who can log in to Home Assistant can see it. */
+@Composable
+internal fun EnergySwitch(
+    isOn: Boolean,
+    hasProfile: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(isOn, enabled = hasProfile || isOn, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.ha_energy), Modifier.weight(1f))
+        Switch(isOn, onCheckedChange = null, enabled = hasProfile || isOn)
+    }
+    Text(
+        stringResource(if (hasProfile) R.string.ha_energy_note else R.string.ha_energy_needs_profile),
+        style = MaterialTheme.typography.bodySmall,
+    )
 }

@@ -52,6 +52,7 @@ fun SettingsRoute(
     val health by viewModel.health.collectAsStateWithLifecycle()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val homeAssistant by viewModel.homeAssistant.collectAsStateWithLifecycle()
+    val isSharingEnergy by viewModel.isSharingEnergy.collectAsStateWithLifecycle()
     // Permissions can change in Android's own settings, so they are checked again on every visit.
     LifecycleResumeEffect(Unit) {
         viewModel.refreshHealth()
@@ -131,7 +132,9 @@ fun SettingsRoute(
                 }
 
                 SettingsPage.HOME_ASSISTANT -> {
-                    HomeAssistantSection(homeAssistant, viewModel::connect, viewModel::disconnect)
+                    HomeAssistantSection(homeAssistant, viewModel::connect, viewModel::disconnect) {
+                        EnergySwitch(isSharingEnergy, profile?.profile != null, viewModel::shareEnergy)
+                    }
                 }
 
                 SettingsPage.LOCATION -> {

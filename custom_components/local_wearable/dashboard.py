@@ -17,7 +17,14 @@ from homeassistant.loader import async_get_integration
 from .const import DOMAIN
 from .hub import Snapshot, loaded_hub, statistic_id
 
-ENTITIES = ("heart_rate", "steps_today", "blood_oxygen", "battery", "last_sync")
+ENTITIES = (
+    "heart_rate",
+    "steps_today",
+    "active_energy_today",
+    "blood_oxygen",
+    "battery",
+    "last_sync",
+)
 
 
 async def async_setup_dashboard(hass: HomeAssistant) -> None:

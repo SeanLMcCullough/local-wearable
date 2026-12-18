@@ -26,13 +26,13 @@ class HomeAssistantClient {
             throw HomeAssistantRefused("That address isn't Home Assistant.")
         }
 
+    /** Returns how many were accepted. An older integration skips kinds it doesn't know. */
     suspend fun upload(
         login: Login,
         ring: Ring,
         readings: List<Reading>,
-    ) {
-        request(login, "ingest", uploadBody(ring, readings).toString())
-    }
+        energy: List<EnergyUse> = emptyList(),
+    ): Int = JSONObject(request(login, "ingest", uploadBody(ring, readings, energy).toString())).optInt("accepted")
 
     private suspend fun request(
         login: Login,
@@ -93,6 +93,7 @@ class HomeAssistantClient {
 internal fun uploadBody(
     ring: Ring,
     readings: List<Reading>,
+    energy: List<EnergyUse> = emptyList(),
 ): JSONObject {
     val ringJson =
         JSONObject()
@@ -104,7 +105,10 @@ internal fun uploadBody(
         JSONArray(
             readings.map {
                 JSONObject().put("metric", it.metric.name.lowercase()).put("at", it.at).put("value", it.value)
-            },
+            } +
+                energy.map {
+                    JSONObject().put("metric", "active_energy").put("at", it.at).put("value", it.kilojoules)
+                },
         )
     return JSONObject().put("ring", ringJson).put("readings", readingsJson)
 }

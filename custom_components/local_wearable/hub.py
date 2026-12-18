@@ -12,13 +12,14 @@ from homeassistant.components.recorder.models import (
     StatisticMetaData,
 )
 from homeassistant.components.recorder.statistics import async_add_external_statistics
-from homeassistant.const import PERCENTAGE
+from homeassistant.const import PERCENTAGE, UnitOfEnergy
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
 
 from .const import (
+    ACTIVE_ENERGY,
     BLOOD_OXYGEN,
     DOMAIN,
     HEART_RATE,
@@ -43,6 +44,9 @@ STATISTICS = {
     HEART_RATE: Statistic("heart rate", "bpm"),
     BLOOD_OXYGEN: Statistic("blood oxygen", PERCENTAGE, unit_class="unitless"),
     STEPS: Statistic("steps", "steps", is_total=True),
+    ACTIVE_ENERGY: Statistic(
+        "active energy", UnitOfEnergy.KILO_JOULE, unit_class="energy", is_total=True
+    ),
 }
 
 
@@ -54,6 +58,8 @@ class Snapshot:
     heart_rate: Reading | None
     blood_oxygen: Reading | None
     steps_today: int
+    active_energy_today: int | None
+    """In kJ. None unless the person sends energy estimates."""
     metrics: tuple[str, ...]
     """Those with long-term statistics so far."""
 
@@ -121,11 +127,13 @@ class Hub:
         midnight = int(dt_util.start_of_local_day().timestamp())
 
         def read() -> Snapshot:
+            sends_energy = self.store.latest(wearable.id, ACTIVE_ENERGY) is not None
             return Snapshot(
                 wearable,
                 self.store.latest(wearable.id, HEART_RATE),
                 self.store.latest(wearable.id, BLOOD_OXYGEN),
                 self.store.total(wearable.id, STEPS, midnight),
+                self.store.total(wearable.id, ACTIVE_ENERGY, midnight) if sends_energy else None,
                 tuple(m for m in STATISTICS if self.store.latest(wearable.id, m)),
             )
 

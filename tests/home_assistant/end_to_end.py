@@ -205,6 +205,28 @@ async def main():
             await until(lambda: steps_are(expected), "late steps")
             print("ok  late readings fix later totals")
 
+            energy_sensor = "alex_ring_active_energy_today"
+            assert (await state(energy_sensor))["state"] == "unknown"
+            # The test server's time zone is UTC.
+            today = now - now % 86400
+            quarters = [("active_energy", today, 40), ("active_energy", today - 900, 500)]
+            assert await upload(alex, batch(RING_A, *quarters)) == (200, {"accepted": 2})
+
+            async def energy_is(expected):
+                return (await state(energy_sensor))["state"] == expected
+
+            await until(lambda: energy_is("40"), "energy since midnight")
+            await upload(alex, batch(RING_A, ("active_energy", today, 0)))
+            await until(lambda: energy_is("0"), "a corrected estimate")
+            assert (await state(energy_sensor))["attributes"]["unit_of_measurement"] == "kJ"
+
+            async def yesterday_is_charted():
+                return (await statistics("active_energy")).get(today - 3600, {}).get("state") == 500
+
+            await until(yesterday_is_charted, "energy statistics")
+            assert "active_energy" in (await ws.call("local_wearable/wearables"))[0]["statistics"]
+            print("ok  energy counts from midnight, and new estimates replace old ones")
+
             for bad in (
                 {},
                 {"ring": {"address": "nope"}, "readings": []},

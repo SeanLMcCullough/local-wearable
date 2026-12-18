@@ -3,6 +3,7 @@
     "sensor": {
       "heart_rate": { "default": "mdi:heart-pulse" },
       "steps_today": { "default": "mdi:walk" },
+      "active_energy_today": { "default": "mdi:fire" },
       "blood_oxygen": { "default": "mdi:water-percent" },
       "last_sync": { "default": "mdi:sync" }
     }

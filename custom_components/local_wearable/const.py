@@ -9,7 +9,8 @@ HEART_RATE: Final = "heart_rate"
 STEPS: Final = "steps"
 BLOOD_OXYGEN: Final = "blood_oxygen"
 SLEEP_STAGE: Final = "sleep_stage"
-METRICS: Final = frozenset({HEART_RATE, STEPS, BLOOD_OXYGEN, SLEEP_STAGE})
+ACTIVE_ENERGY: Final = "active_energy"
+METRICS: Final = frozenset({HEART_RATE, STEPS, BLOOD_OXYGEN, SLEEP_STAGE, ACTIVE_ENERGY})
 
 SIGNAL_NEW_WEARABLE: Final = f"{DOMAIN}_new_wearable"
 SIGNAL_UPDATE: Final = f"{DOMAIN}_update_{{}}"

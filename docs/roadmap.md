@@ -12,8 +12,6 @@ In rough order. Nothing here is promised.
 
 - **Spike: which notifications are useful?** Candidates: ring left behind, goal met, ring fully
   charged, battery low, not synced for a long time. Find out what the ring can actually report
-  (if it doesn't say when it is charging, a rising
-  battery level may show it), what Android allows in the background, and which of these people
-  would keep switched on.
-- **Home Assistant:** send energy estimates.
+  (if it doesn't say when it is charging, a rising battery level may show it), what Android allows
+  in the background, and which of these people would keep switched on.
 - **Optional on-device or self-hosted AI companion.**

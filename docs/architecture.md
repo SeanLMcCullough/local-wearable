@@ -72,7 +72,10 @@ masked. Frames the app can't decode are logged raw.
 **Energy is estimated on the phone.** Resting energy comes from the profile. Active energy
 takes, for each minute, the higher of a step-based and a heart-rate-based estimate, because
 walking raises both. Heart rate counts only above 40% of heart rate reserve, and only for two
-readings in a row. Estimates are computed when shown, never stored or uploaded.
+readings in a row. Estimates are computed when shown, never stored on the
+phone. If the person turns it on, active energy goes to HA in quarter hours, which fit every time
+zone's midnight, and is sent again when readings arrive late or the profile changes. The profile
+itself is never sent.
 
 **Location is opt-in and stays put.** One precise point per sync, at most every 10 minutes, using
 Android's own location service. Points live in a separate database in the no-backup folder and
