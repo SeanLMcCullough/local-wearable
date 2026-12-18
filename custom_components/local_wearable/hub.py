@@ -54,6 +54,8 @@ class Snapshot:
     heart_rate: Reading | None
     blood_oxygen: Reading | None
     steps_today: int
+    metrics: tuple[str, ...]
+    """Those with long-term statistics so far."""
 
 
 class Hub:
@@ -124,6 +126,7 @@ class Hub:
                 self.store.latest(wearable.id, HEART_RATE),
                 self.store.latest(wearable.id, BLOOD_OXYGEN),
                 self.store.total(wearable.id, STEPS, midnight),
+                tuple(m for m in STATISTICS if self.store.latest(wearable.id, m)),
             )
 
         return await self.hass.async_add_executor_job(read)
@@ -165,6 +168,11 @@ class Hub:
                 for hour in hours
             ]
         async_add_external_statistics(self.hass, metadata, data)
+
+
+def loaded_hub(hass: HomeAssistant) -> Hub | None:
+    entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    return entries[0].runtime_data if entries else None
 
 
 def statistic_id(wearable: Wearable, metric: str) -> str:

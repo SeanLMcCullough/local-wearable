@@ -17,7 +17,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, METRICS
-from .hub import Hub
+from .hub import loaded_hub
 from .store import Reading
 
 MAX_READINGS = 2000
@@ -59,11 +59,6 @@ def owner_name(hass: HomeAssistant, user: User) -> str:
         if person.attributes.get("user_id") == user.id:
             return person.name
     return user.name or "Wearable"
-
-
-def loaded_hub(hass: HomeAssistant) -> Hub | None:
-    entries = hass.config_entries.async_loaded_entries(DOMAIN)
-    return entries[0].runtime_data if entries else None
 
 
 class StatusView(HomeAssistantView):

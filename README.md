@@ -48,8 +48,12 @@ Needs Home Assistant 2026.12 or newer, reachable over HTTPS.
 2. Go to Settings, Devices & services, Add integration, and add **Local Wearable**.
 3. In your Home Assistant profile, under Security, create a long-lived access token.
 4. In the app's Settings tab, enter your address and the token.
+5. For a ready-made dashboard, go to Settings, Dashboards, Add dashboard, and choose
+   **Local Wearable**. One is enough for everyone: it shows each person their own ring.
 
-Each person does steps 3 and 4 with their own account, and gets their own ring device.
+<img src="docs/images/home-assistant.png" width="640" alt="Home Assistant dashboard with current readings and charts of heart rate and steps">
+
+(Made-up data.) Each person does steps 3 and 4 with their own account, and gets their own ring device.
 Everyone who can log in to your Home Assistant can see these sensors. Readings are stored in
 `local_wearable.db`; deleting a ring's device deletes its readings and statistics.
 

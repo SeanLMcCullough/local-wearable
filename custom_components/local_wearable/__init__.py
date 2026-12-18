@@ -14,6 +14,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .api import IngestView, StatusView
 from .const import DATABASE, DOMAIN
+from .dashboard import async_setup_dashboard
 from .hub import Hub
 from .store import Store
 
@@ -26,6 +27,7 @@ type LocalWearableConfigEntry = ConfigEntry[Hub]
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.http.register_view(StatusView())
     hass.http.register_view(IngestView())
+    await async_setup_dashboard(hass)
     return True
 
 

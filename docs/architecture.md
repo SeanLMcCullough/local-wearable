@@ -16,7 +16,7 @@ destinations; the app works without either.
 | `bench/` | Python tool for exploring the protocol from a desktop | Exists |
 | `android/protocol` | Pure Kotlin encoder/decoder, no Android dependencies | Exists |
 | `android/app` | BLE sync, Room storage, charts, uploads; later alerts | In use |
-| `custom_components/local_wearable` | HA integration; later a dashboard card | Works, not yet in daily use |
+| `custom_components/local_wearable` | HA integration and ready-made dashboard | In use |
 
 ## Decisions
 
@@ -39,6 +39,11 @@ who authenticated the request, so there is no per-user setup.
 because HA would file late readings under the wrong hour. The integration keeps raw readings
 in its own SQLite file and imports hourly statistics (`local_wearable:<person>_<metric>`)
 from them. A late reading rewrites every later hour, which keeps running totals right.
+
+**Dashboard as a strategy.** The dashboard is generated when opened, from standard cards and
+a `local_wearable/mine` command that returns only the signed-in person's rings. One shared
+dashboard therefore works for everyone. This is a convenience, not privacy: HA lets any user
+read any sensor.
 
 **Access token.** The long-lived token gives full access to the person's HA account. It is
 encrypted with AES-GCM using a key held in the Android Keystore, stored outside backups,
