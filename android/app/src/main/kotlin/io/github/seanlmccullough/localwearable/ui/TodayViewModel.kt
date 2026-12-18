@@ -1,6 +1,7 @@
 package io.github.seanlmccullough.localwearable.ui
 
 import android.app.Application
+import android.companion.CompanionDeviceManager
 import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -132,6 +133,17 @@ class TodayViewModel(
             dao.pair(address, name)
             SyncWorker.schedule(getApplication())
             sync()
+        }
+    }
+
+    /** Also ends Android's pairing, so the ring isn't kept reachable for nothing. */
+    @Suppress("DEPRECATION") // The replacement needs Android 13.
+    fun removeRing() {
+        viewModelScope.launch {
+            val ring = dao.ring() ?: return@launch
+            dao.remove(ring)
+            val companions = getApplication<Application>().getSystemService(CompanionDeviceManager::class.java)
+            companions.associations.filter { it.equals(ring.address, ignoreCase = true) }.forEach(companions::disassociate)
         }
     }
 

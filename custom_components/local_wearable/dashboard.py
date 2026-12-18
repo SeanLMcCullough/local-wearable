@@ -27,15 +27,20 @@ async def async_setup_dashboard(hass: HomeAssistant) -> None:
     integration = await async_get_integration(hass, DOMAIN)
     # The version makes browsers fetch the new script after an update.
     add_extra_js_url(hass, f"{url}?v={integration.version}")
-    websocket_api.async_register_command(hass, websocket_mine)
+    websocket_api.async_register_command(hass, websocket_wearables)
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/mine"})
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/wearables",
+        vol.Optional("everyone", default=False): bool,
+    }
+)
 @callback
-def websocket_mine(
+def websocket_wearables(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """List only the rings that the signed-in person uploads from."""
+    """List the rings the signed-in person uploads from, or everyone's if asked."""
     hub = loaded_hub(hass)
     if hub is None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Not set up")
@@ -53,5 +58,10 @@ def websocket_mine(
             "statistics": {metric: statistic_id(wearable, metric) for metric in snapshot.metrics},
         }
 
-    mine = [s for s in hub.snapshots.values() if s.wearable.user_id == connection.user.id]
-    connection.send_result(msg["id"], [describe(snapshot) for snapshot in mine])
+    shown = [
+        snapshot
+        for snapshot in hub.snapshots.values()
+        if msg["everyone"] or snapshot.wearable.user_id == connection.user.id
+    ]
+    shown.sort(key=lambda snapshot: snapshot.wearable.owner.casefold())
+    connection.send_result(msg["id"], [describe(snapshot) for snapshot in shown])

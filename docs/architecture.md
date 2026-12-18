@@ -41,8 +41,8 @@ in its own SQLite file and imports hourly statistics (`local_wearable:<person>_<
 from them. A late reading rewrites every later hour, which keeps running totals right.
 
 **Dashboard as a strategy.** The dashboard is generated when opened, from standard cards and
-a `local_wearable/mine` command that returns only the signed-in person's rings. One shared
-dashboard therefore works for everyone. This is a convenience, not privacy: HA lets any user
+a `local_wearable/wearables` command that returns the signed-in person's rings, or everyone's
+for the household dashboard. This is a convenience, not privacy: HA lets any user
 read any sensor.
 
 **Access token.** The long-lived token gives full access to the person's HA account. It is

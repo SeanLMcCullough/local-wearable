@@ -155,7 +155,7 @@ async def main():
             await until(lambda: state("samantha_ring_heart_rate"), "Sam's sensors")
             print("ok  each person gets their own device")
 
-            mine = await ws.call("local_wearable/mine")
+            mine = await ws.call("local_wearable/wearables")
             assert [w["owner"] for w in mine] == ["Alex"], mine
             assert mine[0]["entities"]["heart_rate"] == "sensor.alex_ring_heart_rate"
             assert set(mine[0]["statistics"]) == {"heart_rate", "steps", "blood_oxygen"}
@@ -163,13 +163,15 @@ async def main():
                 await raw_sam.receive_json()
                 await raw_sam.send_json({"type": "auth", "access_token": sam})
                 await raw_sam.receive_json()
-                theirs = await Socket(raw_sam).call("local_wearable/mine")
+                theirs = await Socket(raw_sam).call("local_wearable/wearables")
             assert [w["owner"] for w in theirs] == ["Samantha"], theirs
             _, page = await request("GET", "/")
             script = page.split("/local_wearable/dashboard.js", 1)[1].split('"', 1)[0]
             status, _ = await request("GET", f"/local_wearable/dashboard.js{script}")
             assert status == 200
-            print("ok  the dashboard loads, and shows each person only their own ring")
+            everyone = await ws.call("local_wearable/wearables", everyone=True)
+            assert [w["owner"] for w in everyone] == ["Alex", "Samantha"], everyone
+            print("ok  the dashboards load, and list one person's ring or everyone's")
 
             async def statistics(metric):
                 start = dt.datetime.fromtimestamp(hour - 86400, dt.UTC).isoformat()

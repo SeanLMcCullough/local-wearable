@@ -1,5 +1,6 @@
 package io.github.seanlmccullough.localwearable.ui
 
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -20,6 +21,7 @@ import kotlinx.coroutines.launch
 fun RingActions(
     viewModel: TodayViewModel,
     pairLabel: Int,
+    canRemove: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -35,4 +37,26 @@ fun RingActions(
     TextButton(onClick = { scope.launch { context.startActivity(viewModel.shareLogIntent()) } }) {
         Text(stringResource(R.string.share_log))
     }
+    if (canRemove) RemoveRing(viewModel::removeRing)
+}
+
+@Composable
+private fun RemoveRing(onRemove: () -> Unit) {
+    var isAsking by rememberSaveable { mutableStateOf(false) }
+    TextButton({ isAsking = true }) {
+        Text(stringResource(R.string.remove_ring), color = MaterialTheme.colorScheme.error)
+    }
+    if (!isAsking) return
+    AlertDialog(
+        onDismissRequest = { isAsking = false },
+        title = { Text(stringResource(R.string.remove_ring_title)) },
+        text = { Text(stringResource(R.string.remove_ring_help)) },
+        confirmButton = {
+            TextButton({
+                isAsking = false
+                onRemove()
+            }) { Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { TextButton({ isAsking = false }) { Text(stringResource(R.string.cancel)) } },
+    )
 }

@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.bluetooth.BluetoothManager
+import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.companion.AssociationInfo
 import android.companion.AssociationRequest
@@ -17,13 +18,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import io.github.seanlmccullough.localwearable.R
-import java.util.regex.Pattern
+import io.github.seanlmccullough.localwearable.ble.NearbyRing
 
 /**
- * Returns a function that asks for permission, then shows Android's own device picker.
- * Pairing through it lets the app reach the ring in the background.
+ * Returns a function that asks for permission, lists the rings in range, then has Android confirm
+ * the chosen one. Pairing through Android lets the app reach the ring in the background.
  */
 @Composable
 fun rememberPairing(
@@ -31,7 +36,8 @@ fun rememberPairing(
     onProblem: (Int) -> Unit,
 ): () -> Unit {
     val context = LocalContext.current
-    val picker =
+    var isPicking by rememberSaveable { mutableStateOf(false) }
+    val confirmation =
         rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
             if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
             val address = result.data?.chosenAddress()
@@ -39,27 +45,39 @@ fun rememberPairing(
         }
     val permissions =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-            if (granted.values.all { it }) {
-                context.findRing({ picker.launch(IntentSenderRequest.Builder(it).build()) }, onProblem)
-            } else {
-                onProblem(R.string.need_permission)
+            when {
+                !granted.values.all { it } -> onProblem(R.string.need_permission)
+                !context.isBluetoothOn() -> onProblem(R.string.bluetooth_off)
+                else -> isPicking = true
             }
         }
+    if (isPicking) {
+        RingPicker(
+            onPick = { ring ->
+                isPicking = false
+                context.confirm(ring, { confirmation.launch(IntentSenderRequest.Builder(it).build()) }, onProblem)
+            },
+            onCancel = { isPicking = false },
+            onFailed = {
+                isPicking = false
+                onProblem(R.string.pairing_failed)
+            },
+        )
+    }
     return {
         permissions.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN))
     }
 }
 
-private fun Context.findRing(
+private fun Context.isBluetoothOn() = getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled == true
+
+private fun Context.confirm(
+    ring: NearbyRing,
     onFound: (IntentSender) -> Unit,
     onProblem: (Int) -> Unit,
 ) {
-    if (getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled != true) {
-        onProblem(R.string.bluetooth_off)
-        return
-    }
-    // The ring doesn't advertise its data service, so it can only be recognised by name.
-    val filter = BluetoothLeDeviceFilter.Builder().setNamePattern(Pattern.compile("Anko.*")).build()
+    val onlyThisRing = ScanFilter.Builder().setDeviceAddress(ring.address).build()
+    val filter = BluetoothLeDeviceFilter.Builder().setScanFilter(onlyThisRing).build()
     val callback =
         object : CompanionDeviceManager.Callback() {
             @Deprecated("Newer versions still call this one by default")
@@ -68,7 +86,15 @@ private fun Context.findRing(
             override fun onFailure(error: CharSequence?) = onProblem(R.string.pairing_failed)
         }
     getSystemService(CompanionDeviceManager::class.java)
-        .associate(AssociationRequest.Builder().addDeviceFilter(filter).build(), callback, null)
+        .associate(
+            AssociationRequest
+                .Builder()
+                .addDeviceFilter(filter)
+                .setSingleDevice(true)
+                .build(),
+            callback,
+            null,
+        )
 }
 
 @Suppress("DEPRECATION")

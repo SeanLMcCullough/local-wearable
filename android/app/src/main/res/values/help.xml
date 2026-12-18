@@ -4,7 +4,7 @@
 
     <string name="pair_step_1">Wear the ring, or take it out of its case and keep it close.</string>
     <string name="pair_step_2">Close any other app that uses the ring. It can only talk to one at a time.</string>
-    <string name="pair_step_3">Tap Find ring, allow nearby devices, then choose the name that starts with Anko.</string>
+    <string name="pair_step_3">Tap Find ring and allow nearby devices. Hold your ring against the phone and choose the one marked Very close.</string>
     <string name="pair_step_4">The first sync starts by itself and takes about half a minute.</string>
 
     <string name="ha_step_1">If you use HACS, tap Open in HACS and download Local Wearable. Otherwise, get home-assistant-integration.zip from the downloads page and unzip it into your Home Assistant configuration folder. Then restart Home Assistant.</string>
@@ -25,6 +25,9 @@
     <string name="help_connect_title">The ring won\'t connect</string>
     <string name="help_connect_body">1. Check that Bluetooth is on and the ring is close to the phone.\n2. Close other apps that use the ring.\n3. Put the ring in its case for a few seconds, then take it out. This restarts it and keeps its readings.\n4. Tap Sync now on the Today tab.\n\nIt can take a few tries, because the ring often drops a connection.</string>
 
+    <string name="help_wrong_title">I chose the wrong ring</string>
+    <string name="help_wrong_body">In the Ring section above, tap Remove ring and its readings, then find your own ring.\n\nIf you had already connected Home Assistant, also delete the wrong ring\'s device there, under Settings, Devices &amp; services, Local Wearable.</string>
+
     <string name="help_readings_title">What the readings mean</string>
     <string name="help_readings_body">Heart rate is read about every 5 minutes. Gaps in the chart mean there was no reading, often because the ring was off or loose.\n\nSteps are counted by the ring, minute by minute.\n\nBlood oxygen is only read when you tap Measure now. Keep your hand still and warm.\n\nThis is not a medical device. Don\'t use it to diagnose anything, and see a doctor if you are worried about your health.</string>
 
@@ -32,7 +35,7 @@
     <string name="help_energy_body">Resting energy is what your body uses just to keep going. It comes from your age, height, weight and sex, using the Mifflin-St Jeor equation.\n\nActive energy is what you use on top of that. Each minute is estimated from your steps and from your heart rate, and the higher one counts. Heart rate only counts once it is well above your resting level for two readings in a row, so stress or a single odd reading adds nothing.\n\nExpect it to be rough. Short or gentle exercise without steps can be missed, because the ring reads heart rate only every 5 minutes. It is better for comparing your own days than for planning what to eat.</string>
 
     <string name="help_ha_title">Your readings in Home Assistant</string>
-    <string name="help_ha_body">Your ring appears under Settings, Devices &amp; services, Local Wearable. Its sensors show the newest values.\n\nFor a ready-made dashboard, open Settings, Dashboards, Add dashboard, and choose Local Wearable. It shows each person their own ring.\n\nTo build your own charts, use a Statistics graph card and search for your name with heart rate or steps. Statistics show each reading at the time it was taken. A sensor\'s own history shows when it arrived.\n\nIf Home Assistant can\'t be reached, readings wait on the phone and upload later.\n\nEveryone who can log in to your Home Assistant can see these sensors.</string>
+    <string name="help_ha_body">Your ring appears under Settings, Devices &amp; services, Local Wearable. Its sensors show the newest values.\n\nFor a ready-made dashboard, open Settings, Dashboards, Add dashboard, and choose Local Wearable, which shows each person their own ring, or Local Wearable household, which shows everyone.\n\nTo build your own charts, use a Statistics graph card and search for your name with heart rate or steps. Statistics show each reading at the time it was taken. A sensor\'s own history shows when it arrived.\n\nIf Home Assistant can\'t be reached, readings wait on the phone and upload later.\n\nEveryone who can log in to your Home Assistant can see these sensors.</string>
 
     <string name="help_data_title">Where your data is kept</string>
     <string name="help_data_body">Readings and your profile are stored on this phone. There is no account and nothing is sent to the ring\'s maker.\n\nIf Google backup is on and your phone has a screen lock, Android also backs them up to your Google account, encrypted so Google can\'t read them. Your Home Assistant token is never backed up, so you need to connect again on a new phone.\n\nIf you connect Home Assistant, readings are copied there. Your profile and energy estimates are not.</string>

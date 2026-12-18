@@ -28,6 +28,7 @@ private enum class Topic(
 ) {
     SYNC(R.string.help_sync_title, R.string.help_sync_body),
     CONNECT(R.string.help_connect_title, R.string.help_connect_body),
+    WRONG_RING(R.string.help_wrong_title, R.string.help_wrong_body),
     READINGS(R.string.help_readings_title, R.string.help_readings_body),
     ENERGY(R.string.help_energy_title, R.string.help_energy_body),
     HOME_ASSISTANT(R.string.help_ha_title, R.string.help_ha_body),

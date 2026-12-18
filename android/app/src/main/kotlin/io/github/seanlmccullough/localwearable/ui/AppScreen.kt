@@ -53,11 +53,13 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
         },
     ) { insets ->
         val modifier = Modifier.padding(insets)
-        when (page) {
+        // Without a ring there are no tabs, so only the welcome screen makes sense.
+        val hasNoRing = today?.let { it.ring == null } == true
+        when (if (hasNoRing) Page.TODAY else page) {
             Page.TODAY -> TodayRoute(viewModel, onAddProfile = { page = Page.SETTINGS }, modifier)
             Page.DAY -> HistoryRoute(Span.DAY, modifier)
             Page.WEEK -> HistoryRoute(Span.WEEK, modifier)
-            Page.SETTINGS -> SettingsRoute({ RingActions(viewModel, R.string.change_ring) }, modifier)
+            Page.SETTINGS -> SettingsRoute({ RingActions(viewModel, R.string.change_ring, canRemove = true) }, modifier)
         }
     }
 }

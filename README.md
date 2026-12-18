@@ -49,7 +49,8 @@ Needs Home Assistant 2026.12 or newer, reachable over HTTPS.
 3. In your Home Assistant profile, under Security, create a long-lived access token.
 4. In the app's Settings tab, enter your address and the token.
 5. For a ready-made dashboard, go to Settings, Dashboards, Add dashboard, and choose
-   **Local Wearable**. One is enough for everyone: it shows each person their own ring.
+   **Local Wearable**, which shows each person their own ring, or **Local Wearable household**,
+   which shows everyone side by side.
 
 <img src="docs/images/home-assistant.png" width="640" alt="Home Assistant dashboard with current readings and charts of heart rate and steps">
 

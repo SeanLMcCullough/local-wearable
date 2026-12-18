@@ -82,6 +82,18 @@
         <item quantity="one">%1$,d reading waiting to upload</item>
         <item quantity="other">%1$,d readings waiting to upload</item>
     </plurals>
+    <string name="pick_title">Which ring is yours?</string>
+    <string name="pick_help">Hold your ring against the phone. It should move to the top and say Very close. If two rings look alike, move the other one away.</string>
+    <string name="pick_searching">Looking for rings…\n\nIf yours doesn\'t appear, put it in its case for a few seconds, then take it out.</string>
+    <string name="pick_address">ID ends in %1$s</string>
+    <string name="very_close">Very close</string>
+    <string name="nearby">Nearby</string>
+    <string name="further_away">Further away</string>
+    <string name="cancel">Cancel</string>
+    <string name="remove">Remove</string>
+    <string name="remove_ring">Remove ring and its readings</string>
+    <string name="remove_ring_title">Remove this ring?</string>
+    <string name="remove_ring_help">This deletes the ring and every reading from it on this phone. Readings already in Home Assistant stay there until you delete the ring\'s device in Home Assistant.</string>
     <string name="share_log">Share debug log</string>
     <string name="need_permission">Allow nearby devices to connect to your ring.</string>
     <string name="bluetooth_off">Turn on Bluetooth, then try again.</string>

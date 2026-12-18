@@ -14,7 +14,7 @@ class MeasureWorker(
         link: RingLink,
     ): String? {
         val readings = MeasureSession(link, ring, Instant::now).run()
-        app.dao.save(readings)
+        app.dao.save(ring, readings)
         return if (readings.isEmpty()) "The ring couldn't get a reading. Keep your hand still and try again." else null
     }
 

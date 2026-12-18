@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
+import androidx.room.Delete
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.Insert
@@ -151,7 +152,7 @@ abstract class WearableDao {
 
     /** Queues new and changed readings for upload, but not ones already saved. */
     @Transaction
-    open suspend fun save(readings: List<Reading>) {
+    protected open suspend fun save(readings: List<Reading>) {
         insert(readings).forEachIndexed { i, rowId ->
             if (rowId == -1L) readings[i].run { replace(ring, metric, at, value) }
         }
@@ -201,6 +202,22 @@ abstract class WearableDao {
     @Query("UPDATE reading SET isUploaded = 0")
     abstract suspend fun queueEverything()
 
+    @Query("SELECT * FROM ring WHERE id = :id")
+    protected abstract suspend fun find(id: Long): Ring?
+
+    @Query("DELETE FROM reading WHERE ring = :ring")
+    protected abstract suspend fun deleteReadings(ring: Long)
+
+    @Delete
+    protected abstract suspend fun delete(ring: Ring)
+
+    /** Forgets a ring along with everything read from it. */
+    @Transaction
+    open suspend fun remove(ring: Ring) {
+        deleteReadings(ring.id)
+        delete(ring)
+    }
+
     @Query("UPDATE ring SET isCurrent = (address = :address)")
     protected abstract suspend fun setCurrent(address: String)
 
@@ -218,6 +235,8 @@ abstract class WearableDao {
         ring: Ring,
         readings: List<Reading>,
     ) {
+        // The person may have removed the ring while this was running.
+        if (find(ring.id) == null) return
         save(readings)
         // The user may have paired a different ring while this sync was running.
         update(ring.copy(isCurrent = ring()?.id == ring.id))
