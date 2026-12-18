@@ -1,7 +1,7 @@
 # Local Wearable
 
-Local-first Android app and Home Assistant integration for the Anko smart ring
-(SKU 43721184, 43721191, 43721207 and siblings). No vendor app, no vendor cloud.
+Own your wearable's data: a local-first Android app and Home Assistant integration.
+No vendor app, no vendor cloud. Works with the Anko smart ring (SKU 43721191).
 
 **Status:** early development. The desktop test bench and the Kotlin protocol
 library exist; the app and Home Assistant integration do not yet.
