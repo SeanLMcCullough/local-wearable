@@ -4,6 +4,7 @@ import android.app.Application
 import io.github.seanlmccullough.localwearable.ble.RingConnector
 import io.github.seanlmccullough.localwearable.data.WearableDatabase
 import io.github.seanlmccullough.localwearable.debug.EventLog
+import io.github.seanlmccullough.localwearable.health.HealthConnect
 import io.github.seanlmccullough.localwearable.homeassistant.HomeAssistantClient
 import io.github.seanlmccullough.localwearable.homeassistant.LoginStore
 
@@ -11,6 +12,7 @@ class WearableApp : Application() {
     val dao by lazy { WearableDatabase.open(this).dao() }
     val log by lazy { EventLog(filesDir) }
     val connector by lazy { RingConnector(this, log::add) }
+    val health by lazy { HealthConnect(this) }
     val login by lazy { LoginStore(this) }
     val homeAssistant by lazy { HomeAssistantClient() }
 

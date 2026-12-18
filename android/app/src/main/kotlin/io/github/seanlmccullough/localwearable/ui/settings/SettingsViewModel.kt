@@ -7,14 +7,19 @@ import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import io.github.seanlmccullough.localwearable.WearableApp
+import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.energy.Profile
+import io.github.seanlmccullough.localwearable.health.HealthWorker
 import io.github.seanlmccullough.localwearable.homeassistant.HomeAssistantRefused
 import io.github.seanlmccullough.localwearable.homeassistant.Login
 import io.github.seanlmccullough.localwearable.homeassistant.UploadWorker
 import io.github.seanlmccullough.localwearable.homeassistant.parseAddress
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -64,6 +69,25 @@ class SettingsViewModel(
             .observeProfile()
             .map { LoadedProfile(it) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val sharedMetrics = MutableStateFlow<Set<Metric>?>(null)
+
+    /** Null until checked. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val health =
+        sharedMetrics
+            .filterNotNull()
+            .flatMapLatest { shared -> app.dao.observeWaitingForHealth(shared).map { HealthState(app.health.availability, shared, it) } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Permissions can change outside the app, so this is checked again on every visit. */
+    fun refreshHealth() {
+        viewModelScope.launch {
+            val shared = app.health.sharedMetrics()
+            sharedMetrics.value = shared
+            if (shared.isNotEmpty()) HealthWorker.enqueue(app)
+        }
+    }
 
     fun save(profile: Profile) {
         viewModelScope.launch { app.dao.save(profile) }

@@ -53,6 +53,7 @@ fun SettingsRoute(
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = viewModel(),
 ) {
+    val health by viewModel.health.collectAsStateWithLifecycle()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val homeAssistant by viewModel.homeAssistant.collectAsStateWithLifecycle()
     Column(
@@ -66,6 +67,7 @@ fun SettingsRoute(
         Section(R.string.profile) {
             profile?.let { ProfileForm(it.profile, viewModel::save) }
         }
+        Section(R.string.health_connect) { HealthSection(health, viewModel::refreshHealth) }
         Section(R.string.home_assistant) {
             when {
                 !homeAssistant.isLoaded -> Unit

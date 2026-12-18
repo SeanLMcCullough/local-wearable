@@ -32,6 +32,10 @@ sync.
 **Offline first.** Readings go to Room, each with a flag for whether HA has confirmed it. The
 upload queue is simply the unconfirmed ones, so an outage only delays them.
 
+**Health Connect is write-only.** Readings carry a second queue flag, like uploads. Record IDs are
+`metric-time`, so repeats replace instead of adding up. Android's permission screen is the
+only on-off switch. Removing a ring clears what the app wrote there and shares the rest again.
+
 **Each person uses their own HA account.** The integration attributes data to the user
 who authenticated the request, so there is no per-user setup.
 

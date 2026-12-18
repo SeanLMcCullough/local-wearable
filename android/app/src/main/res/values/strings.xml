@@ -103,7 +103,22 @@
     <string name="remove">Remove</string>
     <string name="remove_ring">Remove ring and its readings</string>
     <string name="remove_ring_title">Remove this ring?</string>
-    <string name="remove_ring_help">This deletes the ring and every reading from it on this phone. Readings already in Home Assistant stay there until you delete the ring\'s device in Home Assistant.</string>
+    <string name="remove_ring_help">This deletes the ring and every reading from it on this phone, including from Health Connect. Readings already in Home Assistant stay there until you delete the ring\'s device in Home Assistant.</string>
+    <string name="sleep">Sleep</string>
+    <string name="health_connect">Health Connect</string>
+    <string name="health_help">Optional. Shares readings with other health apps on this phone, through Android\'s own health store.</string>
+    <string name="health_sharing">Sharing: %1$s</string>
+    <string name="health_share_more">Share more</string>
+    <string name="health_manage">Manage in Health Connect</string>
+    <string name="health_unavailable">This phone doesn\'t support Health Connect.</string>
+    <string name="health_needs_update">Install or update the Health Connect app first.</string>
+    <string name="open_play_store">Open Play Store</string>
+    <string name="health_privacy_title">Health Connect and your data</string>
+    <string name="health_privacy">Local Wearable only adds heart rate, steps and blood oxygen from your ring to Health Connect. It never reads what other apps put there. You choose what to share, and can stop at any time in Health Connect.</string>
+    <plurals name="waiting_to_share">
+        <item quantity="one">%1$,d reading waiting to be shared</item>
+        <item quantity="other">%1$,d readings waiting to be shared</item>
+    </plurals>
     <string name="share_log">Share debug log</string>
     <string name="need_permission">Allow nearby devices to connect to your ring.</string>
     <string name="bluetooth_off">Turn on Bluetooth, then try again.</string>

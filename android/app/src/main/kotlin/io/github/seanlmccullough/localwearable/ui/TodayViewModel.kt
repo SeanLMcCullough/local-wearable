@@ -3,6 +3,7 @@ package io.github.seanlmccullough.localwearable.ui
 import android.app.Application
 import android.companion.CompanionDeviceManager
 import android.content.Intent
+import android.os.RemoteException
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
@@ -15,6 +16,7 @@ import io.github.seanlmccullough.localwearable.data.Ring
 import io.github.seanlmccullough.localwearable.debug.DebugReport
 import io.github.seanlmccullough.localwearable.energy.EnergyUnit
 import io.github.seanlmccullough.localwearable.energy.estimator
+import io.github.seanlmccullough.localwearable.health.HealthWorker
 import io.github.seanlmccullough.localwearable.sync.MeasureWorker
 import io.github.seanlmccullough.localwearable.sync.RingWorker
 import io.github.seanlmccullough.localwearable.sync.SyncStatus
@@ -31,6 +33,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -174,9 +177,25 @@ class TodayViewModel(
         viewModelScope.launch {
             val ring = dao.ring() ?: return@launch
             dao.remove(ring)
+            removeFromHealth()
             val companions = getApplication<Application>().getSystemService(CompanionDeviceManager::class.java)
             companions.associations.filter { it.equals(ring.address, ignoreCase = true) }.forEach(companions::disassociate)
         }
+    }
+
+    /** Records there don't say which ring they came from, so clear ours and share the rest again. */
+    private suspend fun removeFromHealth() {
+        val app = getApplication<WearableApp>()
+        if (app.health.sharedMetrics().isEmpty()) return
+        try {
+            app.health.deleteEverythingWeShared()
+        } catch (e: IOException) {
+            app.log.add("Couldn't clear Health Connect: ${e.message}")
+        } catch (e: RemoteException) {
+            app.log.add("Couldn't clear Health Connect: ${e.message}")
+        }
+        dao.queueEverythingForHealth()
+        HealthWorker.enqueue(app)
     }
 
     fun sync() = SyncWorker.syncNow(getApplication())

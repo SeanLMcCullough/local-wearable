@@ -11,6 +11,8 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import io.github.seanlmccullough.localwearable.WearableApp
 import io.github.seanlmccullough.localwearable.data.Ring
+import io.github.seanlmccullough.localwearable.health.HealthConnect
+import io.github.seanlmccullough.localwearable.health.HealthWorker
 import io.github.seanlmccullough.localwearable.homeassistant.UploadWorker
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -49,6 +51,7 @@ abstract class RingWorker(
         app.log.add("$title finished: ${error ?: "ok"}")
         // Even a failed sync can save some readings.
         if (app.login.load() != null) UploadWorker.enqueue(app)
+        if (app.health.availability == HealthConnect.Availability.READY) HealthWorker.enqueue(app)
         return if (error == null) Result.success() else Result.failure(workDataOf(ERROR to error))
     }
 

@@ -60,6 +60,8 @@ data class Reading(
     val value: Int,
     /** Whether Home Assistant has confirmed this value. */
     @ColumnInfo(defaultValue = "0") val isUploaded: Boolean = false,
+    /** Whether Health Connect has this value. */
+    @ColumnInfo(defaultValue = "0") val isInHealth: Boolean = false,
 )
 
 @Entity(tableName = "ring", indices = [Index("address", unique = true)])
@@ -147,7 +149,7 @@ abstract class WearableDao {
     protected abstract suspend fun insert(readings: List<Reading>): List<Long>
 
     @Query(
-        "UPDATE reading SET value = :value, isUploaded = 0 " +
+        "UPDATE reading SET value = :value, isUploaded = 0, isInHealth = 0 " +
             "WHERE metric = :metric AND at = :at AND ring = :ring AND value != :value",
     )
     protected abstract suspend fun replace(
@@ -204,6 +206,31 @@ abstract class WearableDao {
     /** Skips any that changed since they were sent. */
     @Transaction
     open suspend fun markUploaded(readings: List<Reading>) = readings.forEach { markUploaded(it.ring, it.metric, it.at, it.value) }
+
+    @Query("SELECT * FROM reading WHERE NOT isInHealth AND metric IN (:metrics) ORDER BY at LIMIT :limit")
+    abstract suspend fun waitingForHealth(
+        metrics: Set<Metric>,
+        limit: Int,
+    ): List<Reading>
+
+    @Query("SELECT COUNT(*) FROM reading WHERE NOT isInHealth AND metric IN (:metrics)")
+    abstract fun observeWaitingForHealth(metrics: Set<Metric>): Flow<Int>
+
+    @Query(
+        "UPDATE reading SET isInHealth = 1 WHERE metric = :metric AND at = :at AND ring = :ring AND value = :value",
+    )
+    protected abstract suspend fun markInHealth(
+        ring: Long,
+        metric: Metric,
+        at: Long,
+        value: Int,
+    )
+
+    @Transaction
+    open suspend fun markInHealth(readings: List<Reading>) = readings.forEach { markInHealth(it.ring, it.metric, it.at, it.value) }
+
+    @Query("UPDATE reading SET isInHealth = 0")
+    abstract suspend fun queueEverythingForHealth()
 
     /** For a newly connected Home Assistant, which has nothing yet. */
     @Query("UPDATE reading SET isUploaded = 0")
@@ -263,7 +290,7 @@ abstract class WearableDao {
     }
 }
 
-@Database(entities = [Reading::class, Ring::class, Profile::class], version = 6)
+@Database(entities = [Reading::class, Ring::class, Profile::class], version = 7)
 @TypeConverters(Converters::class)
 abstract class WearableDatabase : RoomDatabase() {
     abstract fun dao(): WearableDao
@@ -272,8 +299,14 @@ abstract class WearableDatabase : RoomDatabase() {
         fun open(context: Context): WearableDatabase =
             Room
                 .databaseBuilder(context, WearableDatabase::class.java, "wearable.db")
-                .addMigrations(NUMERIC_KEYS, UPLOAD_QUEUE, PROFILE, FINISH, SYNC_OUTCOME)
+                .addMigrations(NUMERIC_KEYS, UPLOAD_QUEUE, PROFILE, FINISH, SYNC_OUTCOME, HEALTH_QUEUE)
                 .build()
+
+        private val HEALTH_QUEUE =
+            object : Migration(6, 7) {
+                override fun migrate(db: SupportSQLiteDatabase) =
+                    db.execSQL("ALTER TABLE reading ADD COLUMN isInHealth INTEGER NOT NULL DEFAULT 0")
+            }
 
         private val SYNC_OUTCOME =
             object : Migration(5, 6) {

@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.room)
 }
 
-val appVersion = "0.8.1"
+val appVersion = "0.9.0"
 
 // The signing key lives outside the repo. Without it, release builds are unsigned.
 val signing =
@@ -89,6 +89,7 @@ dependencies {
     implementation(libs.compose.tooling.preview)
     implementation(libs.core)
     implementation(libs.coroutines.android)
+    implementation(libs.health.connect)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.room.ktx)

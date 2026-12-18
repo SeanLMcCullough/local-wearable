@@ -31,6 +31,7 @@ private enum class Topic(
     WRONG_RING(R.string.help_wrong_title, R.string.help_wrong_body),
     READINGS(R.string.help_readings_title, R.string.help_readings_body),
     ENERGY(R.string.help_energy_title, R.string.help_energy_body),
+    HEALTH(R.string.help_health_title, R.string.help_health_body),
     HOME_ASSISTANT(R.string.help_ha_title, R.string.help_ha_body),
     DATA(R.string.help_data_title, R.string.help_data_body),
     PROBLEM(R.string.help_problem_title, R.string.help_problem_body),
