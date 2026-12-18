@@ -15,7 +15,7 @@ destinations; the app works without either.
 |---|---|---|
 | `bench/` | Python tool for exploring the protocol from a desktop | Exists |
 | `android/protocol` | Pure Kotlin encoder/decoder, no Android dependencies | Exists |
-| `android/app` | BLE sync, Room storage, uploads, alerts, Compose UI | Planned |
+| `android/app` | BLE sync, Room storage, Compose UI; later uploads and alerts | First version, not yet tried with a ring |
 | `custom_components/local_wearable` | HA integration and dashboard card, installed by HACS | Planned |
 
 ## Decisions
@@ -39,6 +39,13 @@ hourly recorder statistics so it lands at the right time.
 
 **Short connections.** The ring logs by itself. The app connects every 15 to 30 minutes
 to sync, and stays connected only for live measurements.
+
+**Dropped links are normal.** A sync saves whatever arrived and only counts as complete when
+the ring's announced totals match. The next sync rereads every day since the last complete one.
+
+**Shareable debug log.** The app keeps a rolling log of connections, syncs and crashes.
+"Share debug log" exports it with phone details. Never log readings; ring addresses are
+masked. Frames the app can't decode are logged raw.
 
 **Honest health metrics.** Blood pressure is labelled an estimate and is not written to
 Health Connect by default. "Blood sugar" is not shown: an optical ring can't measure it.

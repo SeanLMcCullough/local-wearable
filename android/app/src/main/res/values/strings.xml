@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Local Wearable</string>
+    <string name="welcome_title">Connect your ring</string>
+    <string name="welcome_body">Readings are stored only on this phone. Wear the ring or take it out of its case, and disconnect any other app that uses it.</string>
+    <string name="find_ring">Find ring</string>
+    <string name="change_ring">Change ring</string>
+    <string name="sync_now">Sync now</string>
+    <string name="syncing">Syncing…</string>
+    <string name="never_synced">Not synced yet</string>
+    <string name="last_synced">Last synced %1$s</string>
+    <string name="today">Today</string>
+    <string name="heart_rate">Heart rate</string>
+    <string name="bpm">%1$d bpm</string>
+    <string name="measured_at">Measured %1$s</string>
+    <string name="range_today">Today %1$d to %2$d bpm</string>
+    <string name="steps">Steps</string>
+    <string name="battery">Ring battery</string>
+    <string name="percent">%1$d%%</string>
+    <string name="no_data">No data</string>
+    <string name="sync_failed">Last sync failed: %1$s</string>
+    <string name="share_log">Share debug log</string>
+    <string name="need_permission">Allow nearby devices to connect to your ring.</string>
+    <string name="bluetooth_off">Turn on Bluetooth, then try again.</string>
+    <string name="pairing_failed">Couldn\'t find the ring. Try again with it close to the phone.</string>
+</resources>

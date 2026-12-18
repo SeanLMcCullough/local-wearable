@@ -97,14 +97,23 @@ public sealed interface Frame {
     ) : Frame
 }
 
+/** [code] is the ring's own value for the stage. */
 public sealed interface SleepStage {
-    public data object Awake : SleepStage
+    public val code: Int
 
-    public data object Light : SleepStage
+    public data object Awake : SleepStage {
+        override val code: Int = 0x00
+    }
 
-    public data object Deep : SleepStage
+    public data object Light : SleepStage {
+        override val code: Int = 0x28
+    }
+
+    public data object Deep : SleepStage {
+        override val code: Int = 0x63
+    }
 
     public data class Unknown(
-        val code: Int,
+        override val code: Int,
     ) : SleepStage
 }

@@ -3,8 +3,9 @@
 Own your wearable's data: a local-first Android app and Home Assistant integration.
 No vendor app, no vendor cloud.
 
-**Status:** early development. The desktop test bench and the Kotlin protocol
-library exist; the app and Home Assistant integration do not yet.
+**Status:** early development. The Android app can pair, sync
+and show today's readings, but is only lightly tested. The Home Assistant integration does
+not exist yet.
 
 - [Architecture](docs/architecture.md)
 - [Ring protocol](docs/protocol.md)
@@ -23,7 +24,7 @@ version and what worked. Leave out its MAC address.
 
 ## Development
 
-Needs JDK 21, [gitleaks](https://github.com/gitleaks/gitleaks) and the
+Needs JDK 21, the Android SDK, [gitleaks](https://github.com/gitleaks/gitleaks) and the
 [bench virtual environment](bench/README.md). Turn on the pre-push checks once per clone:
 
 ```sh
@@ -31,6 +32,8 @@ git config core.hooksPath .githooks
 ```
 
 Run them by hand with `scripts/check.sh`.
+
+To install the app on a phone with USB debugging on: `cd android && ./gradlew installDebug`
 
 This is an independent project, not affiliated with Kmart, Target or the ring's
 manufacturer. It is not a medical device.

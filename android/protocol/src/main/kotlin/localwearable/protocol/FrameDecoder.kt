@@ -50,12 +50,7 @@ public class FrameDecoder(
         )
 
     private fun sleepStage(code: Int): SleepStage =
-        when (code) {
-            0x00 -> SleepStage.Awake
-            0x28 -> SleepStage.Light
-            0x63 -> SleepStage.Deep
-            else -> SleepStage.Unknown(code)
-        }
+        listOf(SleepStage.Awake, SleepStage.Light, SleepStage.Deep).find { it.code == code } ?: SleepStage.Unknown(code)
 
     private fun unknown(data: ByteArray) = Frame.Unknown(data.joinToString("") { "%02x".format(it) })
 

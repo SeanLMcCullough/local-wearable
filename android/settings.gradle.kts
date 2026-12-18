@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "local-wearable"
-include(":protocol")
+include(":app", ":protocol")
