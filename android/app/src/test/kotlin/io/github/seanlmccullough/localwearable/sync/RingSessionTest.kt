@@ -62,7 +62,7 @@ private class FakeRing(
         when (data[0].toInt()) {
             0x01, 0x19 -> reply(data.joinToString("") { "%02x".format(it) })
             0x10 -> if (today) reply("10" + time(NOW - Duration.ofMinutes(10)) + "0007") else reply("90")
-            0x16 -> if (today) sendHeartRate() else reply("16f0")
+            0x16 -> if (today) sendHeartRate() else reply("16ff")
         }
     }
 

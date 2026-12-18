@@ -93,7 +93,9 @@ public class HistorySync(
             }
 
             is Frame.HeartRateEnd -> {
-                if (phase == Phase.HEART_RATE) next() else Action.Ignore
+                // A day without readings is just an end frame, with no header before it.
+                heartRateProgress { if (segmentsDue == null) segmentsDue = 0 }
+                    .let { if (it == Action.KeepReading) next() else it }
             }
 
             is Frame.Refused -> {

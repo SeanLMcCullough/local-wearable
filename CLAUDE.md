@@ -15,6 +15,7 @@ Read `docs/architecture.md` for design decisions and `docs/protocol.md` for the 
 
 - This repo will become public. Never commit names, household details, HA URLs, tokens,
   ring MAC addresses or real health data.
+- Debug logs shared from the app go in `logs/`, which is gitignored. Never commit them.
 - Real captures stay in `docs/fixtures/private/`. Committed fixtures are synthetic, or
   anonymised with MAC `02:00:00:00:00:01` (also inside `0C` and `F6` frames) and
   approved by the person whose data it is.

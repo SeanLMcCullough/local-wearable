@@ -98,6 +98,8 @@ class GattLink private constructor(
     }
 
     private inner class Callback : BluetoothGattCallback() {
+        private var connected = false
+
         private fun completed(status: Int) {
             if (status == BluetoothGatt.GATT_SUCCESS) completions.trySend(Unit) else fail("Bluetooth error $status")
         }
@@ -108,7 +110,12 @@ class GattLink private constructor(
             newState: Int,
         ) {
             log("Connection state $newState, status $status")
-            if (newState == BluetoothProfile.STATE_CONNECTED) completed(status) else fail("The ring disconnected")
+            when {
+                newState != BluetoothProfile.STATE_CONNECTED -> fail("The ring disconnected")
+
+                // Android can report one connection twice, which must not complete the next operation.
+                !connected -> completed(status).also { connected = true }
+            }
         }
 
         override fun onServicesDiscovered(

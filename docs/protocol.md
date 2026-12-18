@@ -63,7 +63,7 @@ A refused request is answered with its opcode plus `0x80` (`90`, `96`).
 | `16 F0` | Local midnight [2..5], number of segments u16 [6..7] |
 | `16 AA` | Segment number from 1 [2], ts [3..6], probably number of blocks [7] |
 | `16 A0` | ts [2..5], index u16 [6..7], 12 HR values [8..19] |
-| `16 FF` | End. PulseLoop documents it, but it was not sent in our reads |
+| `16 FF` | Sent alone, without a header, for a day with no readings. Not sent after readings |
 
 A heart rate read is complete when every announced segment and block has arrived. Silence
 alone is not enough: a dropped link looks the same as the end of the data.

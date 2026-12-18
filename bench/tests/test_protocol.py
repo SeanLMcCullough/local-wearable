@@ -100,6 +100,15 @@ def test_heart_rate_history_needs_everything_announced():
     assert history.complete
 
 
+def test_heart_rate_history_of_an_empty_day():
+    header, end = rx(bytes.fromhex("16f0000000000200")), rx(bytes.fromhex("16ff"))
+    empty = protocol.HeartRateHistory()
+    assert empty.is_last(end) and empty.complete
+    cut_short = protocol.HeartRateHistory()
+    assert not cut_short.is_last(header)
+    assert cut_short.is_last(end) and not cut_short.complete
+
+
 def test_decode_measurement():
     decoded = protocol.decode(rx(bytes.fromhex("245069406305")), AEST)
     assert (decoded["bpm"], decoded["spo2"], decoded["fatigue"]) == (80, 99, 5)

@@ -1,6 +1,7 @@
 # Private working notes (contain household details)
 /PLAN.md
 /docs/fixtures/private/
+/logs/
 
 # Secrets and per-machine config
 .env

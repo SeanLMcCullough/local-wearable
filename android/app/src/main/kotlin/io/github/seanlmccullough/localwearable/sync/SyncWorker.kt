@@ -58,9 +58,11 @@ class SyncWorker(
         const val ERROR = "error"
         private val oneAtATime = Mutex()
 
-        /** 15 minutes is the shortest interval Android allows. */
+        private val INTERVAL = Duration.ofMinutes(15) // the shortest Android allows
+
+        /** The first background sync waits one interval, because pairing also syncs straight away. */
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<SyncWorker>(Duration.ofMinutes(15)).build()
+            val request = PeriodicWorkRequestBuilder<SyncWorker>(INTERVAL).setInitialDelay(INTERVAL).build()
             WorkManager
                 .getInstance(context)
                 .enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, request)

@@ -14,18 +14,25 @@ import io.github.seanlmccullough.localwearable.WearableApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
 /** Builds a text file with everything needed to diagnose a problem, and no readings. */
 object DebugReport {
+    private val FILE_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss'Z'").withZone(ZoneOffset.UTC)
+
     suspend fun shareIntent(app: WearableApp): Intent {
         val file =
             withContext(Dispatchers.IO) {
                 File(app.cacheDir, "shared").run {
-                    deleteRecursively()
                     mkdirs()
-                    File(this, "local-wearable-log.txt").apply { writeText(build(app)) }
+                    // Recent files stay, because another app may still be uploading one.
+                    val yesterday = Instant.now() - Duration.ofDays(1)
+                    listFiles()?.filter { it.lastModified() < yesterday.toEpochMilli() }?.forEach { it.delete() }
+                    File(this, "local-wearable-log-${FILE_TIME.format(Instant.now())}.txt").apply { writeText(build(app)) }
                 }
             }
         val uri = FileProvider.getUriForFile(app, "${app.packageName}.files", file)

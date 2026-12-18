@@ -98,7 +98,10 @@ class HeartRateHistory:
             self._blocks_due += data[7]
         elif data[0] == 0x16 and data[1] == 0xA0:
             self._blocks_due -= 1
-        return self.complete or data[:2] == b"\x16\xff"
+        ended = data[:2] == b"\x16\xff"
+        if ended and self._segments_due is None:
+            self._segments_due = 0  # a day without readings is just an end frame
+        return self.complete or ended
 
 
 def _u32(data: bytes, at: int) -> int:

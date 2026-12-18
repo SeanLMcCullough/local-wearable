@@ -52,6 +52,18 @@ class HistorySyncTest {
     }
 
     @Test
+    fun `an end frame alone means an empty day, but not after a header`() {
+        val sync = HistorySync(0..1, now)
+        sync.start()
+        sync.onQuiet()
+        assertSends(Command.requestStepHistory(1), sync.onFrame(Frame.HeartRateEnd))
+        sync.onQuiet()
+        sync.onFrame(Frame.HeartRateHeader(1))
+        assertEquals(Action.Finished, sync.onFrame(Frame.HeartRateEnd))
+        assertEquals(setOf(1), sync.incompleteHeartRateDays)
+    }
+
+    @Test
     fun `live readings do not hold the timer open`() {
         val sync = HistorySync(0..0, now)
         sync.start()
