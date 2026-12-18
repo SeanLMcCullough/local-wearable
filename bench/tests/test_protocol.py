@@ -85,8 +85,19 @@ def test_decode_hr_history_block():
         "kind": "hr_block",
         "utc": UTC_TEXT,
         "index": 3,
-        "per_minute": list(range(60, 72)),
+        "values": list(range(60, 72)),
     }
+
+
+def test_heart_rate_history_needs_everything_announced():
+    header, segment, block = (
+        rx(bytes.fromhex(h)) for h in ("16f0000000000200", "16aa010000000001", "16a0")
+    )
+    history = protocol.HeartRateHistory()
+    assert [history.is_last(f) for f in (header, segment, block, segment)] == [False] * 4
+    assert not history.complete
+    assert history.is_last(block)
+    assert history.complete
 
 
 def test_decode_measurement():

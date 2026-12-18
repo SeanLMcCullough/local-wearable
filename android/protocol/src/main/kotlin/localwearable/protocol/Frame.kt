@@ -60,20 +60,25 @@ public sealed interface Frame {
     ) : Frame
 
     public data class HeartRateHeader(
-        val count: Int,
+        val segments: Int,
     ) : Frame
 
     public data class HeartRateSegment(
         val index: Int,
         val start: Instant,
+        val blocks: Int,
     ) : Frame
 
-    /** How [values] map to minutes is unconfirmed; see docs/protocol.md. Zero means no reading. */
+    /** One background reading. [values] are samples within it, not minutes; zero means no reading. */
     public data class HeartRateBlock(
         val start: Instant,
         val index: Int,
         val values: List<Int>,
-    ) : Frame
+    ) : Frame {
+        /** The median sample, or null if the ring got no reading. */
+        public val bpm: Int?
+            get() = values.filter { it != 0 }.sorted().let { it.getOrNull(it.size / 2) }
+    }
 
     public data object HeartRateEnd : Frame
 

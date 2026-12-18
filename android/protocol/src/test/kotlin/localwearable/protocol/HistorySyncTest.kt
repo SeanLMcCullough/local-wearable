@@ -13,6 +13,8 @@ class HistorySyncTest {
 
     private fun heartRate(start: Instant = now) = Frame.HeartRateBlock(start, 0, List(12) { 70 })
 
+    private fun segment(index: Int) = Frame.HeartRateSegment(index, now, blocks = 1)
+
     private fun assertSends(
         command: Command,
         action: Action,
@@ -25,11 +27,27 @@ class HistorySyncTest {
         assertEquals(Action.KeepReading, sync.onFrame(steps()))
         assertSends(Command.requestHeartRateHistory(0), sync.onQuiet())
         assertEquals(Action.KeepReading, sync.onFrame(Frame.HeartRateHeader(1)))
-        assertEquals(Action.KeepReading, sync.onFrame(heartRate()))
-        assertSends(Command.requestStepHistory(1), sync.onFrame(Frame.HeartRateEnd))
+        assertEquals(Action.KeepReading, sync.onFrame(segment(1)))
+        assertSends(Command.requestStepHistory(1), sync.onFrame(heartRate()))
         assertSends(Command.requestHeartRateHistory(1), sync.onQuiet())
-        assertEquals(Action.Finished, sync.onQuiet())
+        assertEquals(Action.Finished, sync.onFrame(Frame.HeartRateHeader(0)))
+        assertEquals(emptySet(), sync.incompleteHeartRateDays)
         assertEquals(listOf(steps()), sync.steps)
+        assertEquals(listOf(heartRate()), sync.heartRate)
+    }
+
+    @Test
+    fun `reports heart rate that stops early`() {
+        val sync = HistorySync(0..1, now)
+        sync.start()
+        sync.onQuiet()
+        sync.onFrame(Frame.HeartRateHeader(2))
+        sync.onFrame(segment(1))
+        assertEquals(Action.KeepReading, sync.onFrame(heartRate()))
+        sync.onQuiet() // the second segment never came
+        sync.onQuiet()
+        assertEquals(Action.Finished, sync.onQuiet()) // day 1 sent nothing at all
+        assertEquals(setOf(0, 1), sync.incompleteHeartRateDays)
         assertEquals(listOf(heartRate()), sync.heartRate)
     }
 
@@ -48,6 +66,7 @@ class HistorySyncTest {
         assertEquals(Action.Ignore, sync.onFrame(Frame.Refused(0x16)))
         assertSends(Command.requestHeartRateHistory(0), sync.onFrame(Frame.Refused(0x10)))
         assertEquals(Action.Finished, sync.onFrame(Frame.Refused(0x16)))
+        assertEquals(emptySet(), sync.incompleteHeartRateDays)
     }
 
     @Test

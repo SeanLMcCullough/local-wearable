@@ -20,7 +20,7 @@ class FrameDecoderTest {
                 "rx_live_heart_rate" to Frame.LiveHeartRate(FIXTURE_TIME, 72),
                 "rx_live_heart_rate_warming_up" to Frame.LiveHeartRate(FIXTURE_TIME, null),
                 "rx_heart_rate_header" to Frame.HeartRateHeader(4),
-                "rx_heart_rate_segment" to Frame.HeartRateSegment(1, FIXTURE_TIME),
+                "rx_heart_rate_segment" to Frame.HeartRateSegment(1, FIXTURE_TIME, blocks = 1),
                 "rx_heart_rate_block" to Frame.HeartRateBlock(FIXTURE_TIME, 3, (60..71).toList()),
                 "rx_heart_rate_end" to Frame.HeartRateEnd,
                 "rx_measurement" to Frame.Measurement(80, 105, 64, 99, 5, null, null),
@@ -44,6 +44,13 @@ class FrameDecoderTest {
     fun `never throws on malformed frames`() {
         for (size in 0..19) assertIs<Frame.Unknown>(decoder.decode(ByteArray(size) { 0x03 }))
         for (opcode in 0..255) decoder.decode(ByteArray(20) { if (it == 0) opcode.toByte() else -1 })
+    }
+
+    @Test
+    fun `a heart rate block is one reading`() {
+        fun bpm(vararg values: Int) = Frame.HeartRateBlock(FIXTURE_TIME, 0, values.toList()).bpm
+        assertEquals(80, bpm(80, 74, 80, 0))
+        assertEquals(null, bpm(0, 0))
     }
 
     @Test

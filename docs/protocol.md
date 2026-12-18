@@ -56,19 +56,26 @@ the offset in whole hours; part-hour zones are untested.
 
 A refused request is answered with its opcode plus `0x80` (`90`, `96`).
 
-**History framing.** `10` has no terminator; stop after 2 s of silence. `16` sends a `F0`
-header (segment count u16 [6]), `AA` segments, `A0` blocks (ts [2..5], index u16 [6..7],
-12 one-minute HR values) and an `FF` end frame.
+**History framing.** `10` has no terminator; stop after 2 s of silence. `16` replies with:
 
-## Observed differences and open questions
+| Frame | Contents |
+|---|---|
+| `16 F0` | Local midnight [2..5], number of segments u16 [6..7] |
+| `16 AA` | Segment number from 1 [2], ts [3..6], probably number of blocks [7] |
+| `16 A0` | ts [2..5], index u16 [6..7], 12 HR values [8..19] |
+| `16 FF` | End. PulseLoop documents it, but it was not sent in our reads |
+
+A heart rate read is complete when every announced segment and block has arrived. Silence
+alone is not enough: a dropped link looks the same as the end of the data.
+
+## Observations
 
 Seen on a real ring, but from few samples:
 
-- Step history for today ended with an all-zero block stamped 23:45 that evening. Drop
-  blocks that start in the future.
-- `16` ended without an `FF` frame, so also stop on silence. The `F0` count was 4 when two
-  `AA`/`A0` pairs followed, so it may count frames rather than segments.
-- The 12 values in an `A0` block were nearly constant. They may be repeated or
-  interpolated rather than measured each minute; check against the logging cadence.
+- **Background heart rate.** With `19` set to 5 minutes, readings arrived 4 or 6 minutes
+  apart, each as one segment with one block. The 12 values are almost always identical and
+  would overlap the next reading if they were minutes, so treat a block as one reading.
+- **Future blocks.** Step history for today ends with an all-zero block stamped 23:45 that
+  evening. Drop blocks that start in the future.
 - The last 7 bytes of `0C` change on every connection.
 - `01` and `19` are echoed back. Enabling auto-logging started a live HR reading.

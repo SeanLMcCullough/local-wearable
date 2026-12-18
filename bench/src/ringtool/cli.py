@@ -28,10 +28,6 @@ async def ask(ring: Ring, frame: bytes, **collect) -> None:
     show(await ring.collect(**collect))
 
 
-def is_hr_history_end(data: bytes) -> bool:
-    return data[0] == 0x96 or data[:2] == b"\x16\xff"
-
-
 async def run(args: argparse.Namespace) -> None:
     address = os.environ.get("RING_ADDRESS") or None
     capture = CAPTURES / f"{datetime.now():%Y%m%d-%H%M%S}-{args.command}.jsonl"
@@ -45,9 +41,12 @@ async def run(args: argparse.Namespace) -> None:
                 await ask(ring, protocol.auto_logging(True, args.cadence))
             case "history":
                 await ask(ring, protocol.day_request(0x10, args.day))
+                progress = protocol.HeartRateHistory()
                 await ask(
-                    ring, protocol.day_request(0x16, args.day), quiet=4, until=is_hr_history_end
+                    ring, protocol.day_request(0x16, args.day), quiet=4, until=progress.is_last
                 )
+                if not progress.complete:
+                    raise RuntimeError("heart rate history was cut short; run this again")
             case "hr":
                 try:
                     await ask(ring, protocol.frame(0x14), quiet=args.seconds, limit=args.seconds)

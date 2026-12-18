@@ -7,7 +7,8 @@ import java.time.Instant
  * Decides what to send while reading history: steps and sleep, then heart rate, for each day.
  *
  * Does no I/O or timing. The caller performs each [Action], passes in every frame, and calls
- * [onQuiet] when the timer runs out. Blocks collected so far survive a dropped connection.
+ * [onQuiet] when the timer runs out. Blocks collected so far survive a dropped connection,
+ * but a link can die silently, so check [incompleteHeartRateDays] before treating a day as read.
  *
  * @param now used to drop blocks that start in the future, which the ring pads today with
  */
@@ -42,12 +43,21 @@ public class HistorySync(
 
     private val requests = days.flatMap { day -> Phase.entries.map { it to day } }.iterator()
     private var phase: Phase? = null
+    private var day = 0
+
+    /** Null until the header arrives. */
+    private var segmentsDue: Int? = null
+    private var blocksDue = 0
+    private val incompleteDays = sortedSetOf<Int>()
 
     private val collected = LinkedHashSet<Frame>()
 
     public val steps: List<Frame.StepBlock> get() = collected.filterIsInstance<Frame.StepBlock>()
     public val sleep: List<Frame.SleepBlock> get() = collected.filterIsInstance<Frame.SleepBlock>()
     public val heartRate: List<Frame.HeartRateBlock> get() = collected.filterIsInstance<Frame.HeartRateBlock>()
+
+    /** Days whose heart rate stopped before everything the ring announced had arrived. */
+    public val incompleteHeartRateDays: Set<Int> get() = incompleteDays.toSet()
 
     public fun start(): Action {
         check(phase == null) { "already started" }
@@ -58,13 +68,41 @@ public class HistorySync(
 
     public fun onFrame(frame: Frame): Action =
         when (frame) {
-            is Frame.StepBlock -> collect(frame, frame.start, Phase.STEPS)
-            is Frame.SleepBlock -> collect(frame, frame.start, Phase.STEPS)
-            is Frame.HeartRateBlock -> collect(frame, frame.start, Phase.HEART_RATE)
-            is Frame.HeartRateHeader, is Frame.HeartRateSegment -> keepReadingIf(Phase.HEART_RATE)
-            is Frame.HeartRateEnd -> if (phase == Phase.HEART_RATE) next() else Action.Ignore
-            is Frame.Refused -> if (phase?.opcode == frame.opcode) next() else Action.Ignore
-            else -> Action.Ignore
+            is Frame.StepBlock -> {
+                collect(frame, frame.start, Phase.STEPS)
+            }
+
+            is Frame.SleepBlock -> {
+                collect(frame, frame.start, Phase.STEPS)
+            }
+
+            is Frame.HeartRateBlock -> {
+                val action = collect(frame, frame.start, Phase.HEART_RATE)
+                heartRateProgress(action) { blocksDue-- }
+            }
+
+            is Frame.HeartRateHeader -> {
+                heartRateProgress { segmentsDue = frame.segments }
+            }
+
+            is Frame.HeartRateSegment -> {
+                heartRateProgress {
+                    segmentsDue = segmentsDue?.minus(1)
+                    blocksDue += frame.blocks
+                }
+            }
+
+            is Frame.HeartRateEnd -> {
+                if (phase == Phase.HEART_RATE) next() else Action.Ignore
+            }
+
+            is Frame.Refused -> {
+                if (phase?.opcode == frame.opcode) next(refused = true) else Action.Ignore
+            }
+
+            else -> {
+                Action.Ignore
+            }
         }
 
     private fun collect(
@@ -78,13 +116,28 @@ public class HistorySync(
 
     private fun keepReadingIf(expected: Phase) = if (phase == expected) Action.KeepReading else Action.Ignore
 
-    private fun next(): Action {
+    private fun heartRateProgress(
+        action: Action = keepReadingIf(Phase.HEART_RATE),
+        update: () -> Unit,
+    ): Action {
+        if (phase != Phase.HEART_RATE) return action
+        update()
+        return if (heartRateComplete()) next() else action
+    }
+
+    private fun heartRateComplete() = segmentsDue == 0 && blocksDue == 0
+
+    private fun next(refused: Boolean = false): Action {
+        if (phase == Phase.HEART_RATE && !refused && !heartRateComplete()) incompleteDays += day
+        segmentsDue = null
+        blocksDue = 0
         if (!requests.hasNext()) {
             phase = null
             return Action.Finished
         }
-        val (nextPhase, day) = requests.next()
+        val (nextPhase, nextDay) = requests.next()
         phase = nextPhase
-        return Action.Send(nextPhase.request(day), nextPhase.quietAfter)
+        day = nextDay
+        return Action.Send(nextPhase.request(nextDay), nextPhase.quietAfter)
     }
 }

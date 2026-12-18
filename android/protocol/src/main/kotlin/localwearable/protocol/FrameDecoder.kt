@@ -31,7 +31,7 @@ public class FrameDecoder(
     private fun heartRateHistory(data: ByteArray): Frame =
         when (data.u8(1)) {
             0xF0 -> Frame.HeartRateHeader(data.u16(6))
-            0xAA -> Frame.HeartRateSegment(data.u8(2), data.time(3))
+            0xAA -> Frame.HeartRateSegment(data.u8(2), data.time(3), data.u8(7))
             0xA0 -> Frame.HeartRateBlock(data.time(2), data.u16(6), data.u8s(8..19))
             0xFF -> Frame.HeartRateEnd
             else -> unknown(data)

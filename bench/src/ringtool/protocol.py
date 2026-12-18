@@ -75,6 +75,32 @@ def ring_time_to_utc(ring_ts: int, utc_offset: timedelta) -> datetime:
     return datetime.fromtimestamp(ring_ts, UTC) - utc_offset
 
 
+class HeartRateHistory:
+    """Tracks whether everything the ring announced in a `16` reply has arrived."""
+
+    def __init__(self) -> None:
+        self._segments_due: int | None = None
+        self._blocks_due = 0
+        self.refused = False
+
+    @property
+    def complete(self) -> bool:
+        return self.refused or (self._segments_due == 0 and self._blocks_due == 0)
+
+    def is_last(self, data: bytes) -> bool:
+        """Feed every frame through this. True means stop reading."""
+        if data[0] == 0x96:
+            self.refused = True
+        elif data[0] == 0x16 and data[1] == 0xF0:
+            self._segments_due = int.from_bytes(data[6:8], "little")
+        elif data[0] == 0x16 and data[1] == 0xAA and self._segments_due is not None:
+            self._segments_due -= 1
+            self._blocks_due += data[7]
+        elif data[0] == 0x16 and data[1] == 0xA0:
+            self._blocks_due -= 1
+        return self.complete or data[:2] == b"\x16\xff"
+
+
 def _u32(data: bytes, at: int) -> int:
     return int.from_bytes(data[at : at + 4], "little")
 
@@ -113,13 +139,13 @@ def decode(data: bytes, utc_offset: timedelta) -> dict:
         case 0x16 if data[1] == 0xF0:
             return {"kind": "hr_header", "segments": int.from_bytes(data[6:8], "little")}
         case 0x16 if data[1] == 0xAA:
-            return {"kind": "hr_segment", "hex": data.hex()}
+            return {"kind": "hr_segment", "index": data[2], "utc": at(3), "blocks": data[7]}
         case 0x16 if data[1] == 0xA0:
             return {
                 "kind": "hr_block",
                 "utc": at(2),
                 "index": int.from_bytes(data[6:8], "little"),
-                "per_minute": list(data[8:20]),
+                "values": list(data[8:20]),
             }
         case 0x16 if data[1] == 0xFF:
             return {"kind": "hr_end"}
