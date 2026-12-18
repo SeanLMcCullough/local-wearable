@@ -27,11 +27,20 @@ Needs Android 12 or newer.
 
 ## Supported rings
 
-| Ring | Advertised name | Firmware | Status |
+The Anko smart ring comes in three sizes. Each has one model number at Kmart and another at
+Target (Australia), printed on the case after K and T.
+
+| Size | Kmart | Target | Status |
 |---|---|---|---|
-| Anko smart ring, SKU 43721191 (Kmart, Target Australia) | `Anko43721191` | `00010056V114` | In development: steps, heart rate history and live blood oxygen work; sleep not yet confirmed |
-| Other Anko smart ring SKUs | `Anko<SKU>` | | Untested, expected to work |
-| Other rings that use the JRing app | Varies | | Untested, may share the protocol |
+| Small | 43-721-184 | 72-446-667 | Expected to work, sync not yet confirmed |
+| Medium | 43-721-191 | 72-446-537 | Works: steps, heart rate history and live blood oxygen. Sleep not yet confirmed |
+| Large | 43-721-207 | 72-446-629 | Untested, expected to work |
+
+The ring's Bluetooth name is `Anko` followed by a model number. The medium ring is
+`Anko43721191`, tested with firmware `00010056V114`.
+
+Other rings that use the JRing app may share the protocol, but are untested, and the app only
+lists rings whose name starts with `Anko`.
 
 If you try another ring, please open an issue with its advertised name, its firmware
 version and what worked. Leave out its MAC address.
