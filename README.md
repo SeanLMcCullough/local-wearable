@@ -32,15 +32,15 @@ Target (Australia), printed on the case after K and T.
 
 | Size | Kmart | Target | Status |
 |---|---|---|---|
-| Small | 43-721-184 | 72-446-667 | Expected to work, sync not yet confirmed |
+| Small | 43-721-184 | 72-446-667 | Works. Sleep not yet confirmed |
 | Medium | 43-721-191 | 72-446-537 | Works: steps, heart rate history and live blood oxygen. Sleep not yet confirmed |
 | Large | 43-721-207 | 72-446-629 | Untested, expected to work |
 
 The ring's Bluetooth name is `Anko` followed by a model number. The medium ring is
 `Anko43721191`, tested with firmware `00010056V114`.
 
-Other rings that use the JRing app may share the protocol, but are untested, and the app only
-lists rings whose name starts with `Anko`.
+Other rings that use the JRing app may share the protocol, but are untested. To try one, turn
+on **Show other Bluetooth devices** when choosing your ring.
 
 If you try another ring, please open an issue with its advertised name, its firmware
 version and what worked. Leave out its MAC address.

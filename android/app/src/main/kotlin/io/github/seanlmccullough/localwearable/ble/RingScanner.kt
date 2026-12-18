@@ -18,12 +18,19 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 
-/** The ring doesn't advertise its data service, so it can only be recognised by name. */
-const val RING_NAME_PREFIX = "Anko"
+/** Rings don't advertise their data service, so they can only be recognised by name. */
+private const val RING_NAME_PREFIX = "Anko"
 
-/** Rings in range, closest first, for as long as it is collected. Needs the scan permission. */
+/**
+ * Rings in range, closest first, for as long as it is collected. Needs the scan permission.
+ *
+ * @param anyName also lists other named devices, for compatible rings sold under another name
+ */
 @SuppressLint("MissingPermission")
-fun nearbyRings(context: Context): Flow<List<NearbyRing>> =
+fun nearbyRings(
+    context: Context,
+    anyName: Boolean,
+): Flow<List<NearbyRing>> =
     callbackFlow {
         val scanner =
             context.getSystemService(BluetoothManager::class.java)?.adapter?.bluetoothLeScanner
@@ -36,7 +43,7 @@ fun nearbyRings(context: Context): Flow<List<NearbyRing>> =
                     result: ScanResult,
                 ) {
                     val name = result.scanRecord?.deviceName ?: return
-                    if (!name.startsWith(RING_NAME_PREFIX)) return
+                    if (name.isBlank() || !(anyName || name.startsWith(RING_NAME_PREFIX))) return
                     val now = SystemClock.elapsedRealtime()
                     rings.add(result.device.address, name, result.rssi, now)
                     trySend(rings.closestFirst(now))

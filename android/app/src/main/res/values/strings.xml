@@ -84,6 +84,8 @@
     </plurals>
     <string name="pick_title">Which ring is yours?</string>
     <string name="pick_help">Hold your ring against the phone. It should move to the top and say Very close. If two rings look alike, move the other one away.</string>
+    <string name="pick_any_name">Show other Bluetooth devices</string>
+    <string name="pick_any_name_help">For rings not sold as Anko. They work only if they use the same system, which the app checks when it connects.</string>
     <string name="pick_searching">Looking for rings…\n\nIf yours doesn\'t appear, put it in its case for a few seconds, then take it out.</string>
     <string name="pick_address">ID ends in %1$s</string>
     <string name="very_close">Very close</string>

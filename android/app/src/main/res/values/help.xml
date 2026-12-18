@@ -23,7 +23,7 @@
     <string name="help_sync_body">The ring records by itself and keeps about a week of readings, so it doesn\'t need the phone nearby all day.\n\nThe app collects them about every 15 minutes when the ring is in range, even when the app is closed. A missed sync is caught up by the next one.\n\nIf you force stop the app, syncing stops until you open it again.</string>
 
     <string name="help_connect_title">The ring won\'t connect</string>
-    <string name="help_connect_body">1. Check that Bluetooth is on and the ring is close to the phone.\n2. Close other apps that use the ring.\n3. Put the ring in its case for a few seconds, then take it out. This restarts it and keeps its readings.\n4. Tap Sync now on the Today tab.\n\nIt can take a few tries, because the ring often drops a connection.</string>
+    <string name="help_connect_body">1. Check that Bluetooth is on and the ring is close to the phone.\n2. Close other apps that use the ring.\n3. Put the ring in its case for a few seconds, then take it out. This restarts it and keeps its readings.\n4. Tap Sync now on the Today tab.\n5. If it says Not a supported ring, that device uses a different system and can\'t work with this app. Remove it in the Ring section.\n\nIt can take a few tries, because the ring often drops a connection.</string>
 
     <string name="help_wrong_title">I chose the wrong ring</string>
     <string name="help_wrong_body">In the Ring section above, tap Remove ring and its readings, then find your own ring.\n\nIf you had already connected Home Assistant, also delete the wrong ring\'s device there, under Settings, Devices &amp; services, Local Wearable.</string>
