@@ -1,0 +1,10 @@
+{
+  "entity": {
+    "sensor": {
+      "heart_rate": { "default": "mdi:heart-pulse" },
+      "steps_today": { "default": "mdi:walk" },
+      "blood_oxygen": { "default": "mdi:water-percent" },
+      "last_sync": { "default": "mdi:sync" }
+    }
+  }
+}

@@ -27,4 +27,4 @@ for `BTHUSB` event 7 in the System log: it means the Bluetooth adapter itself is
 Every session is recorded to `docs/fixtures/private/`, which is gitignored because
 captures contain the ring's MAC address and health data.
 
-Checks: `ruff check . && ruff format --check . && pytest`
+Checks: `scripts/check.sh`

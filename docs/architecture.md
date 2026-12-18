@@ -15,8 +15,8 @@ destinations; the app works without either.
 |---|---|---|
 | `bench/` | Python tool for exploring the protocol from a desktop | Exists |
 | `android/protocol` | Pure Kotlin encoder/decoder, no Android dependencies | Exists |
-| `android/app` | BLE sync, Room storage, Compose UI; later uploads and alerts | First version, not yet tried with a ring |
-| `custom_components/local_wearable` | HA integration and dashboard card, installed by HACS | Planned |
+| `android/app` | BLE sync, Room storage, charts, uploads; later alerts | In use |
+| `custom_components/local_wearable` | HA integration; later a dashboard card | Works, not yet in daily use |
 
 ## Decisions
 
@@ -29,13 +29,21 @@ sync.
 
 **Stable record IDs.** `ring + metric + UTC timestamp`, so retries are idempotent.
 
-**Offline first.** Samples go to Room, then an outbox tracks what HA has acknowledged.
+**Offline first.** Readings go to Room, each with a flag for whether HA has confirmed it. The
+upload queue is simply the unconfirmed ones, so an outage only delays them.
 
 **Each person uses their own HA account.** The integration attributes data to the user
 who authenticated the request, so there is no per-user setup.
 
-**Backfill as statistics.** HA entities show the latest value. Late data is imported as
-hourly recorder statistics so it lands at the right time.
+**Backfill as statistics.** HA entities show the latest value and have no state class,
+because HA would file late readings under the wrong hour. The integration keeps raw readings
+in its own SQLite file and imports hourly statistics (`local_wearable:<person>_<metric>`)
+from them. A late reading rewrites every later hour, which keeps running totals right.
+
+**Access token.** The long-lived token gives full access to the person's HA account. It is
+encrypted with AES-GCM using a key held in the Android Keystore, stored outside backups,
+masked in logs, sent only over HTTPS, and never sent on to a redirect. Connecting replaces
+it and disconnecting deletes it.
 
 **Short connections.** The ring logs by itself. The app connects every 15 to 30 minutes
 to sync, and stays connected only for live measurements.

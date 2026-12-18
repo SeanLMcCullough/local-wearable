@@ -20,6 +20,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.seanlmccullough.localwearable.R
 import io.github.seanlmccullough.localwearable.ui.history.HistoryRoute
 import io.github.seanlmccullough.localwearable.ui.history.Span
+import io.github.seanlmccullough.localwearable.ui.settings.SettingsRoute
 
 private enum class Page(
     val title: Int,
@@ -27,6 +28,7 @@ private enum class Page(
     TODAY(R.string.today),
     DAY(R.string.day),
     WEEK(R.string.week),
+    SETTINGS(R.string.settings),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,6 +57,7 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
             Page.TODAY -> TodayRoute(viewModel, modifier)
             Page.DAY -> HistoryRoute(Span.DAY, modifier)
             Page.WEEK -> HistoryRoute(Span.WEEK, modifier)
+            Page.SETTINGS -> SettingsRoute({ RingActions(viewModel, R.string.change_ring) }, modifier)
         }
     }
 }

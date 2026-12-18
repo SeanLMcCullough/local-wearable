@@ -1,0 +1,109 @@
+package io.github.seanlmccullough.localwearable.ui.settings
+
+import android.app.Application
+import android.content.pm.ApplicationInfo
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import io.github.seanlmccullough.localwearable.WearableApp
+import io.github.seanlmccullough.localwearable.homeassistant.HomeAssistantRefused
+import io.github.seanlmccullough.localwearable.homeassistant.Login
+import io.github.seanlmccullough.localwearable.homeassistant.UploadWorker
+import io.github.seanlmccullough.localwearable.homeassistant.parseAddress
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.io.IOException
+
+/** What the person sees about their Home Assistant. Holds the address but never the token. */
+data class HomeAssistantState(
+    val isLoaded: Boolean = false,
+    /** Null when not connected. */
+    val address: String? = null,
+    val isConnecting: Boolean = false,
+    val error: String? = null,
+    val waiting: Int = 0,
+    val uploadedAt: Long? = null,
+)
+
+class SettingsViewModel(
+    application: Application,
+) : AndroidViewModel(application) {
+    private val app = application as WearableApp
+    private val connection = MutableStateFlow(HomeAssistantState())
+
+    private val upload =
+        WorkManager
+            .getInstance(application)
+            .getWorkInfosForUniqueWorkFlow(UploadWorker.NAME)
+            .map { it.firstOrNull() }
+
+    val homeAssistant =
+        combine(connection, app.dao.observeWaitingForUpload(), upload) { connection, waiting, work ->
+            connection.copy(
+                waiting = waiting,
+                uploadedAt = work?.outputData?.getLong(UploadWorker.FINISHED_AT, 0)?.takeIf { it > 0 },
+                error = connection.error ?: work?.uploadError(),
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeAssistantState())
+
+    init {
+        viewModelScope.launch {
+            val login = app.login.load()
+            connection.update { it.copy(isLoaded = true, address = login?.address) }
+        }
+    }
+
+    fun connect(
+        typedAddress: String,
+        typedToken: String,
+    ) {
+        val isDebug = app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        val address = parseAddress(typedAddress, allowHttp = isDebug)
+        if (address == null) {
+            connection.update { it.copy(error = "Enter an address that starts with https://") }
+            return
+        }
+        val login = Login(address, typedToken.trim())
+        connection.update { it.copy(isConnecting = true, error = null) }
+        viewModelScope.launch {
+            app.log.mask(login.token)
+            val error =
+                try {
+                    app.homeAssistant.owner(login)
+                    app.login.save(login)
+                    app.dao.queueEverything()
+                    UploadWorker.enqueue(app)
+                    null
+                } catch (e: HomeAssistantRefused) {
+                    e.message
+                } catch (e: IOException) {
+                    "Couldn't reach Home Assistant: ${e.message ?: e.javaClass.simpleName}"
+                }
+            app.log.add("Home Assistant connection: ${error ?: "ok"}")
+            connection.update {
+                it.copy(isConnecting = false, error = error, address = if (error == null) address else null)
+            }
+        }
+    }
+
+    fun disconnect() {
+        viewModelScope.launch {
+            WorkManager.getInstance(app).cancelUniqueWork(UploadWorker.NAME)
+            app.login.clear()
+            connection.update { HomeAssistantState(isLoaded = true) }
+        }
+    }
+
+    private fun WorkInfo.uploadError(): String? =
+        when {
+            state == WorkInfo.State.FAILED -> outputData.getString(UploadWorker.ERROR)
+            state == WorkInfo.State.ENQUEUED && runAttemptCount > 0 -> "Couldn't reach Home Assistant. Will try again."
+            else -> null
+        }
+}

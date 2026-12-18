@@ -8,7 +8,7 @@ import java.time.temporal.ChronoUnit
 
 /**
  * A rolling log for diagnosing connection problems, kept in private storage until shared.
- * Don't log readings. Known ring addresses are masked on the way in.
+ * Don't log readings. Ring addresses and access tokens are masked on the way in.
  */
 class EventLog(
     directory: File,
@@ -19,16 +19,17 @@ class EventLog(
     private val previous = File(directory, "events.old.log")
 
     @Volatile
-    private var secrets: List<Regex> = emptyList()
+    private var secrets: Set<String> = emptySet()
 
-    /** Hides [address] in text and in raw frames. */
-    fun mask(address: String) {
-        secrets = listOf(address, address.replace(":", "")).map { Regex(Regex.escape(it), RegexOption.IGNORE_CASE) }
+    /** Hides [secret] from now on. A ring address is also hidden in raw frames. */
+    @Synchronized
+    fun mask(secret: String) {
+        secrets = secrets + secret + secret.replace(":", "")
     }
 
     @Synchronized
     fun add(message: String) {
-        val safe = secrets.fold(message) { text, secret -> text.replace(secret, "[ring]") }
+        val safe = secrets.fold(message) { text, secret -> text.replace(secret, "[hidden]", ignoreCase = true) }
         Log.i("LocalWearable", safe)
         try {
             if (current.length() > maxBytes) {

@@ -18,7 +18,7 @@ class EventLogTest {
         val log = EventLog(folder.root) { now }
         log.mask("02:00:00:00:00:0A")
         log.add("Connecting to 02:00:00:00:00:0a, got f602000000000a00")
-        assertEquals("2026-01-02T03:04:05Z Connecting to [ring], got f6[ring]00\n", log.read())
+        assertEquals("2026-01-02T03:04:05Z Connecting to [hidden], got f6[hidden]00\n", log.read())
     }
 
     @Test

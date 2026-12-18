@@ -1,6 +1,7 @@
 package io.github.seanlmccullough.localwearable.data
 
 import android.content.Context
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -15,7 +16,6 @@ import androidx.room.Transaction
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import androidx.room.Update
-import androidx.room.Upsert
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
@@ -54,6 +54,8 @@ data class Reading(
     val metric: Metric,
     val at: Long,
     val value: Int,
+    /** Whether Home Assistant has confirmed this value. */
+    @ColumnInfo(defaultValue = "0") val isUploaded: Boolean = false,
 )
 
 @Entity(tableName = "ring", indices = [Index("address", unique = true)])
@@ -131,8 +133,54 @@ abstract class WearableDao {
     @Update
     protected abstract suspend fun update(ring: Ring)
 
-    @Upsert
-    abstract suspend fun save(readings: List<Reading>)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    protected abstract suspend fun insert(readings: List<Reading>): List<Long>
+
+    @Query(
+        "UPDATE reading SET value = :value, isUploaded = 0 " +
+            "WHERE metric = :metric AND at = :at AND ring = :ring AND value != :value",
+    )
+    protected abstract suspend fun replace(
+        ring: Long,
+        metric: Metric,
+        at: Long,
+        value: Int,
+    )
+
+    /** Queues new and changed readings for upload, but not ones already saved. */
+    @Transaction
+    open suspend fun save(readings: List<Reading>) {
+        insert(readings).forEachIndexed { i, rowId ->
+            if (rowId == -1L) readings[i].run { replace(ring, metric, at, value) }
+        }
+    }
+
+    @Query("SELECT * FROM ring WHERE id = :id")
+    abstract suspend fun ring(id: Long): Ring
+
+    @Query("SELECT * FROM reading WHERE NOT isUploaded ORDER BY at LIMIT :limit")
+    abstract suspend fun waitingForUpload(limit: Int): List<Reading>
+
+    @Query("SELECT COUNT(*) FROM reading WHERE NOT isUploaded")
+    abstract fun observeWaitingForUpload(): Flow<Int>
+
+    @Query(
+        "UPDATE reading SET isUploaded = 1 WHERE metric = :metric AND at = :at AND ring = :ring AND value = :value",
+    )
+    protected abstract suspend fun markUploaded(
+        ring: Long,
+        metric: Metric,
+        at: Long,
+        value: Int,
+    )
+
+    /** Skips any that changed since they were sent. */
+    @Transaction
+    open suspend fun markUploaded(readings: List<Reading>) = readings.forEach { markUploaded(it.ring, it.metric, it.at, it.value) }
+
+    /** For a newly connected Home Assistant, which has nothing yet. */
+    @Query("UPDATE reading SET isUploaded = 0")
+    abstract suspend fun queueEverything()
 
     @Query("UPDATE ring SET isCurrent = (address = :address)")
     protected abstract suspend fun setCurrent(address: String)
@@ -157,7 +205,7 @@ abstract class WearableDao {
     }
 }
 
-@Database(entities = [Reading::class, Ring::class], version = 2)
+@Database(entities = [Reading::class, Ring::class], version = 3)
 @TypeConverters(Converters::class)
 abstract class WearableDatabase : RoomDatabase() {
     abstract fun dao(): WearableDao
@@ -166,8 +214,14 @@ abstract class WearableDatabase : RoomDatabase() {
         fun open(context: Context): WearableDatabase =
             Room
                 .databaseBuilder(context, WearableDatabase::class.java, "wearable.db")
-                .addMigrations(NUMERIC_KEYS)
+                .addMigrations(NUMERIC_KEYS, UPLOAD_QUEUE)
                 .build()
+
+        private val UPLOAD_QUEUE =
+            object : Migration(2, 3) {
+                override fun migrate(db: SupportSQLiteDatabase) =
+                    db.execSQL("ALTER TABLE reading ADD COLUMN isUploaded INTEGER NOT NULL DEFAULT 0")
+            }
 
         /** Replaces text ring addresses and metric names in every reading with numbers. */
         private val NUMERIC_KEYS =

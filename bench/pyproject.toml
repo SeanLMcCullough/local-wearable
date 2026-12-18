@@ -18,11 +18,5 @@ ringtool = "ringtool.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
-[tool.ruff]
-line-length = 100
-
-[tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP"]
-
 [tool.pytest.ini_options]
 testpaths = ["tests"]

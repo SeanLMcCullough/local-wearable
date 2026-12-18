@@ -11,6 +11,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import io.github.seanlmccullough.localwearable.WearableApp
 import io.github.seanlmccullough.localwearable.data.Ring
+import io.github.seanlmccullough.localwearable.homeassistant.UploadWorker
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
@@ -40,6 +41,8 @@ abstract class RingWorker(
                 "Allow nearby devices for this app in Android settings"
             }
         app.log.add("$title finished: ${error ?: "ok"}")
+        // Even a failed sync can save some readings.
+        if (app.login.load() != null) UploadWorker.enqueue(app)
         return if (error == null) Result.success() else Result.failure(workDataOf(ERROR to error))
     }
 

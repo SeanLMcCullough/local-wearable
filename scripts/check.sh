@@ -12,16 +12,19 @@ logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
 
 secrets() { gitleaks git --config .gitleaks.toml --redact --no-banner .; }
-bench() { cd bench && "$venv/ruff" check . && "$venv/ruff" format --check . && "$venv/pytest" -q; }
+python() {
+    "$venv/ruff" check . && "$venv/ruff" format --check . &&
+        "$venv/pytest" -q bench/tests tests/home_assistant/test_store.py
+}
 android() { cd android && ./gradlew check --console=plain; }
 
-for check in secrets bench android; do
+for check in secrets python android; do
     ( "$check" >"$logs/$check" 2>&1; echo $? >"$logs/$check.exit" ) &
 done
 wait
 
 failed=0
-for check in secrets bench android; do
+for check in secrets python android; do
     if [ "$(cat "$logs/$check.exit")" = 0 ]; then
         echo "ok    $check"
     else

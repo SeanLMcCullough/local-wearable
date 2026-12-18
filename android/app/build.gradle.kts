@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.room)
 }
 
-val appVersion = "0.3.0"
+val appVersion = "0.4.0"
 
 // The signing key lives outside the repo. Without it, release builds are unsigned.
 val signing =
@@ -98,4 +98,5 @@ dependencies {
 
     testImplementation(kotlin("test-junit"))
     testImplementation(libs.coroutines.test)
+    testImplementation(libs.json) // Android only stubs its own copy in unit tests.
 }

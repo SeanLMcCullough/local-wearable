@@ -1,0 +1,18 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Local Wearable",
+        "description": "Add this, then connect the Local Wearable app to Home Assistant from its Settings tab. Each person's ring appears after its first upload."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "heart_rate": { "name": "Heart rate" },
+      "steps_today": { "name": "Steps today" },
+      "blood_oxygen": { "name": "Blood oxygen" },
+      "last_sync": { "name": "Last sync" }
+    }
+  }
+}

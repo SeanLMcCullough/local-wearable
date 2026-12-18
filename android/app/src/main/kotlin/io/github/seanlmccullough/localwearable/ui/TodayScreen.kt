@@ -47,20 +47,11 @@ fun TodayRoute(
     modifier: Modifier = Modifier,
 ) {
     val today by viewModel.today.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var problem by rememberSaveable { mutableStateOf<Int?>(null) }
-    val pair = rememberPairing(onPaired = viewModel::pair, onProblem = { problem = it })
     TodayScreen(
         today = today,
-        problem = problem?.let { stringResource(it) },
-        onPair = {
-            problem = null
-            pair()
-        },
         onSync = viewModel::sync,
         onMeasure = viewModel::measure,
-        onShareLog = { scope.launch { context.startActivity(viewModel.shareLogIntent()) } },
+        ringActions = { RingActions(viewModel, R.string.find_ring) },
         modifier = modifier,
     )
 }
@@ -68,11 +59,9 @@ fun TodayRoute(
 @Composable
 fun TodayScreen(
     today: Today?,
-    problem: String?,
-    onPair: () -> Unit,
     onSync: () -> Unit,
     onMeasure: () -> Unit,
-    onShareLog: () -> Unit,
+    ringActions: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -81,11 +70,9 @@ fun TodayScreen(
     ) {
         when {
             today == null -> Unit
-            today.ring == null -> Welcome(onPair)
-            else -> Summary(today, today.ring, onPair, onSync, onMeasure)
+            today.ring == null -> Welcome(ringActions)
+            else -> Summary(today, today.ring, onSync, onMeasure)
         }
-        problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        TextButton(onClick = onShareLog) { Text(stringResource(R.string.share_log)) }
     }
 }
 
@@ -95,17 +82,16 @@ private fun Title(text: String) {
 }
 
 @Composable
-private fun Welcome(onPair: () -> Unit) {
+private fun Welcome(ringActions: @Composable () -> Unit) {
     Title(stringResource(R.string.welcome_title))
     Text(stringResource(R.string.welcome_body))
-    Button(onClick = onPair) { Text(stringResource(R.string.find_ring)) }
+    ringActions()
 }
 
 @Composable
 private fun Summary(
     today: Today,
     ring: Ring,
-    onPair: () -> Unit,
     onSync: () -> Unit,
     onMeasure: () -> Unit,
 ) {
@@ -131,7 +117,6 @@ private fun Summary(
     Button(onClick = onSync, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(if (today.sync.running) R.string.syncing else R.string.sync_now))
     }
-    TextButton(onClick = onPair, enabled = !busy) { Text(stringResource(R.string.change_ring)) }
 }
 
 @Composable
@@ -150,7 +135,7 @@ private fun MetricCard(
 }
 
 /** Local time, with the date when it isn't today. */
-private fun formatTime(epochSecond: Long): String {
+internal fun formatTime(epochSecond: Long): String {
     val local = Instant.ofEpochSecond(epochSecond).atZone(ZoneId.systemDefault())
     val formatter =
         if (local.toLocalDate() == LocalDate.now()) {
@@ -168,6 +153,6 @@ private fun TodayPreview() {
     val ring = Ring("02:00:00:00:00:01", "Ring", batteryPercent = 75, lastSyncedAt = 1_767_286_800)
     val heartRate = Reading(ring.id, Metric.HEART_RATE, 1_767_286_800, 72)
     MaterialTheme {
-        TodayScreen(Today(ring, heartRate, Range(58, 104), 4321, null, Task(), Task()), null, {}, {}, {}, {})
+        TodayScreen(Today(ring, heartRate, Range(58, 104), 4321, null, Task(), Task()), {}, {}, {})
     }
 }

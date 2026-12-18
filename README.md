@@ -4,8 +4,8 @@ Own your wearable's data: a local-first Android app and Home Assistant integrati
 No vendor app, no vendor cloud.
 
 **Status:** early development. The Android app can pair, sync
-and chart heart rate and steps, but is only lightly tested. The Home Assistant integration does
-not exist yet.
+and chart heart rate and steps, but is only lightly tested. The Home Assistant integration
+is new.
 
 - [Architecture](docs/architecture.md)
 - [Ring protocol](docs/protocol.md)
@@ -21,6 +21,21 @@ not exist yet.
 
 If you try another ring, please open an issue with its advertised name, its firmware
 version and what worked. Leave out its MAC address.
+
+## Home Assistant
+
+Needs Home Assistant 2026.12 or newer, reachable over HTTPS.
+
+1. Copy `custom_components/local_wearable` into your Home Assistant `custom_components`
+   folder, or unzip `home-assistant-integration.zip` from a release into your configuration
+   folder. Restart Home Assistant.
+2. Go to Settings, Devices & services, Add integration, and add **Local Wearable**.
+3. In your Home Assistant profile, under Security, create a long-lived access token.
+4. In the app's Settings tab, enter your address and the token.
+
+Each person does steps 3 and 4 with their own account, and gets their own ring device.
+Everyone who can log in to your Home Assistant can see these sensors. Readings are stored in
+`local_wearable.db`; deleting a ring's device deletes its readings and statistics.
 
 ## Development
 

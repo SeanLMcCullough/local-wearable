@@ -30,7 +30,9 @@ Read `docs/architecture.md` for design decisions and `docs/protocol.md` for the 
 `scripts/check.sh` runs everything, and runs before each push. GitHub Actions is manual only.
 Never skip the hook.
 
-- `bench/`: `ruff check . && ruff format --check . && pytest`
+- Python: `ruff check . && ruff format --check .`, then `pytest bench/tests tests/home_assistant/test_store.py`
+- Home Assistant: `scripts/test-home-assistant.sh` runs the integration on a throwaway server in Docker.
+  Not in the hook; run it after changing `custom_components/`.
 - `android/`: `./gradlew check` (`./gradlew ktlintFormat` to fix style)
 
 `docs/fixtures/frames.tsv` is shared by both test suites. When adding a frame, cover it in both.
