@@ -7,7 +7,8 @@ No vendor app, no vendor cloud.
 
 **Status:** early. It pairs, syncs in the background, charts heart rate, steps and estimated
 energy, takes blood oxygen readings, shares with Health Connect and Home
-Assistant, and exports everything as CSV. Sleep is recorded but not
+Assistant, and exports everything as CSV. It can also keep an optional location history, which is off
+by default and never leaves the phone except in an export you ask for. Sleep is recorded but not
 shown yet.
 
 <img src="docs/images/welcome.png" width="260" alt="Welcome screen with a drawing of the ring and steps to connect it"> <img src="docs/images/today.png" width="260" alt="Today tab with heart rate, steps and energy used"> <img src="docs/images/day.png" width="260" alt="Day tab with charts of steps and active energy">
@@ -33,17 +34,25 @@ Needs Android 12 or newer.
 
 <img src="docs/images/rings/silver-medium-lying.png" width="150" alt="Silver ring"> <img src="docs/images/rings/black-medium-lying.png" width="150" alt="Black ring"> <img src="docs/images/rings/rose-gold-medium-lying.png" width="150" alt="Rose gold ring">
 
-The Anko smart ring comes in three sizes. Each has one model number at Kmart and another at
-Target (Australia), printed on the case after K and T.
+The Anko smart ring comes in three sizes and three colours, sold in Australia by Kmart and Target.
 
-| Size | Kmart | Target | Status |
+| Size | Colour | Kmart code | Target code |
 |---|---|---|---|
-| Small | 43-721-184 | 72-446-667 | Works. Sleep not yet confirmed |
-| Medium | 43-721-191 | 72-446-537 | Works: steps, heart rate history and live blood oxygen. Sleep not yet confirmed |
-| Large | 43-721-207 | 72-446-629 | Untested, expected to work |
+| Small | Black | 43721184 | 72466667 |
+| Medium | Black | 43721191 | 72466537 |
+| Large | Black | 43721207 | 72466629 |
+| Small | Silver | 43796274 | |
+| Medium | Silver | 43796281 | |
+| Large | Silver | 43796298 | |
+| Small | Rose gold | 43796304 | |
+| Medium | Gold | 43796311 | 73190301 |
+| Large | Gold | 43796328 | 73190318 |
 
-The ring's Bluetooth name is `Anko` followed by a model number. The medium ring is
-`Anko43721191`, tested with firmware `00010056V114`.
+Small and medium rings are known to work. The large size is untested, but expected to work. Sleep
+is not confirmed on any of them yet.
+
+The ring's Bluetooth name is `Anko` followed by a product code, which the app uses to guess the
+size and colour. The ring named `Anko43721191` was tested with firmware `00010056V114`.
 
 Other rings that use the JRing app may share the protocol, but are untested. To try one, turn
 on **Show other Bluetooth devices** when choosing your ring.

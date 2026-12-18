@@ -69,6 +69,8 @@ object DebugReport {
                 appendLine("Ring: firmware ${ring.firmware}, battery ${ring.batteryPercent}%, clock offset ${ring.clockOffsetSeconds} s")
                 appendLine("Last complete sync: ${ring.lastSyncedAt?.let(Instant::ofEpochSecond)}")
             }
+            val location = app.location.settings.value
+            appendLine("Location history: ${if (location.isOn) "on" else "off"}, permission ${app.location.hasPermission()}")
             appendLine()
             appendLine("Stored readings:")
             app.dao.summary().forEach {

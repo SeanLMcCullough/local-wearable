@@ -7,6 +7,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.data.Ring
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -15,6 +17,13 @@ class SyncWorker(
     context: Context,
     parameters: WorkerParameters,
 ) : RingWorker(context, parameters, "Sync") {
+    /** Location doesn't depend on the ring, so it is saved even when the ring is out of reach. */
+    override suspend fun doWork(): Result =
+        coroutineScope {
+            launch { app.location.record() }
+            super.doWork()
+        }
+
     override suspend fun work(
         ring: Ring,
         link: RingLink,

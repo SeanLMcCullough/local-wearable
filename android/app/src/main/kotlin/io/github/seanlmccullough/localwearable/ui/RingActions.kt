@@ -24,7 +24,10 @@ import io.github.seanlmccullough.localwearable.data.Ring
 import io.github.seanlmccullough.localwearable.ui.ring.RingFinish
 import io.github.seanlmccullough.localwearable.ui.ring.RingIllustration
 import io.github.seanlmccullough.localwearable.ui.ring.RingPose
+import io.github.seanlmccullough.localwearable.ui.ring.RingSize
 import io.github.seanlmccullough.localwearable.ui.ring.SpinnableRing
+import io.github.seanlmccullough.localwearable.ui.ring.shownFinish
+import io.github.seanlmccullough.localwearable.ui.ring.size
 import io.github.seanlmccullough.localwearable.ui.settings.Choice
 import kotlinx.coroutines.launch
 
@@ -54,14 +57,14 @@ fun RingActions(
     if (canRemove) RemoveRing(viewModel::removeRing)
 }
 
-/** Shows the ring in the chosen colour, or silver until one is chosen. */
+/** Shows the ring in the colour its name suggests, until the person chooses another. */
 @Composable
 private fun RingColour(
     ring: Ring,
     onChoose: (RingFinish) -> Unit,
 ) {
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
-        val finish = ring.finish ?: RingFinish.SILVER
+        val finish = ring.shownFinish
         SpinnableRing(finish, ring.size, 120.dp)
         RingIllustration(finish, ring.size, RingPose.LYING, 120.dp)
     }
@@ -70,9 +73,9 @@ private fun RingColour(
         listOf(
             RingFinish.SILVER to R.string.silver,
             RingFinish.BLACK to R.string.black,
-            RingFinish.ROSE_GOLD to R.string.rose_gold,
+            RingFinish.ROSE_GOLD to if (ring.size == RingSize.SMALL) R.string.rose_gold else R.string.gold,
         ),
-        ring.finish,
+        ring.shownFinish,
         onChoose,
     )
 }

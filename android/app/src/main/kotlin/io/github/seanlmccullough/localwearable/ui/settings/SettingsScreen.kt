@@ -53,6 +53,7 @@ fun SettingsRoute(
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = viewModel(),
 ) {
+    val locationCount by viewModel.locationCount.collectAsStateWithLifecycle()
     val export by viewModel.export.collectAsStateWithLifecycle()
     val health by viewModel.health.collectAsStateWithLifecycle()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
@@ -76,7 +77,8 @@ fun SettingsRoute(
                 else -> Connected(homeAssistant, viewModel::disconnect)
             }
         }
-        Section(R.string.export_title) { ExportSection(export, profile?.profile != null, viewModel::export) }
+        Section(R.string.location) { LocationSection() }
+        Section(R.string.export_title) { ExportSection(export, profile?.profile != null, locationCount > 0, viewModel::export) }
         Section(R.string.ring, ringActions)
         Section(R.string.help) { HelpTopics() }
     }

@@ -43,6 +43,8 @@ import io.github.seanlmccullough.localwearable.ui.ring.RingFinish
 import io.github.seanlmccullough.localwearable.ui.ring.RingIllustration
 import io.github.seanlmccullough.localwearable.ui.ring.RingPose
 import io.github.seanlmccullough.localwearable.ui.ring.RingSize
+import io.github.seanlmccullough.localwearable.ui.ring.shownFinish
+import io.github.seanlmccullough.localwearable.ui.ring.size
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -117,7 +119,7 @@ private fun Summary(
     val busy = isSyncing || today.measure.running
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { today.sync?.let { SyncTimes(it) } }
-        RingIllustration(ring.finish ?: RingFinish.SILVER, ring.size, RingPose.LYING, 88.dp)
+        RingIllustration(ring.shownFinish, ring.size, RingPose.LYING, 88.dp)
     }
     if (today.sync?.isLate == true) LateNotice(today.sync)
     val label = @Composable { Text(stringResource(if (isSyncing) R.string.syncing else R.string.sync_now)) }
@@ -229,8 +231,6 @@ private fun MetricCard(
         }
     }
 }
-
-internal val Ring.size: RingSize get() = RingSize.fromName(name) ?: RingSize.MEDIUM
 
 /** Local time, with the date when it isn't today. */
 internal fun formatTime(epochSecond: Long): String {

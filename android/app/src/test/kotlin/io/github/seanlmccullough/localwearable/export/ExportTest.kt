@@ -3,6 +3,7 @@ package io.github.seanlmccullough.localwearable.export
 import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.data.Reading
 import io.github.seanlmccullough.localwearable.data.Ring
+import io.github.seanlmccullough.localwearable.location.LocationPoint
 import kotlinx.coroutines.test.runTest
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -10,6 +11,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.zip.ZipInputStream
+import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -19,7 +21,15 @@ private const val ADDRESS = "02:00:00:00:00:01"
 
 private class FakeSource(
     private val readings: List<Reading>,
+    private val points: List<LocationPoint> = emptyList(),
 ) : ExportSource {
+    override suspend fun locations(
+        from: Long,
+        until: Long,
+        after: Long,
+        limit: Int,
+    ) = points.filter { it.at in from until until && it.at > after }.take(limit)
+
     val energyDays = mutableListOf<Pair<Long, Long>>()
 
     override suspend fun rings() = listOf(Ring("02:00:00:00:00:02", "Anko43721191", id = 1), Ring(ADDRESS, ADDRESS, id = 2))
@@ -58,9 +68,10 @@ class ExportTest {
         source: ExportSource,
         dates: DateRange? = null,
         includeEnergy: Boolean = false,
+        includeLocation: Boolean = false,
     ): Pair<Int, Map<String, List<String>>> {
         val output = ByteArrayOutputStream()
-        val count = Export(source, sydney, dates, includeEnergy).writeTo(output)
+        val count = Export(source, sydney, dates, includeEnergy, includeLocation).writeTo(output)
         val zip = ZipInputStream(ByteArrayInputStream(output.toByteArray()))
         val files =
             generateSequence { zip.nextEntry }.associate {
@@ -134,9 +145,24 @@ class ExportTest {
         }
 
     @Test
-    fun `energy is left out unless asked for`() =
+    fun `location is written as rows and as valid GPX`() =
         runTest {
-            val (_, files) = export(FakeSource(emptyList()))
+            val start = Instant.parse("2026-01-15T02:00:00Z").epochSecond
+            val points = List(2_500) { LocationPoint(start + it * 900, -33.5, 151.25 + it / 10_000.0, 12.34f, if (it == 0) 5.0 else null) }
+            val (count, files) = export(FakeSource(emptyList(), points), includeLocation = true)
+            assertEquals(0, count) // Points are not readings.
+            assertEquals("2026-01-15T02:00:00Z,2026-01-15T13:00:00+11:00,-33.500000,151.250000,12.3,5.0", files.getValue("location.csv")[1])
+            assertEquals(2_501, files.getValue("location.csv").size)
+            val gpx = files.getValue("location.gpx").joinToString("\n")
+            val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(gpx.byteInputStream())
+            assertEquals(2_500, document.getElementsByTagName("wpt").length)
+            assertEquals(1, document.getElementsByTagName("ele").length)
+        }
+
+    @Test
+    fun `energy and location are left out unless asked for`() =
+        runTest {
+            val (_, files) = export(FakeSource(emptyList(), listOf(LocationPoint(1_767_286_800, 1.0, 2.0, 3f, null))))
             assertEquals(setOf("README.txt", "heart_rate.csv", "steps.csv", "blood_oxygen.csv", "sleep_stages.csv"), files.keys)
         }
 }

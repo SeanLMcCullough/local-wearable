@@ -97,6 +97,8 @@ class SettingsViewModel(
         }
     }
 
+    val locationCount = app.location.count.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
     private val _export = MutableStateFlow<ExportState>(ExportState.Idle)
     val export = _export.asStateFlow()
 
@@ -104,14 +106,17 @@ class SettingsViewModel(
         file: Uri,
         dates: DateRange?,
         includeEnergy: Boolean,
+        includeLocation: Boolean,
     ) {
+        val source = DatabaseSource(app.dao, app.location.dao)
+        val export = Export(source, ZoneId.systemDefault(), dates, includeEnergy, includeLocation)
         _export.value = ExportState.Running
         viewModelScope.launch {
             _export.value =
                 withContext(Dispatchers.IO) {
                     try {
                         val output = app.contentResolver.openOutputStream(file, "wt") ?: throw IOException("Couldn't open the file")
-                        ExportState.Done(Export(DatabaseSource(app.dao), ZoneId.systemDefault(), dates, includeEnergy).writeTo(output))
+                        ExportState.Done(export.writeTo(output))
                     } catch (e: IOException) {
                         app.log.add("Export failed: ${e.message}")
                         ExportState.Failed

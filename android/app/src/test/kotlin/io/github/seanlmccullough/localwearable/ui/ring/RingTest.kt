@@ -1,6 +1,7 @@
 package io.github.seanlmccullough.localwearable.ui.ring
 
 import androidx.compose.ui.geometry.Offset
+import io.github.seanlmccullough.localwearable.data.Ring
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -8,11 +9,19 @@ import kotlin.test.assertTrue
 
 class RingTest {
     @Test
-    fun `size comes from the model number`() {
-        assertEquals(RingSize.SMALL, RingSize.fromName("Anko43721184"))
-        assertEquals(RingSize.MEDIUM, RingSize.fromName("Anko43721191"))
-        assertEquals(RingSize.LARGE, RingSize.fromName("Anko72446629"))
-        assertNull(RingSize.fromName("SMART_RING"))
+    fun `size and colour come from the product code`() {
+        assertEquals(RingModel.MEDIUM_BLACK, RingModel.fromName("Anko43721191"))
+        assertEquals(RingModel.SMALL_ROSE_GOLD, RingModel.fromName("Anko43796304"))
+        assertEquals(RingModel.LARGE_GOLD, RingModel.fromName("Anko73190318"))
+        assertNull(RingModel.fromName("SMART_RING"))
+    }
+
+    @Test
+    fun `a chosen colour beats the one its name suggests`() {
+        val ring = Ring("02:00:00:00:00:01", "Anko43721191")
+        assertEquals(RingFinish.BLACK, ring.shownFinish)
+        assertEquals(RingFinish.SILVER, ring.copy(finish = RingFinish.SILVER).shownFinish)
+        assertEquals(RingFinish.SILVER, ring.copy(name = "SMART_RING").shownFinish)
     }
 
     @Test

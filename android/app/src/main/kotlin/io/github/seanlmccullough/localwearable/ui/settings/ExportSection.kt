@@ -52,16 +52,18 @@ sealed interface ExportState {
 internal fun ExportSection(
     state: ExportState,
     hasProfile: Boolean,
-    onExport: (file: Uri, dates: DateRange?, includeEnergy: Boolean) -> Unit,
+    hasLocation: Boolean,
+    onExport: (file: Uri, dates: DateRange?, includeEnergy: Boolean, includeLocation: Boolean) -> Unit,
 ) {
     var firstDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var lastDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var isChoosingDates by rememberSaveable { mutableStateOf(false) }
     var includeEnergy by rememberSaveable { mutableStateOf(false) }
+    var includeLocation by rememberSaveable { mutableStateOf(false) }
     val dates = firstDay?.let { first -> DateRange(LocalDate.ofEpochDay(first), LocalDate.ofEpochDay(lastDay ?: first)) }
     val createFile =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { file ->
-            if (file != null) onExport(file, dates, includeEnergy && hasProfile)
+            if (file != null) onExport(file, dates, includeEnergy && hasProfile, includeLocation && hasLocation)
         }
 
     Text(stringResource(R.string.export_help))
@@ -77,15 +79,10 @@ internal fun ExportSection(
         val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
         Text(stringResource(R.string.date_range, it.first.format(format), it.last.format(format)))
     }
-    if (hasProfile) {
-        Row(
-            Modifier.fillMaxWidth().toggleable(includeEnergy, role = Role.Checkbox) { includeEnergy = it },
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Checkbox(includeEnergy, onCheckedChange = null)
-            Text(stringResource(R.string.include_energy))
-        }
+    if (hasProfile) Tick(R.string.include_energy, includeEnergy) { includeEnergy = it }
+    if (hasLocation) {
+        Tick(R.string.include_location, includeLocation) { includeLocation = it }
+        if (includeLocation) Text(stringResource(R.string.include_location_warning), style = MaterialTheme.typography.bodySmall)
     }
     Button({ createFile.launch("local-wearable-${LocalDate.now()}.zip") }, enabled = state != ExportState.Running) {
         Text(stringResource(if (state == ExportState.Running) R.string.exporting else R.string.export))
@@ -104,6 +101,22 @@ internal fun ExportSection(
             },
             onCancel = { isChoosingDates = false },
         )
+    }
+}
+
+@Composable
+private fun Tick(
+    label: Int,
+    isTicked: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(isTicked, role = Role.Checkbox, onValueChange = onChange),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(isTicked, onCheckedChange = null)
+        Text(stringResource(label))
     }
 }
 

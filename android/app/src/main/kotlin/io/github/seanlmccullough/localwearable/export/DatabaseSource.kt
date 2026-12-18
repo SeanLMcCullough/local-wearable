@@ -4,9 +4,11 @@ import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.data.Reading
 import io.github.seanlmccullough.localwearable.data.WearableDao
 import io.github.seanlmccullough.localwearable.energy.estimator
+import io.github.seanlmccullough.localwearable.location.LocationDao
 
 class DatabaseSource(
     private val dao: WearableDao,
+    private val locationDao: LocationDao,
 ) : ExportSource {
     override suspend fun rings() = dao.rings()
 
@@ -17,6 +19,13 @@ class DatabaseSource(
         after: Reading?,
         limit: Int,
     ) = dao.page(metric, from, until, after?.at ?: -1, after?.ring ?: -1, limit)
+
+    override suspend fun locations(
+        from: Long,
+        until: Long,
+        after: Long,
+        limit: Int,
+    ) = locationDao.page(from, until, after, limit)
 
     override suspend fun activeEnergy(
         from: Long,

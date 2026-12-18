@@ -3,6 +3,7 @@ package io.github.seanlmccullough.localwearable.export
 import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.data.Reading
 import io.github.seanlmccullough.localwearable.data.Ring
+import io.github.seanlmccullough.localwearable.location.LocationPoint
 import java.io.OutputStream
 import java.io.Writer
 import java.time.Instant
@@ -31,6 +32,14 @@ interface ExportSource {
         from: Long,
         until: Long,
     ): Map<Long, Double>?
+
+    /** The next [limit] points in order of time, later than [after]. */
+    suspend fun locations(
+        from: Long,
+        until: Long,
+        after: Long,
+        limit: Int,
+    ): List<LocationPoint>
 }
 
 /** Days in the person's time zone, both included. */
@@ -45,6 +54,7 @@ class Export(
     private val zone: ZoneId,
     private val dates: DateRange?,
     private val includeEnergy: Boolean,
+    private val includeLocation: Boolean,
 ) {
     private val from = dates?.first?.atStartOfDay(zone)?.toEpochSecond() ?: 0
     private val until =
@@ -89,6 +99,10 @@ class Export(
                 }
             }
             if (includeEnergy) file("active_energy_estimate.csv") { writeEnergy(it, days) }
+            if (includeLocation) {
+                file("location.csv") { writeLocationCsv(it) }
+                file("location.gpx") { writeGpx(it) }
+            }
         }
         return count
     }
@@ -103,11 +117,50 @@ class Export(
         while (day <= days.endInclusive) {
             val energy = source.activeEnergy(day.startSeconds(), day.plusDays(1).startSeconds()) ?: return
             for ((minute, kcal) in energy.toSortedMap()) {
-                if (kcal > 0) csv.write("${times(minute * 60)},${"%.2f".format(Locale.ROOT, kcal)}\n")
+                if (kcal > 0) csv.write("${times(minute * 60)},${decimal(kcal, 2)}\n")
             }
             day = day.plusDays(1)
         }
     }
+
+    private suspend fun forEachLocation(use: (LocationPoint) -> Unit) {
+        var after = -1L
+        while (true) {
+            val page = source.locations(from, until, after, PAGE)
+            page.forEach(use)
+            after = page.lastOrNull()?.at ?: return
+        }
+    }
+
+    private suspend fun writeLocationCsv(csv: Writer) {
+        csv.write("time_utc,time_local,latitude,longitude,accuracy_m,altitude_m\n")
+        forEachLocation {
+            val altitude = it.altitudeMetres?.let { metres -> decimal(metres, 1) }.orEmpty()
+            csv.write(
+                "${times(
+                    it.at,
+                )},${decimal(it.latitude, 6)},${decimal(it.longitude, 6)},${decimal(it.accuracyMetres.toDouble(), 1)},$altitude\n",
+            )
+        }
+    }
+
+    /** Separate waypoints, not a track: a line between points 15 minutes apart would invent a route. */
+    private suspend fun writeGpx(gpx: Writer) {
+        gpx.write("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+        gpx.write("<gpx version=\"1.1\" creator=\"Local Wearable\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
+        forEachLocation {
+            gpx.write("<wpt lat=\"${decimal(it.latitude, 6)}\" lon=\"${decimal(it.longitude, 6)}\">")
+            it.altitudeMetres?.let { metres -> gpx.write("<ele>${decimal(metres, 1)}</ele>") }
+            gpx.write("<time>${Instant.ofEpochSecond(it.at)}</time></wpt>\n")
+        }
+        gpx.write("</gpx>\n")
+    }
+
+    /** Always with a point, whatever the phone's language. */
+    private fun decimal(
+        value: Double,
+        places: Int,
+    ) = "%.${places}f".format(Locale.ROOT, value)
 
     private fun widen(
         days: ClosedRange<LocalDate>?,
@@ -170,6 +223,10 @@ class Export(
             active_energy_estimate.csv is only there if you asked for it. It is this app's rough
             estimate of energy used above resting, in kcal for each minute, based on the profile
             you had when you exported.
+
+            location.csv and location.gpx are only there if you asked for them. They show where
+            your phone was, about every 15 minutes, and so reveal places such as your home.
+            accuracy_m is how far off a point may be. The GPX file opens in map programs.
 
             This data comes from a consumer ring, not a medical device.
             """.trimIndent() + "\n"

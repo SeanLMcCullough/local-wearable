@@ -74,5 +74,10 @@ takes, for each minute, the higher of a step-based and a heart-rate-based estima
 walking raises both. Heart rate counts only above 40% of heart rate reserve, and only for two
 readings in a row. Estimates are computed when shown, never stored or uploaded.
 
+**Location is opt-in and stays put.** One precise point per sync, at most every 10 minutes, using
+Android's own location service. Points live in a separate database in the no-backup folder and
+are deleted after 90 days by default. Only an export the person asks for may contain them: never
+upload, back up, share or log coordinates.
+
 **Honest health metrics.** Blood pressure is labelled an estimate and is not written to
 Health Connect by default. "Blood sugar" is not shown: an optical ring can't measure it.

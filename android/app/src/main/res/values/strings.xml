@@ -90,6 +90,7 @@
     <string name="silver">Silver</string>
     <string name="black">Black</string>
     <string name="rose_gold">Rose gold</string>
+    <string name="gold">Gold</string>
     <string name="pick_title">Which ring is yours?</string>
     <string name="pick_help">Hold your ring against the phone. It should move to the top and say Very close. If two rings look alike, move the other one away.</string>
     <string name="pick_any_name">Show other Bluetooth devices</string>
@@ -132,6 +133,32 @@
         <item quantity="one">Exported %1$,d reading.</item>
         <item quantity="other">Exported %1$,d readings.</item>
     </plurals>
+    <string name="location">Location history</string>
+    <string name="location_help">Optional, and off unless you turn it on. Saves where your phone is, about every 15 minutes, to use with your exported data.</string>
+    <string name="save_location">Save location history</string>
+    <string name="location_paused">Paused, because the app no longer has permission to use your location all the time.</string>
+    <string name="fix">Fix</string>
+    <string name="keep_for">Delete automatically after</string>
+    <string name="days_30">30 days</string>
+    <string name="days_90">90 days</string>
+    <string name="until_deleted">Never</string>
+    <string name="delete_locations">Delete location history</string>
+    <string name="delete_locations_title">Delete location history?</string>
+    <string name="delete_locations_help">This deletes every saved point from this phone. It can\'t be undone. Files you already exported aren\'t affected.</string>
+    <string name="delete">Delete</string>
+    <string name="continue_">Continue</string>
+    <string name="location_explain_title">Save where you\'ve been?</string>
+    <string name="location_explain">The app will save your phone\'s precise location with each sync, even when it\'s closed. Together, the points show where you live, work and spend time.\n\nThey stay on this phone. They are never backed up, uploaded, or sent to Home Assistant or Health Connect. They leave only if you include them in an export.</string>
+    <string name="location_all_the_time_title">One more step</string>
+    <string name="location_all_the_time">Syncs happen in the background, so Android needs you to choose Allow all the time on the next screen. Then come back here.</string>
+    <string name="location_needs_precise">To save location history, allow precise location.</string>
+    <string name="location_needs_all_the_time">To save location history, choose Allow all the time.</string>
+    <plurals name="location_points">
+        <item quantity="one">%1$,d point saved</item>
+        <item quantity="other">%1$,d points saved</item>
+    </plurals>
+    <string name="include_location">Include location history</string>
+    <string name="include_location_warning">The file will show where you live and go. Be careful who you share it with.</string>
     <string name="share_log">Share debug log</string>
     <string name="need_permission">Allow nearby devices to connect to your ring.</string>
     <string name="bluetooth_off">Turn on Bluetooth, then try again.</string>
