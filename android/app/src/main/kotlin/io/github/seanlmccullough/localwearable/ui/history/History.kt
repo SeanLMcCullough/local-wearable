@@ -1,6 +1,7 @@
 package io.github.seanlmccullough.localwearable.ui.history
 
 import io.github.seanlmccullough.localwearable.data.Reading
+import io.github.seanlmccullough.localwearable.energy.EnergyUnit
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -19,6 +20,12 @@ data class Bar(
     val value: Int,
 )
 
+/** Energy above resting, in [unit]. */
+data class EnergyBars(
+    val unit: EnergyUnit,
+    val bars: List<Bar>,
+)
+
 data class DayRange(
     val start: ZonedDateTime,
     val low: Int,
@@ -35,6 +42,8 @@ data class History(
     val isLatest: Boolean,
     val heartRate: List<Reading>,
     val stepBars: List<Bar>,
+    /** Null without a profile. */
+    val activeEnergy: EnergyBars? = null,
 ) {
     private val start = first.atStartOfDay(zone).toEpochSecond()
     private val end = last.plusDays(1).atStartOfDay(zone).toEpochSecond()
@@ -58,6 +67,8 @@ fun historyOf(
     zone: ZoneId,
     heartRate: List<Reading>,
     steps: List<Reading>,
+    /** The unit to show, and kcal for each minute. */
+    active: Pair<EnergyUnit, Map<Long, Double>>? = null,
 ): History {
     val first = last.minusDays(span.days - 1)
     val starts =
@@ -67,7 +78,16 @@ fun historyOf(
         }
     val ends = starts.drop(1) + last.plusDays(1).atStartOfDay(zone)
     val bars = starts.zip(ends) { start, end -> Bar(start, steps.between(start, end).sumOf { it.value }) }
-    return History(span, first, last, zone, isLatest, heartRate, bars)
+    val energy =
+        active?.let { (unit, kcalByMinute) ->
+            val energyBars =
+                starts.zip(ends) { start, end ->
+                    val minutes = start.toEpochSecond() / 60 until end.toEpochSecond() / 60
+                    Bar(start, unit.fromKcal(kcalByMinute.filterKeys { it in minutes }.values.sum()))
+                }
+            EnergyBars(unit, energyBars)
+        }
+    return History(span, first, last, zone, isLatest, heartRate, bars, energy)
 }
 
 private fun days(

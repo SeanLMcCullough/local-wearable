@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import io.github.seanlmccullough.localwearable.WearableApp
+import io.github.seanlmccullough.localwearable.energy.Profile
 import io.github.seanlmccullough.localwearable.homeassistant.HomeAssistantRefused
 import io.github.seanlmccullough.localwearable.homeassistant.Login
 import io.github.seanlmccullough.localwearable.homeassistant.UploadWorker
@@ -31,6 +32,11 @@ data class HomeAssistantState(
     val uploadedAt: Long? = null,
 )
 
+data class LoadedProfile(
+    /** Null until the person saves one. */
+    val profile: Profile?,
+)
+
 class SettingsViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
@@ -51,6 +57,17 @@ class SettingsViewModel(
                 error = connection.error ?: work?.uploadError(),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeAssistantState())
+
+    /** Null until read from storage. */
+    val profile =
+        app.dao
+            .observeProfile()
+            .map { LoadedProfile(it) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun save(profile: Profile) {
+        viewModelScope.launch { app.dao.save(profile) }
+    }
 
     init {
         viewModelScope.launch {

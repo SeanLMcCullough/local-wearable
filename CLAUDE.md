@@ -13,7 +13,7 @@ Read `docs/architecture.md` for design decisions and `docs/protocol.md` for the 
 
 ## Privacy
 
-- This repo will become public. Never commit names, household details, HA URLs, tokens,
+- This repo is public, or about to be. Never commit names, household details, HA URLs, tokens,
   ring MAC addresses or real health data.
 - Debug logs shared from the app go in `logs/`, which is gitignored. Never commit them.
 - Real captures stay in `docs/fixtures/private/`. Committed fixtures are synthetic, or
@@ -27,7 +27,7 @@ Read `docs/architecture.md` for design decisions and `docs/protocol.md` for the 
 
 ## Checks
 
-`scripts/check.sh` runs everything, and runs before each push. GitHub Actions is manual only.
+`scripts/check.sh` runs everything, and runs before each push. GitHub Actions checks pull requests only.
 Never skip the hook.
 
 - Python: `ruff check . && ruff format --check .`, then `pytest bench/tests tests/home_assistant/test_store.py`

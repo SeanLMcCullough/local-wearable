@@ -30,4 +30,4 @@ git archive --format=zip -o "$integration" HEAD custom_components/local_wearable
 
 previous=$(git describe --tags --abbrev=0 2>/dev/null || true)
 git log --format='- %s' ${previous:+"$previous.."}HEAD >"$built/notes.md"
-gh release create "$tag" "$apk" "$integration" --target "$(git rev-parse HEAD)" --title "$tag" --notes-file "$built/notes.md" --prerelease
+gh release create "$tag" "$apk" "$integration" --target "$(git rev-parse HEAD)" --title "$tag" --notes-file "$built/notes.md"

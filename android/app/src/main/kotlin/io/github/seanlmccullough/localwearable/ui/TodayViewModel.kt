@@ -12,6 +12,8 @@ import io.github.seanlmccullough.localwearable.data.Range
 import io.github.seanlmccullough.localwearable.data.Reading
 import io.github.seanlmccullough.localwearable.data.Ring
 import io.github.seanlmccullough.localwearable.debug.DebugReport
+import io.github.seanlmccullough.localwearable.energy.EnergyUnit
+import io.github.seanlmccullough.localwearable.energy.estimator
 import io.github.seanlmccullough.localwearable.sync.MeasureWorker
 import io.github.seanlmccullough.localwearable.sync.RingWorker
 import io.github.seanlmccullough.localwearable.sync.SyncWorker
@@ -25,6 +27,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.time.Duration.Companion.minutes
@@ -43,6 +46,15 @@ data class Today(
     val bloodOxygen: Reading?,
     val sync: Task,
     val measure: Task,
+    /** Null without a profile. */
+    val energy: EnergyToday? = null,
+)
+
+/** Energy used since midnight, in [unit]. */
+data class EnergyToday(
+    val unit: EnergyUnit,
+    val resting: Int,
+    val active: Int,
 )
 
 class TodayViewModel(
@@ -50,14 +62,17 @@ class TodayViewModel(
 ) : AndroidViewModel(application) {
     private val dao = (application as WearableApp).dao
 
-    /** Moves on at midnight and when the time zone changes. */
-    private val startOfDay =
+    private val everyMinute =
         flow {
             while (true) {
-                emit(LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toEpochSecond())
+                emit(Instant.now())
                 delay(1.minutes)
             }
-        }.distinctUntilChanged()
+        }
+
+    /** Moves on at midnight and when the time zone changes. */
+    private val startOfDay =
+        everyMinute.map { LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toEpochSecond() }.distinctUntilChanged()
 
     private fun task(name: String) =
         WorkManager
@@ -74,6 +89,20 @@ class TodayViewModel(
     private val latest =
         combine(dao.observeLatest(Metric.HEART_RATE), dao.observeLatest(Metric.BLOOD_OXYGEN), ::Pair)
 
+    private fun energySince(midnight: Long) =
+        combine(
+            dao.observeProfile(),
+            dao.observeReadings(Metric.HEART_RATE, midnight, Long.MAX_VALUE),
+            dao.observeReadings(Metric.STEPS, midnight, Long.MAX_VALUE),
+            everyMinute,
+        ) { profile, heartRate, steps, now ->
+            if (profile == null) return@combine null
+            val estimator = dao.estimator(profile, until = now.epochSecond)
+            val resting = estimator.restingPerMinute * (now.epochSecond - midnight) / 60
+            val active = estimator.activeByMinute(heartRate, steps).values.sum()
+            EnergyToday(profile.unit, profile.unit.fromKcal(resting), profile.unit.fromKcal(active))
+        }
+
     /** Null until the first read from storage. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val today =
@@ -87,7 +116,7 @@ class TodayViewModel(
                     tasks,
                 ) { ring, (heartRate, bloodOxygen), range, steps, (sync, measure) ->
                     Today(ring, heartRate, range, steps, bloodOxygen, sync, measure)
-                }
+                }.combine(energySince(since)) { today, energy -> today.copy(energy = energy) }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {

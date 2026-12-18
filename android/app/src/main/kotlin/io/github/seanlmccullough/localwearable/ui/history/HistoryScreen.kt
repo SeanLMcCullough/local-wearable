@@ -18,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -29,6 +28,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.seanlmccullough.localwearable.R
+import io.github.seanlmccullough.localwearable.ui.amountText
 import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -66,6 +66,7 @@ fun HistoryScreen(
         )
         HeartRateChart(history)
         StepsChart(history)
+        history.activeEnergy?.let { ActiveEnergyChart(history, it) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onEarlier) { Text(stringResource(R.string.earlier)) }
             TextButton(onLater, enabled = !history.isLatest) { Text(stringResource(R.string.later)) }
@@ -131,31 +132,67 @@ private fun HeartRateChart(history: History) {
 @Composable
 private fun StepsChart(history: History) {
     val resources = LocalResources.current
+    BarChart(
+        title = R.string.steps,
+        history = history,
+        bars = history.stepBars,
+        format = { resources.getQuantityString(R.plurals.step_count, it, it) },
+        average = { resources.getString(R.string.steps_per_day, it) },
+    )
+}
+
+@Composable
+private fun ActiveEnergyChart(
+    history: History,
+    energy: EnergyBars,
+) {
+    val resources = LocalResources.current
+    val format = { amount: Int -> resources.getString(energy.unit.amountText, amount) }
+    BarChart(
+        title = R.string.active_energy,
+        history = history,
+        bars = energy.bars,
+        format = format,
+        average = { resources.getString(R.string.energy_per_day, format(it)) },
+        note = R.string.active_energy_note,
+    )
+}
+
+@Composable
+private fun BarChart(
+    title: Int,
+    history: History,
+    bars: List<Bar>,
+    format: (Int) -> String,
+    average: (Int) -> String,
+    note: Int? = null,
+) {
+    val resources = LocalResources.current
     val hour = hourFormat()
-    val bars = history.stepBars
-    val marks =
+    val groups =
         remember(history, hour, resources) {
-            bars.mapIndexed { i, bar ->
-                val time = if (history.span == Span.DAY) bar.start.format(hour) else weekday(bar.start)
-                val steps = resources.getQuantityString(R.plurals.step_count, bar.value, bar.value)
-                Mark((i + 0.5f) / bars.size, bar.value, resources.getString(R.string.value_at, steps, time))
-            }
+            listOf(
+                bars.mapIndexed { i, bar ->
+                    val time = if (history.span == Span.DAY) bar.start.format(hour) else weekday(bar.start)
+                    Mark((i + 0.5f) / bars.size, bar.value, resources.getString(R.string.value_at, format(bar.value), time))
+                },
+            )
         }
-    val groups = remember(marks) { listOf(marks) }
     val total = bars.sumOf { it.value }
     ChartCard(
-        title = stringResource(R.string.steps),
+        title = stringResource(title),
         summary =
             when {
                 total == 0 -> stringResource(R.string.no_data)
-                history.span == Span.DAY -> pluralStringResource(R.plurals.step_count, total, total)
-                else -> stringResource(R.string.steps_per_day, total / bars.count { it.value > 0 })
+                history.span == Span.DAY -> format(total)
+                else -> average(total / bars.count { it.value > 0 })
             },
         type = ChartType.BARS,
         groups = groups,
         axis = if (total == 0) null else Axis.fromZero(bars.maxOf { it.value }),
         slots = bars.size,
         labels = timeLabels(history),
+        note = if (total == 0) null else note?.let { stringResource(it) },
     )
 }
 

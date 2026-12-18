@@ -34,6 +34,7 @@ import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.data.Range
 import io.github.seanlmccullough.localwearable.data.Reading
 import io.github.seanlmccullough.localwearable.data.Ring
+import io.github.seanlmccullough.localwearable.energy.EnergyUnit
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -44,6 +45,7 @@ import java.time.format.FormatStyle
 @Composable
 fun TodayRoute(
     viewModel: TodayViewModel,
+    onAddProfile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val today by viewModel.today.collectAsStateWithLifecycle()
@@ -51,6 +53,7 @@ fun TodayRoute(
         today = today,
         onSync = viewModel::sync,
         onMeasure = viewModel::measure,
+        onAddProfile = onAddProfile,
         ringActions = { RingActions(viewModel, R.string.find_ring) },
         modifier = modifier,
     )
@@ -61,6 +64,7 @@ fun TodayScreen(
     today: Today?,
     onSync: () -> Unit,
     onMeasure: () -> Unit,
+    onAddProfile: () -> Unit,
     ringActions: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -71,7 +75,7 @@ fun TodayScreen(
         when {
             today == null -> Unit
             today.ring == null -> Welcome(ringActions)
-            else -> Summary(today, today.ring, onSync, onMeasure)
+            else -> Summary(today, today.ring, onSync, onMeasure, onAddProfile)
         }
     }
 }
@@ -85,6 +89,10 @@ private fun Title(text: String) {
 private fun Welcome(ringActions: @Composable () -> Unit) {
     Title(stringResource(R.string.welcome_title))
     Text(stringResource(R.string.welcome_body))
+    Step(1, R.string.pair_step_1)
+    Step(2, R.string.pair_step_2)
+    Step(3, R.string.pair_step_3)
+    Step(4, R.string.pair_step_4)
     ringActions()
 }
 
@@ -94,6 +102,7 @@ private fun Summary(
     ring: Ring,
     onSync: () -> Unit,
     onMeasure: () -> Unit,
+    onAddProfile: () -> Unit,
 ) {
     val busy = today.sync.running || today.measure.running
     Text(ring.lastSyncedAt?.let { stringResource(R.string.last_synced, formatTime(it)) } ?: stringResource(R.string.never_synced))
@@ -105,6 +114,7 @@ private fun Summary(
         today.heartRateRange?.let { Text(stringResource(R.string.range_today, it.min, it.max)) }
     }
     MetricCard(R.string.steps, "%,d".format(today.steps))
+    EnergyCard(today.energy, onAddProfile)
     MetricCard(R.string.blood_oxygen, today.bloodOxygen?.let { stringResource(R.string.percent, it.value) }) {
         today.bloodOxygen?.let { Text(stringResource(R.string.measured_at, formatTime(it.at))) }
         today.measure.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -118,6 +128,38 @@ private fun Summary(
         Text(stringResource(if (today.sync.running) R.string.syncing else R.string.sync_now))
     }
 }
+
+@Composable
+private fun EnergyCard(
+    energy: EnergyToday?,
+    onAddProfile: () -> Unit,
+) {
+    if (energy == null) {
+        MetricCard(R.string.energy, null) {
+            Text(stringResource(R.string.energy_needs_profile))
+            OutlinedButton(onClick = onAddProfile) { Text(stringResource(R.string.add_profile)) }
+        }
+        return
+    }
+    MetricCard(R.string.energy, energyText(energy.unit, energy.resting + energy.active)) {
+        Text(stringResource(R.string.energy_active, energyText(energy.unit, energy.active)))
+        Text(stringResource(R.string.energy_resting, energyText(energy.unit, energy.resting)))
+        Text(stringResource(R.string.energy_estimate), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+internal val EnergyUnit.amountText: Int
+    get() =
+        when (this) {
+            EnergyUnit.KILOJOULES -> R.string.amount_kilojoules
+            EnergyUnit.CALORIES -> R.string.amount_calories
+        }
+
+@Composable
+internal fun energyText(
+    unit: EnergyUnit,
+    amount: Int,
+): String = stringResource(unit.amountText, amount)
 
 @Composable
 private fun MetricCard(
@@ -153,6 +195,7 @@ private fun TodayPreview() {
     val ring = Ring("02:00:00:00:00:01", "Ring", batteryPercent = 75, lastSyncedAt = 1_767_286_800)
     val heartRate = Reading(ring.id, Metric.HEART_RATE, 1_767_286_800, 72)
     MaterialTheme {
-        TodayScreen(Today(ring, heartRate, Range(58, 104), 4321, null, Task(), Task()), {}, {}, {})
+        TodayScreen(Today(ring, heartRate, Range(58, 104), 4321, null, Task(), Task(), EnergyToday(EnergyUnit.KILOJOULES, 5400, 1200)), {
+        }, {}, {}, {})
     }
 }

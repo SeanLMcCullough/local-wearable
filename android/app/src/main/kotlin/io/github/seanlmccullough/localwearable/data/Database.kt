@@ -16,8 +16,10 @@ import androidx.room.Transaction
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import androidx.room.Update
+import androidx.room.Upsert
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import io.github.seanlmccullough.localwearable.energy.Profile
 import kotlinx.coroutines.flow.Flow
 
 /** Stored as [code], so never change or reuse one. */
@@ -155,6 +157,23 @@ abstract class WearableDao {
         }
     }
 
+    @Query("SELECT * FROM profile")
+    abstract fun observeProfile(): Flow<Profile?>
+
+    @Upsert
+    abstract suspend fun save(profile: Profile)
+
+    /** A low but not freak reading: a tenth of readings are below it. Null without readings. */
+    @Query(
+        "SELECT value FROM reading WHERE metric = :metric AND at >= :since AND at < :until ORDER BY value LIMIT 1 " +
+            "OFFSET (SELECT COUNT(*) / 10 FROM reading WHERE metric = :metric AND at >= :since AND at < :until)",
+    )
+    abstract suspend fun lowest(
+        metric: Metric,
+        since: Long,
+        until: Long,
+    ): Int?
+
     @Query("SELECT * FROM ring WHERE id = :id")
     abstract suspend fun ring(id: Long): Ring
 
@@ -205,7 +224,7 @@ abstract class WearableDao {
     }
 }
 
-@Database(entities = [Reading::class, Ring::class], version = 3)
+@Database(entities = [Reading::class, Ring::class, Profile::class], version = 4)
 @TypeConverters(Converters::class)
 abstract class WearableDatabase : RoomDatabase() {
     abstract fun dao(): WearableDao
@@ -214,8 +233,18 @@ abstract class WearableDatabase : RoomDatabase() {
         fun open(context: Context): WearableDatabase =
             Room
                 .databaseBuilder(context, WearableDatabase::class.java, "wearable.db")
-                .addMigrations(NUMERIC_KEYS, UPLOAD_QUEUE)
+                .addMigrations(NUMERIC_KEYS, UPLOAD_QUEUE, PROFILE)
                 .build()
+
+        private val PROFILE =
+            object : Migration(3, 4) {
+                override fun migrate(db: SupportSQLiteDatabase) =
+                    db.execSQL(
+                        "CREATE TABLE profile (birthYear INTEGER NOT NULL, heightCm INTEGER NOT NULL, " +
+                            "weightKg INTEGER NOT NULL, sex TEXT NOT NULL, unit TEXT NOT NULL, " +
+                            "id INTEGER NOT NULL, PRIMARY KEY(id))",
+                    )
+            }
 
         private val UPLOAD_QUEUE =
             object : Migration(2, 3) {

@@ -54,7 +54,7 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
     ) { insets ->
         val modifier = Modifier.padding(insets)
         when (page) {
-            Page.TODAY -> TodayRoute(viewModel, modifier)
+            Page.TODAY -> TodayRoute(viewModel, onAddProfile = { page = Page.SETTINGS }, modifier)
             Page.DAY -> HistoryRoute(Span.DAY, modifier)
             Page.WEEK -> HistoryRoute(Span.WEEK, modifier)
             Page.SETTINGS -> SettingsRoute({ RingActions(viewModel, R.string.change_ring) }, modifier)

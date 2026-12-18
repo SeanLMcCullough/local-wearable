@@ -60,5 +60,10 @@ the ring's announced totals match. The next sync rereads every day since the las
 "Share debug log" exports it with phone details. Never log readings; ring addresses are
 masked. Frames the app can't decode are logged raw.
 
+**Energy is estimated on the phone.** Resting energy comes from the profile. Active energy
+takes, for each minute, the higher of a step-based and a heart-rate-based estimate, because
+walking raises both. Heart rate counts only above 40% of heart rate reserve, and only for two
+readings in a row. Estimates are computed when shown, never stored or uploaded.
+
 **Honest health metrics.** Blood pressure is labelled an estimate and is not written to
 Health Connect by default. "Blood sugar" is not shown: an optical ring can't measure it.

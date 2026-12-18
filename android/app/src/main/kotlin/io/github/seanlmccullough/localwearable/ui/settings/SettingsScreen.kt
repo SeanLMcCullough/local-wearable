@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -23,6 +24,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -40,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.seanlmccullough.localwearable.R
+import io.github.seanlmccullough.localwearable.homeassistant.parseAddress
+import io.github.seanlmccullough.localwearable.ui.Step
 import io.github.seanlmccullough.localwearable.ui.formatTime
 
 @Composable
@@ -48,6 +53,7 @@ fun SettingsRoute(
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = viewModel(),
 ) {
+    val profile by viewModel.profile.collectAsStateWithLifecycle()
     val homeAssistant by viewModel.homeAssistant.collectAsStateWithLifecycle()
     Column(
         modifier
@@ -57,6 +63,9 @@ fun SettingsRoute(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        Section(R.string.profile) {
+            profile?.let { ProfileForm(it.profile, viewModel::save) }
+        }
         Section(R.string.home_assistant) {
             when {
                 !homeAssistant.isLoaded -> Unit
@@ -65,6 +74,7 @@ fun SettingsRoute(
             }
         }
         Section(R.string.ring, ringActions)
+        Section(R.string.help) { HelpTopics() }
     }
 }
 
@@ -115,7 +125,18 @@ private fun ConnectForm(
     var address by rememberSaveable { mutableStateOf("") }
     // Not saveable, because Android writes saved state outside the app's storage.
     val token = remember { TextFieldState() }
+    val links = LocalUriHandler.current
+    val hacs = stringResource(R.string.hacs_url)
+    val downloads = stringResource(R.string.downloads_url)
     Text(stringResource(R.string.home_assistant_help))
+    Step(1, R.string.ha_step_1) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton({ links.openUri(hacs) }) { Text(stringResource(R.string.open_hacs)) }
+            TextButton({ links.openUri(downloads) }) { Text(stringResource(R.string.open_downloads)) }
+        }
+    }
+    Step(2, R.string.ha_step_2)
+    Step(3, R.string.ha_step_3)
     OutlinedTextField(
         value = address,
         onValueChange = { address = it },
@@ -125,6 +146,13 @@ private fun ConnectForm(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
         modifier = Modifier.fillMaxWidth(),
     )
+    Step(4, R.string.ha_step_4) {
+        val validAddress = parseAddress(address, allowHttp = false)
+        OutlinedButton({ links.openUri("$validAddress/profile/security") }, enabled = validAddress != null) {
+            Text(stringResource(R.string.open_token_page))
+        }
+    }
+    Step(5, R.string.ha_step_5)
     OutlinedSecureTextField(
         state = token,
         label = { Text(stringResource(R.string.access_token)) },
@@ -132,6 +160,7 @@ private fun ConnectForm(
         // Screen readers still work, but other apps with accessibility access can't read the token.
         modifier = Modifier.fillMaxWidth().semantics { isSensitiveData = true },
     )
+    Text(stringResource(R.string.ha_token_note), style = MaterialTheme.typography.bodySmall)
     state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     Button(
         onClick = { onConnect(address, token.text.toString()) },

@@ -3,9 +3,23 @@
 Own your wearable's data: a local-first Android app and Home Assistant integration.
 No vendor app, no vendor cloud.
 
-**Status:** early development. The Android app can pair, sync
-and chart heart rate and steps, but is only lightly tested. The Home Assistant integration
-is new.
+**Status:** early. It pairs, syncs in the background, charts heart rate, steps and estimated
+energy, takes blood oxygen readings, and uploads to Home Assistant. Sleep is recorded but not
+shown yet.
+
+<img src="docs/images/today.png" width="260" alt="Today tab with heart rate, steps and energy used"> <img src="docs/images/day.png" width="260" alt="Day tab with charts of steps and active energy">
+
+(Screenshots show made-up data.)
+
+## Install the app
+
+Needs Android 12 or newer.
+
+1. Download the `.apk` from the [latest release](https://github.com/SeanLMcCullough/local-wearable/releases/latest) on your phone.
+2. Open it, and allow installing from your browser if asked.
+3. Follow the steps in the app to connect your ring. Help is in the Settings tab.
+
+## More
 
 - [Architecture](docs/architecture.md)
 - [Ring protocol](docs/protocol.md)
@@ -26,9 +40,11 @@ version and what worked. Leave out its MAC address.
 
 Needs Home Assistant 2026.12 or newer, reachable over HTTPS.
 
-1. Copy `custom_components/local_wearable` into your Home Assistant `custom_components`
-   folder, or unzip `home-assistant-integration.zip` from a release into your configuration
-   folder. Restart Home Assistant.
+1. Install the integration, then restart Home Assistant:
+   - **With [HACS](https://hacs.xyz):** [open this repository in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=SeanLMcCullough&repository=local-wearable&category=integration)
+     and download it. Or add it by hand under Custom repositories, with type Integration.
+   - **Without HACS:** unzip `home-assistant-integration.zip` from the latest release into your
+     Home Assistant configuration folder.
 2. Go to Settings, Devices & services, Add integration, and add **Local Wearable**.
 3. In your Home Assistant profile, under Security, create a long-lived access token.
 4. In the app's Settings tab, enter your address and the token.
@@ -66,3 +82,11 @@ manufacturer. It is not a medical device.
 Protocol knowledge builds on [PulseLoop](https://github.com/saksham2001/PulseLoopIOS)
 and [Smart-Ring-Protocol](https://github.com/saksham2001/Smart-Ring-Protocol) by
 Saksham Bhutani. See [NOTICE](NOTICE).
+
+Energy estimates use the Mifflin-St Jeor equation for resting energy and the equation from
+Keytel et al. (2005) for exercise.
+
+## Licence
+
+[Apache 2.0](LICENSE), except [docs/protocol.md](docs/protocol.md), which is
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

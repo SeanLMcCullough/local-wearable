@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="help">Help</string>
+
+    <string name="pair_step_1">Wear the ring, or take it out of its case and keep it close.</string>
+    <string name="pair_step_2">Close any other app that uses the ring. It can only talk to one at a time.</string>
+    <string name="pair_step_3">Tap Find ring, allow nearby devices, then choose the name that starts with Anko.</string>
+    <string name="pair_step_4">The first sync starts by itself and takes about half a minute.</string>
+
+    <string name="ha_step_1">If you use HACS, tap Open in HACS and download Local Wearable. Otherwise, get home-assistant-integration.zip from the downloads page and unzip it into your Home Assistant configuration folder. Then restart Home Assistant.</string>
+    <string name="ha_step_2">In Home Assistant, open Settings, then Devices &amp; services. Tap Add integration and choose Local Wearable.</string>
+    <string name="ha_step_3">Enter the address you use to open Home Assistant. It must start with https://</string>
+    <string name="ha_step_4">Open your Home Assistant profile and choose Security. Under Long-lived access tokens, create one and copy it.</string>
+    <string name="ha_step_5">Paste the token here and tap Connect.</string>
+    <string name="ha_token_note">The token is encrypted on this phone and sent only to this address. It can do anything your Home Assistant account can, so a separate account without administrator rights is safest.</string>
+    <string name="open_hacs">Open in HACS</string>
+    <string name="open_downloads">Open downloads</string>
+    <string name="open_token_page">Open my profile</string>
+    <string name="downloads_url" translatable="false">https://github.com/SeanLMcCullough/local-wearable/releases/latest</string>
+    <string name="hacs_url" translatable="false">https://my.home-assistant.io/redirect/hacs_repository/?owner=SeanLMcCullough&amp;repository=local-wearable&amp;category=integration</string>
+
+    <string name="help_sync_title">How syncing works</string>
+    <string name="help_sync_body">The ring records by itself and keeps about a week of readings, so it doesn\'t need the phone nearby all day.\n\nThe app collects them about every 15 minutes when the ring is in range, even when the app is closed. A missed sync is caught up by the next one.\n\nIf you force stop the app, syncing stops until you open it again.</string>
+
+    <string name="help_connect_title">The ring won\'t connect</string>
+    <string name="help_connect_body">1. Check that Bluetooth is on and the ring is close to the phone.\n2. Close other apps that use the ring.\n3. Put the ring in its case for a few seconds, then take it out. This restarts it and keeps its readings.\n4. Tap Sync now on the Today tab.\n\nIt can take a few tries, because the ring often drops a connection.</string>
+
+    <string name="help_readings_title">What the readings mean</string>
+    <string name="help_readings_body">Heart rate is read about every 5 minutes. Gaps in the chart mean there was no reading, often because the ring was off or loose.\n\nSteps are counted by the ring, minute by minute.\n\nBlood oxygen is only read when you tap Measure now. Keep your hand still and warm.\n\nThis is not a medical device. Don\'t use it to diagnose anything, and see a doctor if you are worried about your health.</string>
+
+    <string name="help_energy_title">How energy is estimated</string>
+    <string name="help_energy_body">Resting energy is what your body uses just to keep going. It comes from your age, height, weight and sex, using the Mifflin-St Jeor equation.\n\nActive energy is what you use on top of that. Each minute is estimated from your steps and from your heart rate, and the higher one counts. Heart rate only counts once it is well above your resting level for two readings in a row, so stress or a single odd reading adds nothing.\n\nExpect it to be rough. Short or gentle exercise without steps can be missed, because the ring reads heart rate only every 5 minutes. It is better for comparing your own days than for planning what to eat.</string>
+
+    <string name="help_ha_title">Your readings in Home Assistant</string>
+    <string name="help_ha_body">Your ring appears under Settings, Devices &amp; services, Local Wearable. Its sensors show the newest values.\n\nFor charts, add a Statistics graph card to a dashboard and search for your name with heart rate or steps. Statistics show each reading at the time it was taken. A sensor\'s own history shows when it arrived.\n\nIf Home Assistant can\'t be reached, readings wait on the phone and upload later.\n\nEveryone who can log in to your Home Assistant can see these sensors.</string>
+
+    <string name="help_data_title">Where your data is kept</string>
+    <string name="help_data_body">Readings and your profile are stored on this phone. There is no account and nothing is sent to the ring\'s maker.\n\nIf Google backup is on and your phone has a screen lock, Android also backs them up to your Google account, encrypted so Google can\'t read them. Your Home Assistant token is never backed up, so you need to connect again on a new phone.\n\nIf you connect Home Assistant, readings are copied there. Your profile and energy estimates are not.</string>
+
+    <string name="help_problem_title">Reporting a problem</string>
+    <string name="help_problem_body">Tap Share debug log in the Ring section above. The log lists connections, syncs and errors. It leaves out your readings and hides the ring\'s address and your token.</string>
+</resources>

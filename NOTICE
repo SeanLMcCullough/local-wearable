@@ -1,6 +1,8 @@
 Local Wearable
+Copyright 2026 the Local Wearable contributors
 
-Protocol documentation in this repository builds on:
+Licensed under the Apache License, Version 2.0, except docs/protocol.md, which is
+licensed under CC BY 4.0 because it builds on:
 
 - PulseLoop by Saksham Bhutani, licensed under CC BY 4.0
   https://github.com/saksham2001/PulseLoopIOS
