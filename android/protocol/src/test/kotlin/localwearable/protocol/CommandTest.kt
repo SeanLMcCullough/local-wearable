@@ -1,4 +1,4 @@
-package ankoring.protocol
+package localwearable.protocol
 
 import java.time.Instant
 import java.time.ZoneOffset

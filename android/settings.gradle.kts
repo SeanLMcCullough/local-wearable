@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "anko-ring"
+rootProject.name = "local-wearable"
 include(":protocol")

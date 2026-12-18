@@ -1,4 +1,4 @@
-package ankoring.protocol
+package localwearable.protocol
 
 /** Decodes notifications. Never throws: anything unrecognised becomes [Frame.Unknown]. */
 public class FrameDecoder(

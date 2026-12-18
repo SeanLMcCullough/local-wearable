@@ -1,4 +1,4 @@
-package ankoring.protocol
+package localwearable.protocol
 
 /** The only service and characteristics this project uses. Never write to any other. */
 public object RingGatt {

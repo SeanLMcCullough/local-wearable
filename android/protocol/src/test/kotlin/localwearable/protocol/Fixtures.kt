@@ -1,4 +1,4 @@
-package ankoring.protocol
+package localwearable.protocol
 
 import java.io.File
 import java.time.Instant

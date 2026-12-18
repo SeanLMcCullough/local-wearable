@@ -1,6 +1,6 @@
-package ankoring.protocol
+package localwearable.protocol
 
-import ankoring.protocol.HistorySync.Action
+import localwearable.protocol.HistorySync.Action
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals

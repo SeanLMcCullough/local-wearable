@@ -1,4 +1,4 @@
-# Anko Ring
+# Local Wearable
 
 Read `docs/architecture.md` for design decisions and `docs/protocol.md` for the ring.
 
