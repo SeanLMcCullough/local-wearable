@@ -2,6 +2,7 @@ package io.github.seanlmccullough.localwearable.ui.settings
 
 import android.app.Application
 import android.content.pm.ApplicationInfo
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
@@ -9,14 +10,19 @@ import androidx.work.WorkManager
 import io.github.seanlmccullough.localwearable.WearableApp
 import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.energy.Profile
+import io.github.seanlmccullough.localwearable.export.DatabaseSource
+import io.github.seanlmccullough.localwearable.export.DateRange
+import io.github.seanlmccullough.localwearable.export.Export
 import io.github.seanlmccullough.localwearable.health.HealthWorker
 import io.github.seanlmccullough.localwearable.homeassistant.HomeAssistantRefused
 import io.github.seanlmccullough.localwearable.homeassistant.Login
 import io.github.seanlmccullough.localwearable.homeassistant.UploadWorker
 import io.github.seanlmccullough.localwearable.homeassistant.parseAddress
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -24,7 +30,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.time.ZoneId
 
 /** What the person sees about their Home Assistant. Holds the address but never the token. */
 data class HomeAssistantState(
@@ -86,6 +94,32 @@ class SettingsViewModel(
             val shared = app.health.sharedMetrics()
             sharedMetrics.value = shared
             if (shared.isNotEmpty()) HealthWorker.enqueue(app)
+        }
+    }
+
+    private val _export = MutableStateFlow<ExportState>(ExportState.Idle)
+    val export = _export.asStateFlow()
+
+    fun export(
+        file: Uri,
+        dates: DateRange?,
+        includeEnergy: Boolean,
+    ) {
+        _export.value = ExportState.Running
+        viewModelScope.launch {
+            _export.value =
+                withContext(Dispatchers.IO) {
+                    try {
+                        val output = app.contentResolver.openOutputStream(file, "wt") ?: throw IOException("Couldn't open the file")
+                        ExportState.Done(Export(DatabaseSource(app.dao), ZoneId.systemDefault(), dates, includeEnergy).writeTo(output))
+                    } catch (e: IOException) {
+                        app.log.add("Export failed: ${e.message}")
+                        ExportState.Failed
+                    } catch (e: SecurityException) {
+                        app.log.add("Export failed: ${e.message}")
+                        ExportState.Failed
+                    }
+                }
         }
     }
 

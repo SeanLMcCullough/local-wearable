@@ -119,6 +119,19 @@
         <item quantity="one">%1$,d reading waiting to be shared</item>
         <item quantity="other">%1$,d readings waiting to be shared</item>
     </plurals>
+    <string name="export_title">Export my data</string>
+    <string name="export_help">Saves your readings as a ZIP of CSV files, for a spreadsheet or your own tools. You choose where it goes.</string>
+    <string name="all_time">All time</string>
+    <string name="choose_dates">Choose dates</string>
+    <string name="include_energy">Include energy estimates</string>
+    <string name="export">Export</string>
+    <string name="exporting">Exporting…</string>
+    <string name="export_failed">Couldn\'t save the file. Try a different place.</string>
+    <string name="ok">OK</string>
+    <plurals name="exported">
+        <item quantity="one">Exported %1$,d reading.</item>
+        <item quantity="other">Exported %1$,d readings.</item>
+    </plurals>
     <string name="share_log">Share debug log</string>
     <string name="need_permission">Allow nearby devices to connect to your ring.</string>
     <string name="bluetooth_off">Turn on Bluetooth, then try again.</string>

@@ -4,9 +4,8 @@ In rough order. Nothing here is promised.
 
 ## Next
 
-- **Export:** save readings as a ZIP of CSV files, through Android's file picker.
 - **Location, optional:** one point per background sync, off by default, kept out of backups and
-  never uploaded. Exported as CSV and GPX only when asked. Deleted after 90 days by default.
+  never uploaded. Added to the data export as CSV and GPX only when asked. Deleted after 90 days by default.
 - **Sleep:** confirm what the ring's stage codes mean, then chart them.
 - **Overview:** a short plain-language summary of recent health and last night's sleep, with each
   part opening its detail.

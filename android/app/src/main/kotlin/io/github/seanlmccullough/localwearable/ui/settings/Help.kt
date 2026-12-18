@@ -33,6 +33,7 @@ private enum class Topic(
     ENERGY(R.string.help_energy_title, R.string.help_energy_body),
     HEALTH(R.string.help_health_title, R.string.help_health_body),
     HOME_ASSISTANT(R.string.help_ha_title, R.string.help_ha_body),
+    EXPORT(R.string.help_export_title, R.string.help_export_body),
     DATA(R.string.help_data_title, R.string.help_data_body),
     PROBLEM(R.string.help_problem_title, R.string.help_problem_body),
 }

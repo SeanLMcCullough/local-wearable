@@ -167,6 +167,33 @@ abstract class WearableDao {
         }
     }
 
+    @Query("SELECT * FROM ring")
+    abstract suspend fun rings(): List<Ring>
+
+    @Query("SELECT * FROM reading WHERE metric = :metric AND at >= :from AND at < :until ORDER BY at")
+    abstract suspend fun readings(
+        metric: Metric,
+        from: Long,
+        until: Long,
+    ): List<Reading>
+
+    /** Follows the key's own order, so every page is equally quick. */
+    @Query(
+        "SELECT * FROM reading WHERE metric = :metric AND at >= :from AND at < :until " +
+            "AND (at > :afterAt OR (at = :afterAt AND ring > :afterRing)) ORDER BY at, ring LIMIT :limit",
+    )
+    abstract suspend fun page(
+        metric: Metric,
+        from: Long,
+        until: Long,
+        afterAt: Long,
+        afterRing: Long,
+        limit: Int,
+    ): List<Reading>
+
+    @Query("SELECT * FROM profile")
+    abstract suspend fun profile(): Profile?
+
     @Query("SELECT * FROM profile")
     abstract fun observeProfile(): Flow<Profile?>
 

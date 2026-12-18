@@ -6,8 +6,8 @@ Own your wearable's data: a local-first Android app and Home Assistant integrati
 No vendor app, no vendor cloud.
 
 **Status:** early. It pairs, syncs in the background, charts heart rate, steps and estimated
-energy, takes blood oxygen readings, and shares with Health Connect and
-Home Assistant. Sleep is recorded but not
+energy, takes blood oxygen readings, shares with Health Connect and Home
+Assistant, and exports everything as CSV. Sleep is recorded but not
 shown yet.
 
 <img src="docs/images/welcome.png" width="260" alt="Welcome screen with a drawing of the ring and steps to connect it"> <img src="docs/images/today.png" width="260" alt="Today tab with heart rate, steps and energy used"> <img src="docs/images/day.png" width="260" alt="Day tab with charts of steps and active energy">
