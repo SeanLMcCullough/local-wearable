@@ -1,0 +1,60 @@
+package io.github.seanlmccullough.localwearable.ui
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.seanlmccullough.localwearable.R
+import io.github.seanlmccullough.localwearable.ui.history.HistoryRoute
+import io.github.seanlmccullough.localwearable.ui.history.Span
+
+private enum class Page(
+    val title: Int,
+) {
+    TODAY(R.string.today),
+    DAY(R.string.day),
+    WEEK(R.string.week),
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppScreen(viewModel: TodayViewModel = viewModel()) {
+    val today by viewModel.today.collectAsStateWithLifecycle()
+    var page by rememberSaveable { mutableStateOf(Page.TODAY) }
+    Scaffold(
+        topBar = {
+            if (today?.ring != null) {
+                PrimaryTabRow(page.ordinal, Modifier.statusBarsPadding()) {
+                    Page.entries.forEach {
+                        Tab(
+                            selected = page == it,
+                            onClick = { page = it },
+                            text = { Text(stringResource(it.title)) },
+                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        },
+    ) { insets ->
+        val modifier = Modifier.padding(insets)
+        when (page) {
+            Page.TODAY -> TodayRoute(viewModel, modifier)
+            Page.DAY -> HistoryRoute(Span.DAY, modifier)
+            Page.WEEK -> HistoryRoute(Span.WEEK, modifier)
+        }
+    }
+}

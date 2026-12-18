@@ -10,6 +10,20 @@
     <string name="never_synced">Not synced yet</string>
     <string name="last_synced">Last synced %1$s</string>
     <string name="today">Today</string>
+    <string name="day">Day</string>
+    <string name="week">Week</string>
+    <string name="earlier">Earlier</string>
+    <string name="later">Later</string>
+    <string name="date_range">%1$s to %2$s</string>
+    <string name="value_at">%1$s, %2$s</string>
+    <string name="day_range">%1$s: %2$d to %3$d bpm, typically %4$d</string>
+    <string name="heart_rate_summary">%1$d to %2$d bpm, typically %3$d</string>
+    <string name="range_note">Bars run from each day\'s lowest to highest reading. Dots show the typical one.</string>
+    <string name="steps_per_day">%1$,d a day on average</string>
+    <plurals name="step_count">
+        <item quantity="one">%1$,d step</item>
+        <item quantity="other">%1$,d steps</item>
+    </plurals>
     <string name="heart_rate">Heart rate</string>
     <string name="bpm">%1$d bpm</string>
     <string name="measured_at">Measured %1$s</string>

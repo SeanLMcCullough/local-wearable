@@ -12,7 +12,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,7 +28,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.seanlmccullough.localwearable.R
 import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.data.Range
@@ -43,7 +41,10 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-fun TodayRoute(viewModel: TodayViewModel = viewModel()) {
+fun TodayRoute(
+    viewModel: TodayViewModel,
+    modifier: Modifier = Modifier,
+) {
     val today by viewModel.today.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -58,6 +59,7 @@ fun TodayRoute(viewModel: TodayViewModel = viewModel()) {
         },
         onSync = viewModel::sync,
         onShareLog = { scope.launch { context.startActivity(viewModel.shareLogIntent()) } },
+        modifier = modifier,
     )
 }
 
@@ -68,25 +70,19 @@ fun TodayScreen(
     onPair: () -> Unit,
     onSync: () -> Unit,
     onShareLog: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Scaffold { insets ->
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(insets)
-                    .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            when {
-                today == null -> Unit
-                today.ring == null -> Welcome(onPair)
-                else -> Summary(today, today.ring, onPair, onSync)
-            }
-            problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            TextButton(onClick = onShareLog) { Text(stringResource(R.string.share_log)) }
+    Column(
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        when {
+            today == null -> Unit
+            today.ring == null -> Welcome(onPair)
+            else -> Summary(today, today.ring, onPair, onSync)
         }
+        problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        TextButton(onClick = onShareLog) { Text(stringResource(R.string.share_log)) }
     }
 }
 
@@ -109,7 +105,6 @@ private fun Summary(
     onPair: () -> Unit,
     onSync: () -> Unit,
 ) {
-    Title(stringResource(R.string.today))
     Text(ring.lastSyncedAt?.let { stringResource(R.string.last_synced, formatTime(it)) } ?: stringResource(R.string.never_synced))
     today.syncError?.let {
         Text(stringResource(R.string.sync_failed, it), color = MaterialTheme.colorScheme.error)

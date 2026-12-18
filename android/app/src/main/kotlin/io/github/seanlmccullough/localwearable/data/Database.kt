@@ -68,6 +68,13 @@ abstract class WearableDao {
     @Query("SELECT * FROM reading WHERE metric = :metric ORDER BY at DESC LIMIT 1")
     abstract fun observeLatest(metric: Metric): Flow<Reading?>
 
+    @Query("SELECT * FROM reading WHERE metric = :metric AND at >= :from AND at < :until ORDER BY at")
+    abstract fun observeReadings(
+        metric: Metric,
+        from: Long,
+        until: Long,
+    ): Flow<List<Reading>>
+
     @Query("SELECT MAX(at) FROM reading WHERE ring = :ring AND metric = :metric")
     abstract suspend fun latestAt(
         ring: String,

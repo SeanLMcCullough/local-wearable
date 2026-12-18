@@ -1,0 +1,46 @@
+package io.github.seanlmccullough.localwearable.ui.history
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.seanlmccullough.localwearable.WearableApp
+import io.github.seanlmccullough.localwearable.data.Metric
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import java.time.LocalDate
+import java.time.ZoneId
+
+class HistoryViewModel(
+    application: Application,
+    private val span: Span,
+) : AndroidViewModel(application) {
+    private val dao = (application as WearableApp).dao
+    private val pagesBack = MutableStateFlow(0L)
+
+    /** Null until the first read from storage. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val history =
+        pagesBack
+            .flatMapLatest { pages ->
+                val zone = ZoneId.systemDefault()
+                val last = LocalDate.now(zone).minusDays(pages * span.days)
+                val from = last.minusDays(span.days - 1).atStartOfDay(zone).toEpochSecond()
+                val until = last.plusDays(1).atStartOfDay(zone).toEpochSecond()
+                combine(
+                    dao.observeReadings(Metric.HEART_RATE, from, until),
+                    dao.observeReadings(Metric.STEPS, from, until),
+                ) { heartRate, steps -> historyOf(span, last, pages == 0L, zone, heartRate, steps) }
+            }.flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun earlier() = pagesBack.update { it + 1 }
+
+    fun later() = pagesBack.update { (it - 1).coerceAtLeast(0) }
+}

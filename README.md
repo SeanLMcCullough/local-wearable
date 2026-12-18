@@ -4,7 +4,7 @@ Own your wearable's data: a local-first Android app and Home Assistant integrati
 No vendor app, no vendor cloud.
 
 **Status:** early development. The Android app can pair, sync
-and show today's readings, but is only lightly tested. The Home Assistant integration does
+and chart heart rate and steps, but is only lightly tested. The Home Assistant integration does
 not exist yet.
 
 - [Architecture](docs/architecture.md)
