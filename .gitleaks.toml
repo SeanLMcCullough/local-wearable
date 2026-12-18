@@ -1,0 +1,14 @@
+title = "anko-ring"
+
+[extend]
+useDefault = true
+
+# A ring's MAC identifies a person, so treat it like a secret.
+[[rules]]
+id = "bluetooth-mac"
+description = "Real Bluetooth MAC address (use 02:00:00:00:00:01 in examples)"
+regex = '''\b[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}\b'''
+
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = ['''^02:00:00:00:00:[0-9A-Fa-f]{2}$''']

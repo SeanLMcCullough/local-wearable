@@ -1,0 +1,45 @@
+# Private working notes (contain household details)
+/PLAN.md
+/docs/fixtures/private/
+
+# Secrets and per-machine config
+.env
+.env.*
+!.env.example
+local.properties
+*.jks
+*.keystore
+keystore.properties
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Android / Gradle / Kotlin
+.gradle/
+.kotlin/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.hprof
+
+# Databases pulled from a device or HA
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+
+# Editors and OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

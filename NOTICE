@@ -1,0 +1,11 @@
+Anko Ring
+
+Protocol documentation in this repository builds on:
+
+- PulseLoop by Saksham Bhutani, licensed under CC BY 4.0
+  https://github.com/saksham2001/PulseLoopIOS
+  https://creativecommons.org/licenses/by/4.0/
+- Smart-Ring-Protocol by Saksham Bhutani
+  https://github.com/saksham2001/Smart-Ring-Protocol
+
+Changes: adapted and extended from observations of the Anko ring.

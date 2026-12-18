@@ -1,0 +1,28 @@
+# Anko Ring
+
+Read `docs/architecture.md` for design decisions and `docs/protocol.md` for the ring.
+
+## Ring safety
+
+- Write only to characteristic `33F3` in service `56FF`. Never write to service `FEF5`
+  (firmware update; can brick the ring), HID, or Generic Access/Attribute.
+- Send only opcodes in `WRITE_ALLOWLIST` (`bench/src/ringtool/protocol.py`). Extending it,
+  or sending bind action `05` (unbond), needs explicit human approval.
+- Try new commands from `bench/` first. Log unknown frames; never act on them.
+
+## Privacy
+
+- This repo will become public. Never commit names, household details, HA URLs, tokens,
+  ring MAC addresses or real health data.
+- Real captures stay in `docs/fixtures/private/`. Committed fixtures are synthetic, or
+  anonymised with MAC `02:00:00:00:00:01` (also inside `0C` and `F6` frames) and
+  approved by the person whose data it is.
+
+## Conventions
+
+- Store and transmit UTC. Convert ring timestamps at decode; use local time only for display.
+- Mark protocol facts as confirmed only when seen on a real ring.
+
+## Checks
+
+From `bench/`: `ruff check . && ruff format --check . && pytest`
