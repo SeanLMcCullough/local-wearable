@@ -1,55 +1,82 @@
 package io.github.seanlmccullough.localwearable.ui.ring
 
 import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.min
-import kotlin.math.pow
-import kotlin.math.sin
+import kotlin.math.asin
+import kotlin.math.cbrt
 import kotlin.math.sqrt
 
 /**
- * A ring spun on a table, like Euler's disk: it turns on edge, starts to lean, then rolls around
- * its rim ever faster as it sinks, until it suddenly lies still.
+ * A ring spun on a table, like a coin or Euler's disk. Everything is an exact function of time, so
+ * the picture and the sound agree however each of them is sampled.
+ *
+ * Once it leans, the ring rolls on its rim with its centre at rest. It then turns about the line
+ * from its centre to the point touching the table, and not at all about its own centre line. For a
+ * thin hoop of radius a, leaning so that its centre line is α from vertical, gravity's torque has
+ * to match the turning of its angular momentum, which gives the rate of that rolling:
+ *
+ *     Ω² sin α = 2g / a
+ *
+ * Its energy is then (3/2) m g a sin α. Rolling friction removes it at a rate proportional to Ω,
+ * which is what experiments with real disks find, and solving that gives
+ *
+ *     sin α = (1 - t/T)^(2/3)    and    Ω = Ω₁ (1 - t/T)^(-1/3)
+ *
+ * So it sinks ever faster, and its rate grows without limit as t reaches T: the final zip. T grows
+ * with weight relative to friction. This one behaves like something far bigger and heavier than
+ * a real ring, which would whirl too fast to see and be over in a couple of seconds.
  */
-internal class RingSpin {
-    var orientation = RingOrientation.STANDING
-        private set
+internal object RingSpin {
+    /** Being set spinning, upright on its edge. */
+    private const val FLICK = 1.8
 
-    /** Turns per second of the point that touches the table, which is what you hear. */
-    var turnsPerSecond = 0f
-        private set
+    /** T above: how long it takes to lie down. */
+    private const val FALL = 34.0
 
-    var seconds = 0f
-        private set
+    /** Ω₁ above, in turns per second: the rate at which it starts to lean. */
+    private const val EDGE_RATE = 1.9
 
-    val isDone: Boolean get() = seconds >= DURATION
+    const val DURATION = FLICK + FALL
 
-    /** From 0 at the start of the fall to 1 when flat. */
-    private val fallen: Float get() = ((seconds - ON_EDGE) / (DURATION - ON_EDGE)).coerceIn(0f, 1f)
+    private const val FULL_TURN = 2 * PI
 
-    fun advance(elapsed: Float) {
-        seconds = min(seconds + elapsed, DURATION)
-        val lean = QUARTER_TURN * (1 - fallen.pow(1.5f)).pow(0.75f)
-        val spinningUp = min(seconds / SPIN_UP, 1f)
-        // The flatter it lies, the faster gravity makes it roll around.
-        turnsPerSecond = if (isDone) 0f else min(spinningUp * EDGE_SPEED / sqrt(sin(lean).coerceAtLeast(0.001f)), TOP_SPEED)
-        val turned = (2 * PI).toFloat() * turnsPerSecond * elapsed
-        val settle = fallen * fallen * (3 - 2 * fallen)
-        orientation =
-            RingOrientation(
-                viewedFrom = RingOrientation.STANDING.viewedFrom * (1 - settle) + RingOrientation.LYING.viewedFrom * settle,
-                lean = lean,
-                heading = orientation.heading + turned,
-                // Nearly flat, the ring itself barely turns, although its tilt races around.
-                roll = orientation.roll + turned * cos(lean),
-            )
+    class Moment(
+        /** sin α: 1 on edge, 0 flat. */
+        val sineOfLean: Double,
+        /** How many times the point touching the table has gone round, which is what you hear. */
+        val turns: Double,
+        val turnsPerSecond: Double,
+        /** Turns of the ring about its own centre line, relative to the way it leans. */
+        val rolledTurns: Double,
+    )
+
+    fun at(seconds: Double): Moment {
+        if (seconds < FLICK) {
+            // Speeds up smoothly from rest to the edge rate.
+            val part = (seconds / FLICK).coerceAtLeast(0.0)
+            val rate = EDGE_RATE * part * part * (3 - 2 * part)
+            return Moment(1.0, EDGE_RATE * FLICK * part * part * part * (1 - part / 2), rate, 0.0)
+        }
+        val left = (1 - (seconds - FLICK) / FALL).coerceIn(0.0, 1.0)
+        val sine = cbrt(left * left)
+        // The integrals over time of Ω and of Ω cos α.
+        val turns = EDGE_RATE * FLICK / 2 + 1.5 * EDGE_RATE * FALL * (1 - sine)
+        val rolled = 1.5 * EDGE_RATE * FALL * (PI / 4 - (sine * sqrt(1 - sine * sine) + asin(sine)) / 2)
+        val rate = if (left > 0) EDGE_RATE / cbrt(left) else 0.0
+        return Moment(sine, turns, rate, rolled)
     }
 
-    companion object {
-        const val DURATION = 9f
-        private const val ON_EDGE = 1.6f
-        private const val SPIN_UP = 0.5f
-        private const val EDGE_SPEED = 1.5f
-        private const val TOP_SPEED = 9f
+    fun orientationAt(seconds: Double): RingOrientation {
+        val moment = at(seconds)
+        val start = RingOrientation.STANDING
+        val end = RingOrientation.LYING
+        // The viewer moves a little higher as the ring goes down, to keep looking into it.
+        val sunk = (1 - moment.sineOfLean).toFloat()
+        return RingOrientation(
+            viewedFrom = start.viewedFrom + (end.viewedFrom - start.viewedFrom) * sunk * sunk * (3 - 2 * sunk),
+            lean = asin(moment.sineOfLean).toFloat(),
+            // Whole turns don't change the picture, and leaving them out keeps the numbers precise.
+            heading = start.heading + (moment.turns % 1 * FULL_TURN).toFloat(),
+            roll = start.roll - (moment.rolledTurns % 1 * FULL_TURN).toFloat(),
+        )
     }
 }
