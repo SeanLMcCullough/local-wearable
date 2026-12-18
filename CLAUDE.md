@@ -6,8 +6,9 @@ Read `docs/architecture.md` for design decisions and `docs/protocol.md` for the 
 
 - Write only to characteristic `33F3` in service `56FF`. Never write to service `FEF5`
   (firmware update; can brick the ring), HID, or Generic Access/Attribute.
-- Send only opcodes in `WRITE_ALLOWLIST` (`bench/src/ringtool/protocol.py`). Extending it,
-  or sending bind action `05` (unbond), needs explicit human approval.
+- Send only opcodes in `WRITE_ALLOWLIST` (`bench/src/ringtool/protocol.py`) and the
+  commands in `Command.kt`. Adding to either, or sending bind action `05` (unbond), needs
+  explicit human approval.
 - Try new commands from `bench/` first. Log unknown frames; never act on them.
 
 ## Privacy
@@ -25,4 +26,7 @@ Read `docs/architecture.md` for design decisions and `docs/protocol.md` for the 
 
 ## Checks
 
-From `bench/`: `ruff check . && ruff format --check . && pytest`
+- `bench/`: `ruff check . && ruff format --check . && pytest`
+- `android/`: `./gradlew check` (`./gradlew ktlintFormat` to fix style)
+
+`docs/fixtures/frames.tsv` is shared by both test suites. When adding a frame, cover it in both.

@@ -14,7 +14,7 @@ destinations; the app works without either.
 | Path | Role | State |
 |---|---|---|
 | `bench/` | Python tool for exploring the protocol from a desktop | Exists |
-| `android/protocol` | Pure Kotlin encoder/decoder, no Android dependencies | Planned |
+| `android/protocol` | Pure Kotlin encoder/decoder, no Android dependencies | Exists |
 | `android/app` | BLE sync, Room storage, uploads, alerts, Compose UI | Planned |
 | `custom_components/anko_ring` | HA integration and dashboard card, installed by HACS | Planned |
 

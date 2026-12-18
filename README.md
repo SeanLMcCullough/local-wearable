@@ -3,7 +3,8 @@
 Local-first Android app and Home Assistant integration for the Anko smart ring
 (SKU 43721184, 43721191, 43721207 and siblings). No vendor app, no vendor cloud.
 
-**Status:** early development. Only the desktop test bench exists so far.
+**Status:** early development. The desktop test bench and the Kotlin protocol
+library exist; the app and Home Assistant integration do not yet.
 
 - [Architecture](docs/architecture.md)
 - [Ring protocol](docs/protocol.md)
