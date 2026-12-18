@@ -37,30 +37,68 @@ fun RingIllustration(
     boxSize: Dp,
     modifier: Modifier = Modifier,
 ) {
+    RingIllustration(finish, ringSize, { pose.orientation }, boxSize, modifier)
+}
+
+/** @param orientation read while drawing, so a moving ring redraws without recomposing */
+@Composable
+internal fun RingIllustration(
+    finish: RingFinish,
+    ringSize: RingSize,
+    orientation: () -> RingOrientation,
+    boxSize: Dp,
+    modifier: Modifier = Modifier,
+) {
     Spacer(
         modifier.size(boxSize).drawWithCache {
-            val parts = ringParts(size, finish, ringSize, pose)
+            val parts = ringParts(size, finish, ringSize, orientation())
             onDrawBehind { draw(parts) }
         },
     )
 }
+
+private val RingPose.orientation: RingOrientation
+    get() =
+        when (this) {
+            RingPose.STANDING -> RingOrientation.STANDING
+            RingPose.LYING -> RingOrientation.LYING
+        }
+
+/** Still rings sit in the middle of their [area]. A falling one sinks towards the table. */
+internal fun ringCentre(
+    area: Offset,
+    orientation: RingOrientation,
+    ringSize: RingSize,
+    scale: Float,
+): Offset {
+    if (orientation == RingOrientation.LYING) return area
+    val sunk = (ringSize.radius - HALF_WIDTH) * (1 - sin(orientation.lean))
+    return area - Offset(0f, orientation.risePerHeight * sunk * scale * 0.4f)
+}
+
+/** Half the width of the band. Lengths are relative to the medium ring's outer radius. */
+private const val HALF_WIDTH = 0.33f
 
 /** Draws the ring filling the current drawing area. */
 fun DrawScope.drawRing(
     finish: RingFinish,
     ringSize: RingSize,
     pose: RingPose,
-) = draw(ringParts(size, finish, ringSize, pose))
+) = draw(ringParts(size, finish, ringSize, pose.orientation))
 
 private fun ringParts(
     area: Size,
     finish: RingFinish,
     ringSize: RingSize,
-    pose: RingPose,
+    orientation: RingOrientation,
 ): Parts {
     // Scaled for the largest ring, so that sizes compare.
     val scale = area.minDimension / (2 * RingSize.LARGE.radius + 0.1f)
-    return RingDrawing(RingGeometry(pose, area.center, scale), finish, ringSize).parts(scale)
+    return RingDrawing(
+        RingGeometry(orientation, ringCentre(area.center, orientation, ringSize, scale), scale),
+        finish,
+        ringSize,
+    ).parts(scale)
 }
 
 private fun DrawScope.draw(parts: Parts) {
@@ -151,7 +189,7 @@ private class RingDrawing(
         color: Long,
     ) = onWall(color) { i, count ->
         val turn = RingGeometry.FULL_TURN * i / count
-        geometry.point(inner, geometry.facingAngle + angle + radius * cos(turn) / inner, along + radius * sin(turn))
+        geometry.wallPoint(inner, angle + radius * cos(turn) / inner, along + radius * sin(turn))
     }
 
     /** A rectangle that follows the curve of the wall. */
@@ -165,7 +203,7 @@ private class RingDrawing(
         val side = count / 2
         val step = i % side / (side - 1f) * 2 - 1
         val direction = if (i < side) 1 else -1
-        geometry.point(inner, geometry.facingAngle + angle + halfAngle * step * direction, along - halfLength * direction)
+        geometry.wallPoint(inner, angle + halfAngle * step * direction, along - halfLength * direction)
     }
 
     private fun onWall(
@@ -178,8 +216,10 @@ private class RingDrawing(
         color: (surface: Vector) -> Color,
     ): Brush {
         val angles = geometry.visibleAngles(isInside)
-        val start = geometry.acrossScreen(angles.first())
-        val end = geometry.acrossScreen(angles.last())
+        val start = angles.firstOrNull()?.let(geometry::acrossScreen) ?: 0f
+        val end = angles.lastOrNull()?.let(geometry::acrossScreen) ?: 0f
+        // Seen straight on, this surface is edge-on and has no width to shade.
+        if (end - start < 0.01f) return SolidColor(color(geometry.outwards(0f)))
         val stops =
             angles.map { angle ->
                 val surface = geometry.outwards(angle) * (if (isInside) -1f else 1f)
@@ -231,7 +271,6 @@ private class RingDrawing(
     private operator fun Path.minus(other: Path) = Path.combine(PathOperation.Difference, this, other)
 
     private companion object {
-        const val HALF_WIDTH = 0.33f
         const val BEVEL = 0.1f
         const val GOLD = 0xFFD9B27A
         const val OUTLINE_POINTS = 24

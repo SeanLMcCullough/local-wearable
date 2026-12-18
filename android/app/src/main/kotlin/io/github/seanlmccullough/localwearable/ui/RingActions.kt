@@ -24,6 +24,7 @@ import io.github.seanlmccullough.localwearable.data.Ring
 import io.github.seanlmccullough.localwearable.ui.ring.RingFinish
 import io.github.seanlmccullough.localwearable.ui.ring.RingIllustration
 import io.github.seanlmccullough.localwearable.ui.ring.RingPose
+import io.github.seanlmccullough.localwearable.ui.ring.SpinnableRing
 import io.github.seanlmccullough.localwearable.ui.settings.Choice
 import kotlinx.coroutines.launch
 
@@ -60,7 +61,9 @@ private fun RingColour(
     onChoose: (RingFinish) -> Unit,
 ) {
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
-        RingPose.entries.forEach { RingIllustration(ring.finish ?: RingFinish.SILVER, ring.size, it, 120.dp) }
+        val finish = ring.finish ?: RingFinish.SILVER
+        SpinnableRing(finish, ring.size, 120.dp)
+        RingIllustration(finish, ring.size, RingPose.LYING, 120.dp)
     }
     Text(stringResource(R.string.ring_colour), style = MaterialTheme.typography.labelLarge)
     Choice(

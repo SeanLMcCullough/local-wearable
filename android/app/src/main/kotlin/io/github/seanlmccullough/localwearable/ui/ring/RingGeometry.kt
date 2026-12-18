@@ -28,24 +28,28 @@ internal data class Vector(
  * the centre line, the angle around it, and how far along it towards the end we look into.
  */
 internal class RingGeometry(
-    pose: RingPose,
+    orientation: RingOrientation,
     private val centre: Offset,
     private val scale: Float,
 ) {
+    /** A ring is the same from both ends, so draw whichever one faces the viewer. */
+    private val isFlipped = orientation.axis.z < 0
+
     /** The centre line, pointing to the open end we look into. */
-    val axis: Vector =
-        when (pose) {
-            RingPose.STANDING -> Vector(0.71f, 0.14f, 0.69f)
-            RingPose.LYING -> Vector(0.06f, -0.88f, 0.50f)
-        }.normalised()
+    val axis: Vector = if (isFlipped) orientation.axis * -1f else orientation.axis
 
-    private val down =
-        when (pose) {
-            RingPose.STANDING -> Vector(0f, 1f, 0f)
-            RingPose.LYING -> Vector(1f, 0f, 0f)
-        }.let { (it + axis * -(it dot axis)).normalised() }
+    private val across = orientation.across
 
-    private val across = down cross axis
+    private val down = axis cross across
+
+    private val roll = orientation.roll
+
+    /** A point on the inside wall, fixed to the ring itself, so it moves as the ring turns. */
+    fun wallPoint(
+        radius: Float,
+        angle: Float,
+        along: Float,
+    ): Offset = if (isFlipped) point(radius, -(roll + angle), -along) else point(radius, roll + angle, along)
 
     fun point(
         radius: Float,
@@ -63,9 +67,6 @@ internal class RingGeometry(
         along: Float,
     ): List<Offset> = List(CIRCLE_POINTS) { point(radius, FULL_TURN * it / CIRCLE_POINTS, along) }
 
-    /** The angle at which the inside wall faces the viewer most directly. */
-    val facingAngle: Float = angles().minBy { outwards(it).z }
-
     /**
      * Where each angle of a surface falls on screen, across the ring. A cylinder's brightness
      * depends only on this, so a plain linear gradient shades it exactly.
@@ -78,7 +79,12 @@ internal class RingGeometry(
     /** Unit distance across the screen, at right angles to the ring's centre line. */
     fun acrossScreen(angle: Float): Float = outwards(angle).let { it.x * crossing.x + it.y * crossing.y }
 
-    private val crossing = Offset(-axis.y, axis.x).let { it / it.getDistance() }
+    private val crossing =
+        Offset(-axis.y, axis.x).let {
+            // Looking straight down the ring, every direction is across it.
+            val length = it.getDistance()
+            if (length < 0.001f) Offset(1f, 0f) else it / length
+        }
 
     fun onCrossing(distance: Float): Offset = centre + crossing * (distance * scale)
 

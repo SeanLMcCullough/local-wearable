@@ -25,7 +25,7 @@ class RingTest {
     fun `the largest ring fits its box in every pose`() {
         val box = 100f
         val scale = box / (2 * RingSize.LARGE.radius + 0.1f)
-        for (pose in RingPose.entries) {
+        for (pose in listOf(RingOrientation.STANDING, RingOrientation.LYING)) {
             val geometry = RingGeometry(pose, Offset(box / 2, box / 2), scale)
             for (along in listOf(-0.33f, 0.33f)) {
                 assertTrue(geometry.circle(RingSize.LARGE.radius, along).all { it.x in 0f..box && it.y in 0f..box }, "$pose")

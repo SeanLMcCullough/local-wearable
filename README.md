@@ -1,3 +1,5 @@
+<img src="docs/images/rings/silver-large-standing.png" width="180" align="right" alt="">
+
 # Local Wearable
 
 Own your wearable's data: a local-first Android app and Home Assistant integration.
@@ -28,6 +30,8 @@ Needs Android 12 or newer.
 - [Test bench](bench/README.md)
 
 ## Supported rings
+
+<img src="docs/images/rings/silver-medium-lying.png" width="150" alt="Silver ring"> <img src="docs/images/rings/black-medium-lying.png" width="150" alt="Black ring"> <img src="docs/images/rings/rose-gold-medium-lying.png" width="150" alt="Rose gold ring">
 
 The Anko smart ring comes in three sizes. Each has one model number at Kmart and another at
 Target (Australia), printed on the case after K and T.
@@ -83,7 +87,8 @@ Run them by hand with `scripts/check.sh`.
 ### Ring pictures
 
 [docs/images/rings](docs/images/rings) has transparent PNGs of the ring in every colour, size and
-pose. `scripts/export-ring-images.sh` regenerates them from the app's own drawing code.
+pose. `scripts/export-ring-images.sh` regenerates them, the app icon and the
+Home Assistant logo from the app's own drawing code.
 
 ### Releases
 

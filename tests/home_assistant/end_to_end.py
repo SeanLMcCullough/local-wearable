@@ -4,6 +4,7 @@ import asyncio
 import datetime as dt
 import itertools
 import time
+from pathlib import Path
 
 import aiohttp
 
@@ -172,6 +173,14 @@ async def main():
             everyone = await ws.call("local_wearable/wearables", everyone=True)
             assert [w["owner"] for w in everyone] == ["Alex", "Samantha"], everyone
             print("ok  the dashboards load, and list one person's ring or everyone's")
+
+            for image in ("icon.png", "icon@2x.png"):
+                path = f"/api/brands/integration/local_wearable/{image}"
+                async with http.get(URL + path, headers={"Authorization": f"Bearer {alex}"}) as r:
+                    assert (r.status, r.content_type) == (200, "image/png"), (r.status, image)
+                    expected = Path(f"/config/custom_components/local_wearable/brand/{image}")
+                    assert await r.read() == expected.read_bytes(), "served a placeholder"
+            print("ok  the integration shows its own logo")
 
             async def statistics(metric):
                 start = dt.datetime.fromtimestamp(hour - 86400, dt.UTC).isoformat()
