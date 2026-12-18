@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -7,6 +8,14 @@ plugins {
     alias(libs.plugins.ktlint)
     alias(libs.plugins.room)
 }
+
+val appVersion = "0.1.0"
+
+// The signing key lives outside the repo. Without it, release builds are unsigned.
+val signing =
+    File(System.getProperty("user.home"), ".android/local-wearable/signing.properties")
+        .takeIf { it.exists() }
+        ?.let { file -> Properties().apply { file.inputStream().use(::load) } }
 
 android {
     namespace = "io.github.seanlmccullough.localwearable"
@@ -18,8 +27,29 @@ android {
         applicationId = "io.github.seanlmccullough.localwearable"
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionName = appVersion
+        versionCode = appVersion.split(".").fold(0) { code, part -> code * 100 + part.toInt() }
+    }
+
+    signingConfigs {
+        signing?.let {
+            create("release") {
+                storeFile = File(it.getProperty("storeFile"))
+                storePassword = it.getProperty("storePassword")
+                keyAlias = it.getProperty("keyAlias")
+                keyPassword = it.getProperty("storePassword")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // Installs beside the release app, which has a different signature.
+            applicationIdSuffix = ".debug"
+        }
+        release {
+            signingConfig = signingConfigs.findByName("release")
+        }
     }
 
     buildFeatures {

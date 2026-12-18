@@ -33,7 +33,15 @@ git config core.hooksPath .githooks
 
 Run them by hand with `scripts/check.sh`.
 
-To install the app on a phone with USB debugging on: `cd android && ./gradlew installDebug`
+### Releases
+
+Download the APK from the repository's Releases page. To publish one, raise `appVersion` in
+`android/app/build.gradle.kts`, commit, push, then run `scripts/release.sh`. It builds and
+signs on your machine, using a key described by
+`~/.android/local-wearable/signing.properties` (`storeFile`, `storePassword`, `keyAlias`).
+Back that folder up: without the key, existing installs can't be updated.
+
+To install a debug build on a phone with USB debugging on: `cd android && ./gradlew installDebug`
 
 This is an independent project, not affiliated with Kmart, Target or the ring's
 manufacturer. It is not a medical device.
