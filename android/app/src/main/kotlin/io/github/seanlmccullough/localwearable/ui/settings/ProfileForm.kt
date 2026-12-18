@@ -94,9 +94,9 @@ private fun NumberField(
 }
 
 @Composable
-private fun <T> Choice(
+internal fun <T : Any> Choice(
     options: List<Pair<T, Int>>,
-    selected: T,
+    selected: T?,
     onSelect: (T) -> Unit,
 ) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {

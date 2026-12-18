@@ -18,6 +18,7 @@ import io.github.seanlmccullough.localwearable.energy.estimator
 import io.github.seanlmccullough.localwearable.sync.MeasureWorker
 import io.github.seanlmccullough.localwearable.sync.RingWorker
 import io.github.seanlmccullough.localwearable.sync.SyncWorker
+import io.github.seanlmccullough.localwearable.ui.ring.RingFinish
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
@@ -134,6 +135,10 @@ class TodayViewModel(
             SyncWorker.schedule(getApplication())
             sync()
         }
+    }
+
+    fun choose(finish: RingFinish) {
+        viewModelScope.launch { dao.ring()?.let { dao.setFinish(it.id, finish) } }
     }
 
     /** Also ends Android's pairing, so the ring isn't kept reachable for nothing. */

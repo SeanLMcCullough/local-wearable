@@ -21,6 +21,7 @@ import androidx.room.Upsert
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.seanlmccullough.localwearable.energy.Profile
+import io.github.seanlmccullough.localwearable.ui.ring.RingFinish
 import kotlinx.coroutines.flow.Flow
 
 /** Stored as [code], so never change or reuse one. */
@@ -74,6 +75,8 @@ data class Ring(
     /** This phone follows one ring at a time. Earlier ones stay, because readings refer to them. */
     val isCurrent: Boolean = true,
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** Null until the person chooses one. */
+    val finish: RingFinish? = null,
 )
 
 data class MetricSummary(
@@ -211,6 +214,12 @@ abstract class WearableDao {
     @Delete
     protected abstract suspend fun delete(ring: Ring)
 
+    @Query("UPDATE ring SET finish = :finish WHERE id = :id")
+    abstract suspend fun setFinish(
+        id: Long,
+        finish: RingFinish,
+    )
+
     /** Forgets a ring along with everything read from it. */
     @Transaction
     open suspend fun remove(ring: Ring) {
@@ -236,14 +245,14 @@ abstract class WearableDao {
         readings: List<Reading>,
     ) {
         // The person may have removed the ring while this was running.
-        if (find(ring.id) == null) return
+        val current = find(ring.id) ?: return
         save(readings)
-        // The user may have paired a different ring while this sync was running.
-        update(ring.copy(isCurrent = ring()?.id == ring.id))
+        // Or paired another ring, or chosen a colour.
+        update(ring.copy(isCurrent = current.isCurrent, finish = current.finish))
     }
 }
 
-@Database(entities = [Reading::class, Ring::class, Profile::class], version = 4)
+@Database(entities = [Reading::class, Ring::class, Profile::class], version = 5)
 @TypeConverters(Converters::class)
 abstract class WearableDatabase : RoomDatabase() {
     abstract fun dao(): WearableDao
@@ -252,8 +261,13 @@ abstract class WearableDatabase : RoomDatabase() {
         fun open(context: Context): WearableDatabase =
             Room
                 .databaseBuilder(context, WearableDatabase::class.java, "wearable.db")
-                .addMigrations(NUMERIC_KEYS, UPLOAD_QUEUE, PROFILE)
+                .addMigrations(NUMERIC_KEYS, UPLOAD_QUEUE, PROFILE, FINISH)
                 .build()
+
+        private val FINISH =
+            object : Migration(4, 5) {
+                override fun migrate(db: SupportSQLiteDatabase) = db.execSQL("ALTER TABLE ring ADD COLUMN finish TEXT")
+            }
 
         private val PROFILE =
             object : Migration(3, 4) {

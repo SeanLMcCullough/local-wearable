@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -35,6 +37,10 @@ import io.github.seanlmccullough.localwearable.data.Range
 import io.github.seanlmccullough.localwearable.data.Reading
 import io.github.seanlmccullough.localwearable.data.Ring
 import io.github.seanlmccullough.localwearable.energy.EnergyUnit
+import io.github.seanlmccullough.localwearable.ui.ring.RingFinish
+import io.github.seanlmccullough.localwearable.ui.ring.RingIllustration
+import io.github.seanlmccullough.localwearable.ui.ring.RingPose
+import io.github.seanlmccullough.localwearable.ui.ring.RingSize
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -86,7 +92,8 @@ private fun Title(text: String) {
 }
 
 @Composable
-private fun Welcome(ringActions: @Composable () -> Unit) {
+private fun ColumnScope.Welcome(ringActions: @Composable () -> Unit) {
+    RingIllustration(RingFinish.SILVER, RingSize.MEDIUM, RingPose.STANDING, 180.dp, Modifier.align(Alignment.CenterHorizontally))
     Title(stringResource(R.string.welcome_title))
     Text(stringResource(R.string.welcome_body))
     Step(1, R.string.pair_step_1)
@@ -105,7 +112,13 @@ private fun Summary(
     onAddProfile: () -> Unit,
 ) {
     val busy = today.sync.running || today.measure.running
-    Text(ring.lastSyncedAt?.let { stringResource(R.string.last_synced, formatTime(it)) } ?: stringResource(R.string.never_synced))
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            ring.lastSyncedAt?.let { stringResource(R.string.last_synced, formatTime(it)) } ?: stringResource(R.string.never_synced),
+            Modifier.weight(1f),
+        )
+        RingIllustration(ring.finish ?: RingFinish.SILVER, ring.size, RingPose.LYING, 88.dp)
+    }
     today.sync.error?.let {
         Text(stringResource(R.string.sync_failed, it), color = MaterialTheme.colorScheme.error)
     }
@@ -175,6 +188,8 @@ private fun MetricCard(
         }
     }
 }
+
+internal val Ring.size: RingSize get() = RingSize.fromName(name) ?: RingSize.MEDIUM
 
 /** Local time, with the date when it isn't today. */
 internal fun formatTime(epochSecond: Long): String {

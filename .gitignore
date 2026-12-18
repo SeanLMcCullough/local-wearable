@@ -2,6 +2,7 @@
 /PLAN.md
 /docs/fixtures/private/
 /logs/
+/images/
 
 # Secrets and per-machine config
 .env

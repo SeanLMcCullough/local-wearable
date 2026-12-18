@@ -82,6 +82,10 @@
         <item quantity="one">%1$,d reading waiting to upload</item>
         <item quantity="other">%1$,d readings waiting to upload</item>
     </plurals>
+    <string name="ring_colour">Colour</string>
+    <string name="silver">Silver</string>
+    <string name="black">Black</string>
+    <string name="rose_gold">Rose gold</string>
     <string name="pick_title">Which ring is yours?</string>
     <string name="pick_help">Hold your ring against the phone. It should move to the top and say Very close. If two rings look alike, move the other one away.</string>
     <string name="pick_any_name">Show other Bluetooth devices</string>

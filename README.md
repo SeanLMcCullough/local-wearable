@@ -7,7 +7,7 @@ No vendor app, no vendor cloud.
 energy, takes blood oxygen readings, and uploads to Home Assistant. Sleep is recorded but not
 shown yet.
 
-<img src="docs/images/today.png" width="260" alt="Today tab with heart rate, steps and energy used"> <img src="docs/images/day.png" width="260" alt="Day tab with charts of steps and active energy">
+<img src="docs/images/welcome.png" width="260" alt="Welcome screen with a drawing of the ring and steps to connect it"> <img src="docs/images/today.png" width="260" alt="Today tab with heart rate, steps and energy used"> <img src="docs/images/day.png" width="260" alt="Day tab with charts of steps and active energy">
 
 (Screenshots show made-up data.)
 

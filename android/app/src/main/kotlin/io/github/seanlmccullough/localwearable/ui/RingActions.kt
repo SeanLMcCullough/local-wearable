@@ -1,5 +1,8 @@
 package io.github.seanlmccullough.localwearable.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -11,9 +14,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.seanlmccullough.localwearable.R
+import io.github.seanlmccullough.localwearable.data.Ring
+import io.github.seanlmccullough.localwearable.ui.ring.RingFinish
+import io.github.seanlmccullough.localwearable.ui.ring.RingIllustration
+import io.github.seanlmccullough.localwearable.ui.ring.RingPose
+import io.github.seanlmccullough.localwearable.ui.settings.Choice
 import kotlinx.coroutines.launch
 
 /** Pairing and log sharing, offered both before a ring is paired and in settings. */
@@ -23,6 +34,8 @@ fun RingActions(
     pairLabel: Int,
     canRemove: Boolean = false,
 ) {
+    val today by viewModel.today.collectAsStateWithLifecycle()
+    if (canRemove) today?.ring?.let { RingColour(it, viewModel::choose) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var problem by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -38,6 +51,27 @@ fun RingActions(
         Text(stringResource(R.string.share_log))
     }
     if (canRemove) RemoveRing(viewModel::removeRing)
+}
+
+/** Shows the ring in the chosen colour, or silver until one is chosen. */
+@Composable
+private fun RingColour(
+    ring: Ring,
+    onChoose: (RingFinish) -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
+        RingPose.entries.forEach { RingIllustration(ring.finish ?: RingFinish.SILVER, ring.size, it, 120.dp) }
+    }
+    Text(stringResource(R.string.ring_colour), style = MaterialTheme.typography.labelLarge)
+    Choice(
+        listOf(
+            RingFinish.SILVER to R.string.silver,
+            RingFinish.BLACK to R.string.black,
+            RingFinish.ROSE_GOLD to R.string.rose_gold,
+        ),
+        ring.finish,
+        onChoose,
+    )
 }
 
 @Composable
