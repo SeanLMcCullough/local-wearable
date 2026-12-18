@@ -40,6 +40,11 @@ hourly recorder statistics so it lands at the right time.
 **Short connections.** The ring logs by itself. The app connects every 15 to 30 minutes
 to sync, and stays connected only for live measurements.
 
+**Encrypted backup only.** Android backs the database up to the user's Google account, but
+only when it can encrypt it so that Google can't read it, which needs a screen lock. Backups
+are limited to 25 MB per app, so readings are stored as small numbers with a single index.
+The debug log is not backed up.
+
 **Dropped links are normal.** A sync saves whatever arrived and only counts as complete when
 the ring's announced totals match. The next sync rereads every day since the last complete one.
 

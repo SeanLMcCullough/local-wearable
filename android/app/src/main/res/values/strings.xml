@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Local Wearable</string>
     <string name="welcome_title">Connect your ring</string>
-    <string name="welcome_body">Readings are stored only on this phone. Wear the ring or take it out of its case, and disconnect any other app that uses it.</string>
+    <string name="welcome_body">Readings stay on this phone. If Google backup is on, they are also backed up to your account, encrypted so only you can read them. Wear the ring or take it out of its case, and disconnect any other app that uses it.</string>
     <string name="find_ring">Find ring</string>
     <string name="change_ring">Change ring</string>
     <string name="sync_now">Sync now</string>
@@ -29,6 +29,10 @@
     <string name="measured_at">Measured %1$s</string>
     <string name="range_today">Today %1$d to %2$d bpm</string>
     <string name="steps">Steps</string>
+    <string name="blood_oxygen">Blood oxygen</string>
+    <string name="measure_now">Measure now</string>
+    <string name="measuring">Measuring…</string>
+    <string name="keep_still">Keep your hand still. This takes up to a minute.</string>
     <string name="battery">Ring battery</string>
     <string name="percent">%1$d%%</string>
     <string name="no_data">No data</string>

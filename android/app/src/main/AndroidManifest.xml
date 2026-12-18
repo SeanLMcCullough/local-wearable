@@ -11,10 +11,9 @@
     <uses-feature android:name="android.hardware.bluetooth_le" />
     <uses-feature android:name="android.software.companion_device_setup" />
 
-    <!-- Health data stays on the phone: no cloud backup or device transfer. -->
     <application
         android:name=".WearableApp"
-        android:allowBackup="false"
+        android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"

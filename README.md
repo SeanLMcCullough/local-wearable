@@ -15,7 +15,7 @@ not exist yet.
 
 | Ring | Advertised name | Firmware | Status |
 |---|---|---|---|
-| Anko smart ring, SKU 43721191 (Kmart, Target Australia) | `Anko43721191` | `00010056V114` | In development: steps and heart rate history read; sleep not yet confirmed |
+| Anko smart ring, SKU 43721191 (Kmart, Target Australia) | `Anko43721191` | `00010056V114` | In development: steps, heart rate history and live blood oxygen work; sleep not yet confirmed |
 | Other Anko smart ring SKUs | `Anko<SKU>` | | Untested, expected to work |
 | Other rings that use the JRing app | Varies | | Untested, may share the protocol |
 

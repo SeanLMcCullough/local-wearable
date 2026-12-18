@@ -17,6 +17,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 private const val ADDRESS = "02:00:00:00:00:01"
+private const val RING_ID = 7L
 private val NOW: Instant = Instant.parse("2026-01-02T03:30:00Z")
 private val PLUS_10: ZoneOffset = ZoneOffset.ofHours(10)
 private val PLUS_11: ZoneOffset = ZoneOffset.ofHours(11)
@@ -83,7 +84,7 @@ private class FakeRing(
 
 class RingSessionTest {
     private val syncedRing =
-        Ring(ADDRESS, "Ring", clockOffsetSeconds = PLUS_10.totalSeconds, lastSyncedAt = NOW.epochSecond - 900)
+        Ring(ADDRESS, "Ring", clockOffsetSeconds = PLUS_10.totalSeconds, lastSyncedAt = NOW.epochSecond - 900, id = RING_ID)
 
     private suspend fun sync(
         link: RingLink,
@@ -91,20 +92,20 @@ class RingSessionTest {
         zone: ZoneId = PLUS_10,
     ) = RingSession(link, ring, lastHeartRate = null, now = NOW, zone = zone, log = {}).run()
 
-    private fun heartRate(at: Instant) = Reading(ADDRESS, Metric.HEART_RATE, at.epochSecond, 70)
+    private fun heartRate(at: Instant) = Reading(RING_ID, Metric.HEART_RATE, at.epochSecond, 70)
 
-    private val steps = Reading(ADDRESS, Metric.STEPS, NOW.epochSecond - 9 * 60, 7)
+    private val steps = Reading(RING_ID, Metric.STEPS, NOW.epochSecond - 9 * 60, 7)
 
     @Test
     fun `first sync reads every day and sets the clock`() =
         runTest {
             val link = FakeRing()
-            val result = sync(link, Ring(ADDRESS, "Ring"))
+            val result = sync(link, Ring(ADDRESS, "Ring", id = RING_ID))
             assertNull(result.error)
             assertEquals(List(7) { listOf(0x10, 0x16) }.flatten() + 0x01, link.opcodes)
             assertEquals(listOf(heartRate(NOW - Duration.ofMinutes(5)), steps), result.readings)
             assertEquals(
-                Ring(ADDRESS, "Ring", "00010056V114", 75, PLUS_10.totalSeconds, NOW.epochSecond),
+                Ring(ADDRESS, "Ring", "00010056V114", 75, PLUS_10.totalSeconds, NOW.epochSecond, id = RING_ID),
                 result.ring,
             )
         }
@@ -166,7 +167,7 @@ class RingSessionTest {
     fun `works in a part-hour time zone`() =
         runTest {
             val link = FakeRing(offset = ZoneOffset.ofHours(9))
-            val result = sync(link, Ring(ADDRESS, "Ring"), ZoneId.of("Australia/Darwin"))
+            val result = sync(link, Ring(ADDRESS, "Ring", id = RING_ID), ZoneId.of("Australia/Darwin"))
             assertNull(result.error)
             assertEquals(heartRate(NOW - Duration.ofMinutes(5)), result.readings.first())
             assertEquals(9 * 3600, result.ring.clockOffsetSeconds)

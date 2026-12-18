@@ -18,7 +18,7 @@ class HistoryTest {
         hour: Int,
         minute: Int,
         value: Int,
-    ) = Reading("ring", Metric.HEART_RATE, day.atTime(hour, minute).atZone(sydney).toEpochSecond(), value)
+    ) = Reading(1, Metric.HEART_RATE, day.atTime(hour, minute).atZone(sydney).toEpochSecond(), value)
 
     @Test
     fun `days have 23 or 25 hours when daylight saving changes`() {

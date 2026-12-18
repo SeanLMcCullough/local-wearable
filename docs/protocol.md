@@ -77,5 +77,8 @@ Seen on a real ring, but from few samples:
   would overlap the next reading if they were minutes, so treat a block as one reading.
 - **Future blocks.** Step history for today ends with an all-zero block stamped 23:45 that
   evening. Drop blocks that start in the future.
+- **Live measurements.** `23 02` (SpO2) and `23 04` (stress) both gave a result after about
+  20 s, with the same fields filled in: HR, blood pressure, SpO2 and fatigue. Stress, sugar
+  and HRV stayed zero in both, so this ring may not support them. Fatigue was 5 every time.
 - The last 7 bytes of `0C` change on every connection.
 - `01` and `19` are echoed back. Enabling auto-logging started a live HR reading.

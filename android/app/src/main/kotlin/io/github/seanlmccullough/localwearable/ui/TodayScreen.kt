@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -58,6 +59,7 @@ fun TodayRoute(
             pair()
         },
         onSync = viewModel::sync,
+        onMeasure = viewModel::measure,
         onShareLog = { scope.launch { context.startActivity(viewModel.shareLogIntent()) } },
         modifier = modifier,
     )
@@ -69,6 +71,7 @@ fun TodayScreen(
     problem: String?,
     onPair: () -> Unit,
     onSync: () -> Unit,
+    onMeasure: () -> Unit,
     onShareLog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -79,7 +82,7 @@ fun TodayScreen(
         when {
             today == null -> Unit
             today.ring == null -> Welcome(onPair)
-            else -> Summary(today, today.ring, onPair, onSync)
+            else -> Summary(today, today.ring, onPair, onSync, onMeasure)
         }
         problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         TextButton(onClick = onShareLog) { Text(stringResource(R.string.share_log)) }
@@ -104,9 +107,11 @@ private fun Summary(
     ring: Ring,
     onPair: () -> Unit,
     onSync: () -> Unit,
+    onMeasure: () -> Unit,
 ) {
+    val busy = today.sync.running || today.measure.running
     Text(ring.lastSyncedAt?.let { stringResource(R.string.last_synced, formatTime(it)) } ?: stringResource(R.string.never_synced))
-    today.syncError?.let {
+    today.sync.error?.let {
         Text(stringResource(R.string.sync_failed, it), color = MaterialTheme.colorScheme.error)
     }
     MetricCard(R.string.heart_rate, today.heartRate?.let { stringResource(R.string.bpm, it.value) }) {
@@ -114,11 +119,19 @@ private fun Summary(
         today.heartRateRange?.let { Text(stringResource(R.string.range_today, it.min, it.max)) }
     }
     MetricCard(R.string.steps, "%,d".format(today.steps))
-    MetricCard(R.string.battery, ring.batteryPercent?.let { stringResource(R.string.percent, it) })
-    Button(onClick = onSync, enabled = !today.syncing, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(if (today.syncing) R.string.syncing else R.string.sync_now))
+    MetricCard(R.string.blood_oxygen, today.bloodOxygen?.let { stringResource(R.string.percent, it.value) }) {
+        today.bloodOxygen?.let { Text(stringResource(R.string.measured_at, formatTime(it.at))) }
+        today.measure.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (today.measure.running) Text(stringResource(R.string.keep_still))
+        OutlinedButton(onClick = onMeasure, enabled = !busy) {
+            Text(stringResource(if (today.measure.running) R.string.measuring else R.string.measure_now))
+        }
     }
-    TextButton(onClick = onPair, enabled = !today.syncing) { Text(stringResource(R.string.change_ring)) }
+    MetricCard(R.string.battery, ring.batteryPercent?.let { stringResource(R.string.percent, it) })
+    Button(onClick = onSync, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(if (today.sync.running) R.string.syncing else R.string.sync_now))
+    }
+    TextButton(onClick = onPair, enabled = !busy) { Text(stringResource(R.string.change_ring)) }
 }
 
 @Composable
@@ -153,8 +166,8 @@ private fun formatTime(epochSecond: Long): String {
 @Composable
 private fun TodayPreview() {
     val ring = Ring("02:00:00:00:00:01", "Ring", batteryPercent = 75, lastSyncedAt = 1_767_286_800)
-    val heartRate = Reading(ring.address, Metric.HEART_RATE, 1_767_286_800, 72)
+    val heartRate = Reading(ring.id, Metric.HEART_RATE, 1_767_286_800, 72)
     MaterialTheme {
-        TodayScreen(Today(ring, heartRate, Range(58, 104), 4321, syncing = false, syncError = null), null, {}, {}, {})
+        TodayScreen(Today(ring, heartRate, Range(58, 104), 4321, null, Task(), Task()), null, {}, {}, {}, {})
     }
 }

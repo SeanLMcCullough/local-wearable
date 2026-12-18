@@ -158,7 +158,7 @@ class RingSession(
             metric: Metric,
             at: Instant,
             value: Int,
-        ) = Reading(ring.address, metric, at.epochSecond, value).takeIf { at in oldest..now }
+        ) = Reading(ring.id, metric, at.epochSecond, value).takeIf { at in oldest..now }
 
         return history.heartRate.mapNotNull { block ->
             block.bpm?.let { reading(Metric.HEART_RATE, block.start, it) }
