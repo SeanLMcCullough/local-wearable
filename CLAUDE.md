@@ -26,6 +26,9 @@ Read `docs/architecture.md` for design decisions and `docs/protocol.md` for the 
 
 ## Checks
 
+`scripts/check.sh` runs everything, and runs before each push. GitHub Actions is manual only.
+Never skip the hook.
+
 - `bench/`: `ruff check . && ruff format --check . && pytest`
 - `android/`: `./gradlew check` (`./gradlew ktlintFormat` to fix style)
 

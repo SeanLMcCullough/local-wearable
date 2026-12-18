@@ -1,9 +1,9 @@
 name: CI
 
+# Checks run locally in the pre-push hook while the repo is private, to save Actions minutes.
+# Add push and pull_request triggers when it goes public.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

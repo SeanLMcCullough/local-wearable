@@ -21,6 +21,17 @@ library exist; the app and Home Assistant integration do not yet.
 If you try another ring, please open an issue with its advertised name, its firmware
 version and what worked. Leave out its MAC address.
 
+## Development
+
+Needs JDK 21, [gitleaks](https://github.com/gitleaks/gitleaks) and the
+[bench virtual environment](bench/README.md). Turn on the pre-push checks once per clone:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+Run them by hand with `scripts/check.sh`.
+
 This is an independent project, not affiliated with Kmart, Target or the ring's
 manufacturer. It is not a medical device.
 
