@@ -165,6 +165,16 @@
     <string name="remove">Remove</string>
     <string name="remove_ring">Remove ring and its readings</string>
     <string name="remove_ring_title">Remove this ring?</string>
+    <string name="battery_title">Battery</string>
+    <string name="battery_summary">%1$d%%. %2$s</string>
+    <string name="battery_charge_soon">Charge it soon.</string>
+    <string name="battery_learning">Still learning how long it lasts.</string>
+    <string name="battery_under_a_day">Charge it within a day.</string>
+    <plurals name="battery_days">
+        <item quantity="one">Charge it in about %1$d day.</item>
+        <item quantity="other">Charge it in about %1$d days.</item>
+    </plurals>
+    <string name="battery_note">A rough estimate of when it falls to %1$d%%, from how fast it fell before. The ring can say 100%% for hours after charging.</string>
     <string name="remove_ring_help">This deletes the ring and every reading from it on this phone, including from Health Connect. Readings already in Home Assistant stay there until you delete the ring\'s device in Home Assistant.</string>
     <string name="sleep">Sleep</string>
     <string name="health_connect">Health Connect</string>

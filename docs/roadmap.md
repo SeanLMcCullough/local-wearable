@@ -11,8 +11,9 @@ In rough order. Nothing here is promised.
 
 ## Later
 
-- **Battery forecast:** when to charge so that little is missed, such as while the wearer usually sits still.
-  The ring's level is coarse: it can read 100% for ten hours. Needs several full discharges first.
+- **Better battery forecast:** the app now estimates when to charge. Check it against several full
+  discharges of a real ring, then suggest a time when little is missed, such as while the wearer usually
+  sits still.
 - **Compare with other factors:** room temperature, light, noise and so on, outside this project. Readings and
   sleep are already in Home Assistant's statistics.
 - **Ask about your readings in the app:** perhaps an optional "Ask" screen. Home Assistant assistants can

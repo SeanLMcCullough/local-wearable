@@ -5,6 +5,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import io.github.seanlmccullough.localwearable.data.BatteryLevel
 import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.data.Ring
 import kotlinx.coroutines.coroutineScope
@@ -31,7 +32,11 @@ class SyncWorker(
         val lastHeartRate = app.dao.latestAt(ring.id, Metric.HEART_RATE)?.let(Instant::ofEpochSecond)
         val result = RingSession(link, ring, lastHeartRate, Instant.now(), ZoneId.systemDefault(), app.log::add).run()
         app.dao.save(result.ring, result.readings)
-        if (result.error == null) app.recordings.mergeFinished(Instant.now().epochSecond, result.ring.batteryPercent)
+        if (result.error == null) {
+            val now = Instant.now().epochSecond
+            result.ring.batteryPercent?.let { app.dao.add(BatteryLevel(ring.id, now, it)) }
+            app.recordings.mergeFinished(now, result.ring.batteryPercent)
+        }
         return result.error
     }
 

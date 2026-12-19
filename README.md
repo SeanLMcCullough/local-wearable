@@ -7,7 +7,7 @@ No vendor app, no vendor cloud.
 
 **Status:** early. It pairs, syncs in the background, charts sleep, heart rate, steps and
 estimated energy, takes blood oxygen readings, shares with Health Connect and Home
-Assistant, and exports everything as CSV. It can also keep an optional location history, which is off
+Assistant, and exports your readings as CSV. It can also keep an optional location history, which is off
 by default and never leaves the phone except in an export you ask for.
 
 <img src="docs/images/today.png" width="260" alt="Today tab with tiles for heart rate, steps, energy and blood oxygen, and an overview of last night"> <img src="docs/images/today-open.png" width="260" alt="Today tab with the heart rate tile open, showing a chart of sleep, heart rate and steps"> <img src="docs/images/day.png" width="260" alt="Day tab with charts of sleep and heart rate">

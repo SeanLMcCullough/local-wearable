@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.seanlmccullough.localwearable.R
 import io.github.seanlmccullough.localwearable.data.Ring
+import io.github.seanlmccullough.localwearable.ui.history.BatteryChart
 import io.github.seanlmccullough.localwearable.ui.ring.RingFinish
 import io.github.seanlmccullough.localwearable.ui.ring.RingIllustration
 import io.github.seanlmccullough.localwearable.ui.ring.RingPose
@@ -39,7 +40,11 @@ fun RingActions(
     canRemove: Boolean = false,
 ) {
     val today by viewModel.today.collectAsStateWithLifecycle()
-    if (canRemove) today?.ring?.let { RingColour(it, viewModel::choose) }
+    if (canRemove) {
+        today?.ring?.let { RingColour(it, viewModel::choose) }
+        val battery by viewModel.battery.collectAsStateWithLifecycle()
+        BatteryChart(battery)
+    }
     var problem by rememberSaveable { mutableStateOf<Int?>(null) }
     val pair = rememberPairing(onPaired = viewModel::pair, onProblem = { problem = it })
     OutlinedButton(

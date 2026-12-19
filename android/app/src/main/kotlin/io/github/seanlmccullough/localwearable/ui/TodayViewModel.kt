@@ -184,6 +184,11 @@ class TodayViewModel(
                     .combine(recordings.dao.observeRunning()) { today, running -> today.copy(isRecording = running != null) }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    val battery =
+        dao
+            .observeBattery(Instant.now().epochSecond - Duration.ofDays(30).seconds)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     init {
         // Restoring a backup on a new phone brings back the ring, but not the schedule.
         viewModelScope.launch { if (dao.ring() != null) SyncWorker.schedule(application) }

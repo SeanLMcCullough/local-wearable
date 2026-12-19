@@ -485,7 +485,7 @@ internal fun barName(
     }
 
 /** Day and month, in the order the phone's language puts them. */
-private fun shortDate(): DateTimeFormatter {
+internal fun shortDate(): DateTimeFormatter {
     val locale = Locale.getDefault()
     return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMM"), locale)
 }

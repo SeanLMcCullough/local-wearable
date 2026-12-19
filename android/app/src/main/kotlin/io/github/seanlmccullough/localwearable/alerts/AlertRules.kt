@@ -1,5 +1,6 @@
 package io.github.seanlmccullough.localwearable.alerts
 
+import io.github.seanlmccullough.localwearable.data.BATTERY_LOW
 import java.time.Duration
 
 /** Stored by name, and used as the ID of Android's notification channel. */
@@ -31,9 +32,7 @@ data class Noticed(
     val silentSince: Long? = null,
 )
 
-private const val LOW = 20
-
-/** Higher than [LOW], so a level hovering around it doesn't repeat the alert. */
+/** Higher than [BATTERY_LOW], so a level hovering around it doesn't repeat the alert. */
 private const val NO_LONGER_LOW = 30
 private const val FULL = 100
 private const val WELL_BELOW_FULL = 95
@@ -50,7 +49,7 @@ fun alertsFor(
     val alerts = mutableSetOf<Alert>()
     var next = noticed
     facts.batteryPercent?.let { battery ->
-        if (battery <= LOW && !noticed.isBatteryLow) {
+        if (battery <= BATTERY_LOW && !noticed.isBatteryLow) {
             alerts += Alert.BATTERY_LOW
             next = next.copy(isBatteryLow = true)
         }

@@ -341,12 +341,35 @@ abstract class WearableDao {
     @Query("DELETE FROM recording WHERE ring = :ring")
     protected abstract suspend fun deleteRecordings(ring: Long)
 
+    @Query("DELETE FROM battery WHERE ring = :ring")
+    protected abstract suspend fun deleteBattery(ring: Long)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    protected abstract suspend fun insert(level: BatteryLevel)
+
+    @Query("SELECT * FROM battery WHERE ring = :ring ORDER BY at DESC LIMIT 1")
+    protected abstract suspend fun latestBattery(ring: Long): BatteryLevel?
+
+    /** The ring that is paired now, in order of time. */
+    @Query("SELECT battery.* FROM battery JOIN ring ON ring.id = battery.ring WHERE ring.isCurrent AND at >= :from ORDER BY at")
+    abstract fun observeBattery(from: Long): Flow<List<BatteryLevel>>
+
+    /** Once an hour is plenty while nothing changes. */
+    @Transaction
+    open suspend fun add(level: BatteryLevel) {
+        // The person may have removed the ring while this was running.
+        if (find(level.ring) == null) return
+        val last = latestBattery(level.ring)
+        if (last == null || last.percent != level.percent || level.at - last.at >= 3600) insert(level)
+    }
+
     /** Forgets a ring along with everything read from it. */
     @Transaction
     open suspend fun remove(ring: Ring) {
         deleteRecordingMinutes(ring.id)
         deleteRecordings(ring.id)
         deleteReadings(ring.id)
+        deleteBattery(ring.id)
         delete(ring)
     }
 
@@ -376,8 +399,8 @@ abstract class WearableDao {
 }
 
 @Database(
-    entities = [Reading::class, Ring::class, Profile::class, Recording::class, RecordingMinute::class],
-    version = 9,
+    entities = [Reading::class, Ring::class, Profile::class, Recording::class, RecordingMinute::class, BatteryLevel::class],
+    version = 10,
 )
 @TypeConverters(Converters::class)
 abstract class WearableDatabase : RoomDatabase() {
@@ -389,8 +412,26 @@ abstract class WearableDatabase : RoomDatabase() {
         fun open(context: Context): WearableDatabase =
             Room
                 .databaseBuilder(context, WearableDatabase::class.java, "wearable.db")
-                .addMigrations(NUMERIC_KEYS, UPLOAD_QUEUE, PROFILE, FINISH, SYNC_OUTCOME, HEALTH_QUEUE, RECORDINGS, EXERCISE_IN_HEALTH)
-                .build()
+                .addMigrations(
+                    NUMERIC_KEYS,
+                    UPLOAD_QUEUE,
+                    PROFILE,
+                    FINISH,
+                    SYNC_OUTCOME,
+                    HEALTH_QUEUE,
+                    RECORDINGS,
+                    EXERCISE_IN_HEALTH,
+                    BATTERY,
+                ).build()
+
+        private val BATTERY =
+            object : Migration(9, 10) {
+                override fun migrate(db: SupportSQLiteDatabase) =
+                    db.execSQL(
+                        "CREATE TABLE battery (ring INTEGER NOT NULL, at INTEGER NOT NULL, percent INTEGER NOT NULL, " +
+                            "PRIMARY KEY(ring, at))",
+                    )
+            }
 
         private val EXERCISE_IN_HEALTH =
             object : Migration(8, 9) {
