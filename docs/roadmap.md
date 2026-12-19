@@ -2,15 +2,35 @@
 
 In rough order. Nothing here is promised.
 
-## Next
+## Before 1.0
 
-- **Sleep:** confirm what the ring's stage codes mean, then share them with Health Connect and
-  Home Assistant. Both already get the times asleep and awake.
-- **Recordings on a real ring:** exercise tracking and detailed sleep recording are only tested with a
-  simulated one. See [what needs testing](sleep-recording.md).
+Only fixes until these are done. Tick one only after seeing it on a real ring and phone.
+
+**Accuracy.** Each is close to a separate measurement, or the app says how far off it can be.
+
+- [ ] Steps, against a counted 200
+- [ ] Heart rate, against a pulse counted for 60 seconds, at rest and after a walk
+- [ ] Times of falling asleep, getting up in the night and waking, against written notes
+
+**Recordings.** Both finish, and their "not yet tested" notes are removed.
+
+- [ ] Exercise, for 20 minutes or more
+- [ ] Detailed sleep recording, for a whole night. See [what needs testing](sleep-recording.md).
+
+**Reliability**
+
+- [ ] Two phones sync for several days without losing readings
+- [ ] Updating from an older version keeps every reading
+- [ ] A day's totals match in the app, Home Assistant and Health Connect
+- [ ] The three Home Assistant blueprints import from the README and run
+
+These need longer, and don't hold up 1.0, because the app waits for enough data or calls them rough: sleep
+regularity (about a week), "unusual for you" (14 nights) and the battery estimate (several discharges).
 
 ## Later
 
+- **Sleep stages:** confirm what the ring's stage codes mean, then share them with Health Connect and
+  Home Assistant. Both already get the times asleep and awake.
 - **Better battery forecast:** the app now estimates when to charge. Check it against several full
   discharges of a real ring, then suggest a time when little is missed, such as while the wearer usually
   sits still.
