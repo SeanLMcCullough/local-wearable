@@ -40,6 +40,15 @@ internal data class Axis(
             return Axis((0..ceil(longest / step.toDouble()).toInt()).map { it * step })
         }
 
+        /** For times on the clock in minutes from midnight, with ticks on even hours. */
+        fun clock(
+            lowest: Int,
+            highest: Int,
+        ): Axis {
+            val step = listOf(60, 120, 180, 240, 360).first { it == 360 || highest - lowest <= it * INTERVALS }
+            return Axis((floor(lowest / step.toDouble()).toInt()..ceil(highest / step.toDouble()).toInt()).map { it * step })
+        }
+
         fun around(
             lowest: Int,
             highest: Int,

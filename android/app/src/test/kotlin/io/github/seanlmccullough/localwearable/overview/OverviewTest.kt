@@ -104,6 +104,27 @@ class OverviewTest {
         assertEquals(Comparison.MORE, insight.comparison)
     }
 
+    private fun nightsBefore(bpm: (Int) -> Int) = (28 downTo 1).flatMap { heartRate(today.minusDays(it.toLong()), bpm(it)) }
+
+    private fun tonight(
+        before: List<Reading>,
+        bpm: Int,
+    ) = overviewOf(at(today, "12:00"), brisbane, before + heartRate(today, bpm), emptyList(), emptyList()).first()
+
+    @Test
+    fun `only says unusual outside the wearer's own spread`() {
+        val steady = nightsBefore { 55 + it % 2 }
+        assertEquals(listOf(false, true, true), listOf(61, 63, 48).map { tonight(steady, it).isUnusual })
+        val varied = nightsBefore { 50 + it % 11 }
+        assertEquals(listOf(false, true), listOf(63, 70).map { tonight(varied, it).isUnusual })
+    }
+
+    @Test
+    fun `does not say unusual before two weeks of nights`() {
+        assertEquals(false, tonight(nightsBefore { 55 }.takeLast(20 * 13), 90).isUnusual)
+        assertEquals(true, tonight(nightsBefore { 55 }.takeLast(20 * 14), 90).isUnusual)
+    }
+
     @Test
     fun `steps are compared at the same time of day, and only with days the ring was worn`() {
         val days = (0L..3L).map { today.minusDays(it) }

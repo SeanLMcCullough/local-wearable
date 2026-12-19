@@ -12,12 +12,6 @@ In rough order. Nothing here is promised.
 ## Later
 
 - **Exercise in Health Connect:** share tracked exercise as sessions. Heart rate from them already goes there.
-- **Longer baseline:** learn what is usual over 28 days, and point out when several signs change together,
-  such as a higher overnight heart rate with worse sleep. It can say "this is unusual for you". It must
-  not say "you are getting sick". Needs about four weeks of data to test.
-- **Sleep regularity and social jetlag:** how consistent sleep times are, and how far they move between work
-  days and free days. Uses start and end times, which are more trustworthy than stages. Needs a week or
-  two of nights, and a way to say which days are free.
 - **Battery forecast:** when to charge so that little is missed, such as while the wearer usually sits still.
   The ring's level is coarse: it can read 100% for ten hours. Needs several full discharges first.
 - **Home Assistant sleep sensor:** asleep or awake, for automations. The ring confirms sleep up to three

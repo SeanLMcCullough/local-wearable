@@ -5,8 +5,15 @@ import io.github.seanlmccullough.localwearable.data.Reading
 import io.github.seanlmccullough.localwearable.data.WornTime
 import io.github.seanlmccullough.localwearable.energy.EnergyUnit
 import io.github.seanlmccullough.localwearable.overview.Night
+import io.github.seanlmccullough.localwearable.overview.SleepPattern
+import io.github.seanlmccullough.localwearable.overview.SleepTimes
+import io.github.seanlmccullough.localwearable.overview.WEEKEND
 import io.github.seanlmccullough.localwearable.overview.nightIn
 import io.github.seanlmccullough.localwearable.overview.nightWindow
+import io.github.seanlmccullough.localwearable.overview.sleepPatternOf
+import io.github.seanlmccullough.localwearable.overview.times
+import io.github.seanlmccullough.localwearable.overview.typical
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -66,6 +73,8 @@ data class History(
     val activeEnergy: EnergyBars? = null,
     /** One for each day, oldest first, or null for days without sleep. */
     val nights: List<Night?> = emptyList(),
+    /** Null for a single day. */
+    val sleepPattern: SleepPattern? = null,
     /** The average day, or the total if there is only one. Null if the ring wasn't worn. */
     val stepsPerDay: Int? = null,
     private val worn: WornTime = WornTime(emptyList()),
@@ -82,6 +91,12 @@ data class History(
             val values = heartRate.between(bar.start.toEpochSecond(), until).map { it.value }.sorted()
             if (values.isEmpty()) null else HeartRateRange(bar.start, values.first(), values[values.size / 2], values.last())
         }
+
+    /** One for each bar: the night, or the middle of a week of them. */
+    val sleepTimes: List<SleepTimes?> =
+        nights
+            .mapIndexed { i, night -> night?.times(first.plusDays(i.toLong()), zone) }
+            .chunked(span.daysPerBar?.toInt() ?: 1) { typical(it.filterNotNull()) }
 
     val wornMinutes: Int = (worn.seconds(start, end) / 60).toInt()
 
@@ -125,6 +140,7 @@ fun historyOf(
     active: Pair<EnergyUnit, Map<Long, Double>>? = null,
     sleep: List<Reading> = emptyList(),
     ringSince: Long = 0,
+    daysOff: Set<DayOfWeek> = WEEKEND,
 ): History {
     val first = last.minusDays(span.days - 1)
     val starts =
@@ -151,7 +167,21 @@ fun historyOf(
             val window = nightWindow(it, zone)
             nightIn(sleep.between(window.first, window.last + 1), window)
         }
-    return History(span, first, last, zone, isLatest, heartRate, stepBars, energy, nights, stepTotals.perDay?.roundToInt(), worn, ringSince)
+    return History(
+        span,
+        first,
+        last,
+        zone,
+        isLatest,
+        heartRate,
+        stepBars,
+        energy,
+        nights,
+        sleepPattern = if (span == Span.DAY) null else sleepPatternOf(first, nights, sleep, worn, zone, daysOff),
+        stepsPerDay = stepTotals.perDay?.roundToInt(),
+        worn = worn,
+        ringSince = ringSince,
+    )
 }
 
 /** Null where the ring wasn't worn. */

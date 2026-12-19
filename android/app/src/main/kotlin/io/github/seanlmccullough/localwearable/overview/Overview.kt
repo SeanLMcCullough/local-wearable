@@ -31,15 +31,12 @@ data class Insight(
     val value: Int,
     /** The middle value of earlier days. Null until there are enough of them. */
     val usual: Int?,
+    /** Whether it is well outside how much this normally varies for the wearer. */
+    val isUnusual: Boolean = false,
 ) {
     val comparison: Comparison? =
         usual?.let {
-            val tolerance =
-                when (topic) {
-                    Topic.SLEEP -> 30
-                    Topic.NIGHT_HEART_RATE -> 3
-                    Topic.STEPS -> maxOf(500, it / 5)
-                }
+            val tolerance = tolerance(topic, it)
             when {
                 abs(value - it) <= tolerance -> Comparison.SAME
                 value > it -> Comparison.MORE
@@ -48,8 +45,22 @@ data class Insight(
         }
 }
 
-const val DAYS_COMPARED = 14L
+/** Differences up to this are called the same. */
+private fun tolerance(
+    topic: Topic,
+    usual: Int,
+): Int =
+    when (topic) {
+        Topic.SLEEP -> 30
+        Topic.NIGHT_HEART_RATE -> 3
+        Topic.STEPS -> maxOf(500, usual / 5)
+    }
+
+const val DAYS_COMPARED = 28L
 private const val FEWEST_DAYS = 3
+
+/** How much something varies takes longer to learn than what is usual. */
+private const val FEWEST_DAYS_FOR_SPREAD = 14
 private const val HOUR = 3600L
 private const val FEWEST_NIGHT_READINGS = 12
 
@@ -72,7 +83,12 @@ fun overviewOf(
     fun insight(
         topic: Topic,
         measure: (LocalDate) -> Int?,
-    ): Insight? = measure(today)?.let { Insight(topic, it, usual(earlier.mapNotNull(measure))) }
+    ): Insight? {
+        val value = measure(today) ?: return null
+        val others = earlier.mapNotNull(measure)
+        val usual = usual(others) ?: return Insight(topic, value, usual = null)
+        return Insight(topic, value, usual, isUnusual(topic, value, usual, others))
+    }
 
     val slept =
         insight(Topic.SLEEP) { day ->
@@ -102,7 +118,23 @@ fun overviewOf(
 
 private fun usual(values: List<Int>): Int? = values.takeIf { it.size >= FEWEST_DAYS }?.let(::middle)
 
-private fun middle(values: List<Int>): Int {
+/**
+ * Uses the middle distance from [usual], which one odd night can't shift. Multiplied by 1.48 it matches a
+ * standard deviation, so about 1 in 80 ordinary nights would still be flagged.
+ */
+private fun isUnusual(
+    topic: Topic,
+    value: Int,
+    usual: Int,
+    others: List<Int>,
+): Boolean {
+    // Walking more or less is a choice, and the comparison already says so.
+    if (topic == Topic.STEPS || others.size < FEWEST_DAYS_FOR_SPREAD) return false
+    val spread = 1.48 * middle(others.map { abs(it - usual) })
+    return abs(value - usual) > maxOf(2.5 * spread, 2.0 * tolerance(topic, usual))
+}
+
+internal fun middle(values: List<Int>): Int {
     val sorted = values.sorted()
     return ((sorted[(sorted.size - 1) / 2] + sorted[sorted.size / 2]) / 2.0).roundToInt()
 }

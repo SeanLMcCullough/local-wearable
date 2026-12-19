@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
@@ -27,6 +28,8 @@ class HistoryViewModel(
     private val span: Span,
 ) : AndroidViewModel(application) {
     private val dao = (application as WearableApp).dao
+    private val savedDaysOff = (application as WearableApp).daysOff
+    val daysOff = savedDaysOff.days
     private val pagesBack = MutableStateFlow(0L)
 
     /** Null until the first read from storage. */
@@ -43,10 +46,11 @@ class HistoryViewModel(
                     dao.observeReadings(Metric.STEPS, from, until),
                     dao.observeReadings(Metric.SLEEP_STAGE, nightWindow(last.minusDays(span.days - 1), zone).first, until),
                     dao.observeProfile(),
-                ) { heartRate, steps, sleep, profile ->
+                    daysOff,
+                ) { heartRate, steps, sleep, profile, daysOff ->
                     val active =
                         profile?.let { it.unit to activeByMinute(it, from, until, heartRate, steps, sleep) }
-                    historyOf(span, last, pages == 0L, zone, heartRate, steps, active, sleep, dao.firstAt() ?: Long.MAX_VALUE)
+                    historyOf(span, last, pages == 0L, zone, heartRate, steps, active, sleep, dao.firstAt() ?: Long.MAX_VALUE, daysOff)
                 }
             }.flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -72,6 +76,8 @@ class HistoryViewModel(
         }
         return active
     }
+
+    fun setDaysOff(days: Set<DayOfWeek>) = savedDaysOff.set(days)
 
     fun earlier() = pagesBack.update { it + 1 }
 

@@ -65,13 +65,18 @@ fun HistoryRoute(
             factory = viewModelFactory { initializer { HistoryViewModel(checkNotNull(this[APPLICATION_KEY]), span) } },
         )
     val history by viewModel.history.collectAsStateWithLifecycle()
+    val daysOff by viewModel.daysOff.collectAsStateWithLifecycle()
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         header()
         val loaded = history
-        if (loaded == null) Text(stringResource(R.string.loading)) else HistoryScreen(loaded, viewModel::earlier, viewModel::later)
+        if (loaded == null) {
+            Text(stringResource(R.string.loading))
+        } else {
+            HistoryScreen(loaded, viewModel::earlier, viewModel::later) { SleepPatternCard(loaded, daysOff, viewModel::setDaysOff) }
+        }
     }
 }
 
@@ -80,6 +85,7 @@ private fun HistoryScreen(
     history: History,
     onEarlier: () -> Unit,
     onLater: () -> Unit,
+    sleepPattern: @Composable () -> Unit,
 ) {
     Text(
         title(history),
@@ -88,8 +94,15 @@ private fun HistoryScreen(
     )
     if (history.span == Span.DAY && history.wornMinutes > 0) Text(stringResource(R.string.ring_worn, durationText(history.wornMinutes)))
     when (history.span) {
-        Span.DAY -> SleepChart(history.nights.single(), history.zone)
-        else -> SleepTrendChart(history)
+        Span.DAY -> {
+            SleepChart(history.nights.single(), history.zone)
+        }
+
+        else -> {
+            SleepTrendChart(history)
+            SleepTimesChart(history)
+            sleepPattern()
+        }
     }
     HeartRateChart(history)
     StepsChart(history)
@@ -460,7 +473,7 @@ private fun withShading(
         ?.joinToString(" ")
 
 /** What to call a bar that covers a day or a week. */
-private fun barName(
+internal fun barName(
     span: Span,
     start: ZonedDateTime,
     resources: Resources,
@@ -478,13 +491,13 @@ private fun shortDate(): DateTimeFormatter {
 }
 
 @Composable
-private fun hourFormat(): DateTimeFormatter {
+internal fun hourFormat(): DateTimeFormatter {
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     return remember(is24Hour) { DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h a") }
 }
 
 @Composable
-private fun timeLabels(history: History): List<ChartLabel> {
+internal fun timeLabels(history: History): List<ChartLabel> {
     val hour = hourFormat()
     return remember(history, hour) {
         val bars = history.stepBars

@@ -54,6 +54,9 @@ internal enum class ChartType {
     LINE,
     BARS,
     RANGES,
+
+    /** Solid ranges without a typical value. */
+    SPANS,
 }
 
 internal data class ChartLabel(
@@ -185,20 +188,21 @@ internal fun ChartCard(
                         }
                     }
 
-                    ChartType.RANGES -> {
-                        val width = min(slot - 2.dp.toPx(), 12.dp.toPx())
+                    ChartType.RANGES, ChartType.SPANS -> {
+                        val isRange = type == ChartType.RANGES
+                        val width = min(slot - 2.dp.toPx(), (if (isRange) 12 else 24).dp.toPx())
                         for (mark in marks) {
                             // The rounded ends stay inside the range, unless it is too short to draw.
                             val height = max(y(mark.low) - y(mark.high), width)
                             val top = (y(mark.low) + y(mark.high) - height) / 2
                             drawRoundRect(
-                                colors.primary.copy(alpha = 0.4f * fade(mark, selected)),
+                                colors.primary.copy(alpha = (if (isRange) 0.4f else 1f) * fade(mark, selected)),
                                 Offset(x(mark) - width / 2, top),
                                 Size(width, height),
-                                CornerRadius(width / 2),
+                                CornerRadius(if (isRange) width / 2 else min(4.dp.toPx(), width / 2)),
                             )
                             // Small enough not to run into its neighbours.
-                            drawDot(Offset(x(mark), y(mark.value)), colors.primary, surface, min(4.dp.toPx(), slot / 3))
+                            if (isRange) drawDot(Offset(x(mark), y(mark.value)), colors.primary, surface, min(4.dp.toPx(), slot / 3))
                         }
                     }
                 }

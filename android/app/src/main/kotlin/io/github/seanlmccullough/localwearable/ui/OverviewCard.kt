@@ -67,6 +67,13 @@ internal fun OverviewCard(
                 modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 8.dp),
             )
         }
+        if (insights.count { it.isUnusual } > 1) {
+            Text(
+                stringResource(R.string.overview_unusual),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 8.dp),
+            )
+        }
         Spacer(Modifier.height(8.dp))
     }
 }
@@ -104,7 +111,8 @@ private fun comparison(insight: Insight): String? {
                 return stringResource(R.string.compare_same)
             }
         }
-    return stringResource(words, if (insight.topic == Topic.SLEEP) durationText(usual) else "%,d".format(usual))
+    val text = stringResource(words, if (insight.topic == Topic.SLEEP) durationText(usual) else "%,d".format(usual))
+    return if (insight.isUnusual) stringResource(R.string.compare_unusual, text) else text
 }
 
 @Composable

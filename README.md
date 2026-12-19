@@ -12,7 +12,7 @@ by default and never leaves the phone except in an export you ask for.
 
 <img src="docs/images/today.png" width="260" alt="Today tab with tiles for heart rate, steps, energy and blood oxygen, and an overview of last night"> <img src="docs/images/today-open.png" width="260" alt="Today tab with the heart rate tile open, showing a chart of sleep, heart rate and steps"> <img src="docs/images/day.png" width="260" alt="Day tab with charts of sleep and heart rate">
 
-<img src="docs/images/trends.png" width="260" alt="Trends tab with a month of sleep and heart rate"> <img src="docs/images/sleep-recording.png" width="260" alt="Report of a detailed sleep recording, with blood oxygen through the night"> <img src="docs/images/exercise.png" width="260" alt="Summary of a run, with heart rate and effort">
+<img src="docs/images/trends.png" width="260" alt="Trends tab with a month of sleep lengths and sleep times"> <img src="docs/images/sleep-recording.png" width="260" alt="Report of a detailed sleep recording, with blood oxygen through the night"> <img src="docs/images/exercise.png" width="260" alt="Summary of a run, with heart rate and effort">
 
 (Screenshots show made-up data.)
 
