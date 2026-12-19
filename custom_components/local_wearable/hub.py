@@ -91,14 +91,16 @@ class Hub:
 
     async def async_import_all_sleep(self) -> None:
         """For nights uploaded before this integration charted sleep."""
-        for snapshot in list(self.snapshots.values()):
-            async with self._ingest_lock:
+        async with self._ingest_lock:
+            for snapshot in list(self.snapshots.values()):
                 await self._async_import_sleep(snapshot.wearable, 0)
 
     async def async_refresh(self) -> None:
         """Keep up with the clock: a new day, or a ring that stopped syncing."""
-        for snapshot in list(self.snapshots.values()):
-            await self._async_publish(snapshot.wearable)
+        # Without the lock, this could bring back a ring while it is being deleted.
+        async with self._ingest_lock:
+            for snapshot in list(self.snapshots.values()):
+                await self._async_publish(snapshot.wearable)
 
     async def async_ingest(
         self,
