@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.room)
 }
 
-val appVersion = "0.24.1"
+val appVersion = "0.24.2"
 
 // The signing key lives outside the repo. Without it, release builds are unsigned.
 val signing =

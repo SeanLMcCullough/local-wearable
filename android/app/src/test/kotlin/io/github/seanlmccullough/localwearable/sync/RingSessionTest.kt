@@ -69,7 +69,8 @@ private class FakeRing(
 
     private fun sendHeartRate() {
         reply("16f000000000" + hex(heartRateAt.size.toLong(), 2))
-        heartRateAt.forEachIndexed { i, at ->
+        // Like a real ring, which counts what to send in one byte.
+        heartRateAt.take(heartRateAt.size % 256).forEachIndexed { i, at ->
             if (i == dropAfterReadings) {
                 frames.close(IOException("dropped"))
                 return
@@ -135,6 +136,18 @@ class RingSessionTest {
             assertNotNull(result.error)
             assertEquals(listOf(heartRate(first), steps), result.readings)
             assertEquals(syncedRing.lastSyncedAt, result.ring.lastSyncedAt)
+        }
+
+    @Test
+    fun `a day with more readings than the ring can send still counts as synced`() =
+        runTest {
+            val readings = (281 downTo 1).map { NOW - Duration.ofMinutes(it * 2L) }
+            val link = FakeRing(heartRateAt = readings)
+            val result = sync(link)
+            assertNull(result.error)
+            assertEquals(NOW.epochSecond, result.ring.lastSyncedAt)
+            assertEquals(25, result.readings.count { it.metric == Metric.HEART_RATE })
+            assertEquals(listOf(0x10, 0x16), link.opcodes)
         }
 
     @Test

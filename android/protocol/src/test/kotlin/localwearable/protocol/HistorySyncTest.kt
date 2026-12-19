@@ -51,6 +51,54 @@ class HistorySyncTest {
         assertEquals(listOf(heartRate()), sync.heartRate)
     }
 
+    private fun HistorySync.receive(
+        announced: Int,
+        sent: Int,
+    ) {
+        onFrame(Frame.HeartRateHeader(announced))
+        repeat(sent) {
+            onFrame(segment(it + 1 and 0xFF))
+            onFrame(heartRate(now.minusSeconds(300L * (it + 1))))
+        }
+    }
+
+    @Test
+    fun `a ring that can only send what is over 256 is not cut short`() {
+        for ((announced, sent) in listOf(281 to 25, 256 to 0)) {
+            val sync = HistorySync(0..0, now)
+            sync.start()
+            sync.onQuiet()
+            sync.receive(announced, sent)
+            assertEquals(Action.Finished, sync.onQuiet())
+            assertEquals(emptySet(), sync.incompleteHeartRateDays)
+            assertEquals(setOf(0), sync.limitedHeartRateDays)
+            assertEquals(sent, sync.heartRate.size)
+        }
+    }
+
+    @Test
+    fun `any other number is still cut short`() {
+        for ((announced, sent) in listOf(281 to 24, 281 to 26, 250 to 10)) {
+            val sync = HistorySync(0..0, now)
+            sync.start()
+            sync.onQuiet()
+            sync.receive(announced, sent)
+            sync.onQuiet()
+            assertEquals(setOf(0), sync.incompleteHeartRateDays, "$sent of $announced")
+            assertEquals(emptySet(), sync.limitedHeartRateDays)
+        }
+    }
+
+    @Test
+    fun `keeps everything from a ring that can send more than 256`() {
+        val sync = HistorySync(0..0, now)
+        sync.start()
+        sync.onQuiet()
+        sync.receive(announced = 281, sent = 281)
+        assertEquals(281, sync.heartRate.size)
+        assertEquals(emptySet(), sync.incompleteHeartRateDays + sync.limitedHeartRateDays)
+    }
+
     @Test
     fun `an end frame alone means an empty day, but not after a header`() {
         val sync = HistorySync(0..1, now)

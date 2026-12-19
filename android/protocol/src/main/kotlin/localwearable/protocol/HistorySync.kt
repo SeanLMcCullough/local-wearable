@@ -48,7 +48,9 @@ public class HistorySync(
     /** Null until the header arrives. */
     private var segmentsDue: Int? = null
     private var blocksDue = 0
+    private var segmentsAnnounced = 0
     private val incompleteDays = sortedSetOf<Int>()
+    private val limitedDays = sortedSetOf<Int>()
 
     private val collected = LinkedHashSet<Frame>()
 
@@ -58,6 +60,12 @@ public class HistorySync(
 
     /** Days whose heart rate stopped before everything the ring announced had arrived. */
     public val incompleteHeartRateDays: Set<Int> get() = incompleteDays.toSet()
+
+    /**
+     * Days with more heart rate than the ring can send. It counts in one byte, so for 281 readings it
+     * sends the first 25. Asking again gives the same ones.
+     */
+    public val limitedHeartRateDays: Set<Int> get() = limitedDays.toSet()
 
     public fun start(): Action {
         check(phase == null) { "already started" }
@@ -82,7 +90,10 @@ public class HistorySync(
             }
 
             is Frame.HeartRateHeader -> {
-                heartRateProgress { segmentsDue = frame.segments }
+                heartRateProgress {
+                    segmentsDue = frame.segments
+                    segmentsAnnounced = frame.segments
+                }
             }
 
             is Frame.HeartRateSegment -> {
@@ -129,10 +140,17 @@ public class HistorySync(
 
     private fun heartRateComplete() = segmentsDue == 0 && blocksDue == 0
 
+    /** Only checked after silence, in case another ring sends everything it announced. */
+    private fun stoppedAtRingLimit() =
+        segmentsAnnounced >= RING_LIMIT && segmentsDue == segmentsAnnounced / RING_LIMIT * RING_LIMIT && blocksDue == 0
+
     private fun next(refused: Boolean = false): Action {
-        if (phase == Phase.HEART_RATE && !refused && !heartRateComplete()) incompleteDays += day
+        if (phase == Phase.HEART_RATE && !refused && !heartRateComplete()) {
+            if (stoppedAtRingLimit()) limitedDays += day else incompleteDays += day
+        }
         segmentsDue = null
         blocksDue = 0
+        segmentsAnnounced = 0
         if (!requests.hasNext()) {
             phase = null
             return Action.Finished
@@ -141,5 +159,9 @@ public class HistorySync(
         phase = nextPhase
         day = nextDay
         return Action.Send(nextPhase.request(nextDay), nextPhase.quietAfter)
+    }
+
+    private companion object {
+        const val RING_LIMIT = 256
     }
 }

@@ -62,13 +62,18 @@ A refused request is answered with its opcode plus `0x80` (`90`, `96`).
 
 | Frame | Contents |
 |---|---|
-| `16 F0` | Local midnight [2..5], number of segments u16 [6..7] |
+| `16 F0` | Local midnight [2..5], number of segments u16 [6..7]. From 256, see below |
 | `16 AA` | Segment number from 1 [2], ts [3..6], probably number of blocks [7] |
 | `16 A0` | ts [2..5], index u16 [6..7], 12 HR values [8..19] |
 | `16 FF` | Sent alone, without a header, for a day with no readings. Not sent after readings |
 
 A heart rate read is complete when every announced segment and block has arrived. Silence
 alone is not enough: a dropped link looks the same as the end of the data.
+
+**At most 255 readings a day.** The ring counts the segments it sends in one byte, so with 256 or more it
+sends only the number left over, starting from midnight. Seen on a real ring: 281 announced, 25 sent, and
+the same on every retry. Logging every 5 minutes reaches 256 at about 9:45 pm. Later readings that day can't
+be read with `16`.
 
 ## Observations
 

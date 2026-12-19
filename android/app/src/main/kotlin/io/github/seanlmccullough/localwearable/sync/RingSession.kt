@@ -51,7 +51,7 @@ class RingSession(
             }
         log(
             "Received ${history.heartRate.size} heart rate, ${history.steps.size} step and ${history.sleep.size} sleep blocks; " +
-                "incomplete days ${history.incompleteHeartRateDays}",
+                "incomplete days ${history.incompleteHeartRateDays}, over the ring's limit ${history.limitedHeartRateDays}",
         )
         return SyncResult(
             ring.copy(
@@ -78,7 +78,9 @@ class RingSession(
             setClock()
         }
         val newest = listOfNotNull(lastHeartRate, history.heartRate.maxOfOrNull { it.start }).maxOrNull()
-        if (newest == null || newest < now - LOGGING_OVERDUE) {
+        // Past its daily limit the ring still logs, but can't send the newest readings.
+        val isLimited = 0 in history.limitedHeartRateDays
+        if (!isLimited && (newest == null || newest < now - LOGGING_OVERDUE)) {
             // Sent only when needed, because it also starts a live reading.
             confirm(Command.autoLogging(enabled = true, cadenceMinutes = CADENCE_MINUTES), opcode = 0x19)
         }
