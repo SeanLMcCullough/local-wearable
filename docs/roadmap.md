@@ -9,4 +9,5 @@ In rough order. Nothing here is promised.
 
 ## Later
 
-- **Optional on-device or self-hosted AI companion.**
+- **Ask about your readings:** a function that lets a local assistant in Home Assistant look up averages
+  and totals. Perhaps later an optional "Ask" screen in the app. See the [spike](local-ai.md).
