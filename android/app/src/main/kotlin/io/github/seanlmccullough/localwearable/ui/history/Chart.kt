@@ -65,6 +65,8 @@ internal data class ChartLabel(
  * Tap or drag to select a mark. Its value replaces [summary], clear of the finger.
  *
  * @param shaded parts to mark as missing, from 0 to 1 across the chart
+ * @param bands parts to tint, such as sleep
+ * @param bars small bars at the foot of a line chart, compared only with each other
  * @param trend the line to draw in a [ChartType.LINE] chart, which turns the marks into faint dots
  */
 @Composable
@@ -80,6 +82,9 @@ internal fun ChartCard(
     tickText: (Int) -> String = { "%,d".format(it) },
     trend: List<List<Mark>>? = null,
     shaded: List<ClosedFloatingPointRange<Float>> = emptyList(),
+    bands: List<ClosedFloatingPointRange<Float>> = emptyList(),
+    bars: List<Mark> = emptyList(),
+    footer: @Composable () -> Unit = {},
 ) {
     val marks = remember(groups) { groups.flatten() }
     var selected by remember(groups) { mutableStateOf<Mark?>(null) }
@@ -87,7 +92,10 @@ internal fun ChartCard(
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(selected?.description ?: summary, style = MaterialTheme.typography.bodyLarge)
-            if (axis == null || marks.isEmpty()) return@Column
+            if (axis == null || marks.isEmpty()) {
+                footer()
+                return@Column
+            }
 
             val colors = MaterialTheme.colorScheme
             val surface = colors.surfaceContainerHighest
@@ -125,6 +133,20 @@ internal fun ChartCard(
                         Offset(plot.left + part.start * plot.width, plot.top),
                         Size(width, plot.height),
                     )
+                }
+                for (part in bands) {
+                    val width = (part.endInclusive - part.start) * plot.width
+                    drawRect(
+                        colors.primary.copy(alpha = 0.15f),
+                        Offset(plot.left + part.start * plot.width, plot.top),
+                        Size(width, plot.height),
+                    )
+                }
+                val tallest = bars.maxOfOrNull { it.value } ?: 0
+                for (bar in bars.filter { it.value > 0 }) {
+                    val width = plot.width / bars.size - 2.dp.toPx()
+                    val top = plot.bottom - bar.value.toFloat() / tallest * plot.height / 3
+                    drawBar(Rect(x(bar) - width / 2, top, x(bar) + width / 2, plot.bottom), colors.primary.copy(alpha = 0.4f))
                 }
                 for (tick in axis.ticks) {
                     drawLine(colors.outlineVariant, Offset(plot.left, y(tick)), Offset(plot.right, y(tick)), 1.dp.toPx())
@@ -182,6 +204,7 @@ internal fun ChartCard(
                 }
             }
             note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
+            footer()
         }
     }
 }

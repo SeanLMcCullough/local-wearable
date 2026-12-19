@@ -1,6 +1,7 @@
 package io.github.seanlmccullough.localwearable.ui
 
 import android.content.res.Configuration
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -29,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,12 +54,14 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.Locale
 
 @Composable
 fun TodayRoute(
     viewModel: TodayViewModel,
     onAddProfile: () -> Unit,
-    onOpen: (Topic) -> Unit,
+    onOpenDay: () -> Unit,
+    onOpenTrends: () -> Unit,
     recordings: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -67,7 +71,8 @@ fun TodayRoute(
         onSync = viewModel::sync,
         onMeasure = viewModel::measure,
         onAddProfile = onAddProfile,
-        onOpen = onOpen,
+        onOpenDay = onOpenDay,
+        onOpenTrends = onOpenTrends,
         recordings = recordings,
         ringActions = {
             RingActions(viewModel, R.string.find_ring)
@@ -83,7 +88,8 @@ fun TodayScreen(
     onSync: () -> Unit,
     onMeasure: () -> Unit,
     onAddProfile: () -> Unit,
-    onOpen: (Topic) -> Unit,
+    onOpenDay: () -> Unit,
+    onOpenTrends: () -> Unit,
     recordings: @Composable () -> Unit,
     ringActions: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -95,7 +101,7 @@ fun TodayScreen(
         when {
             today == null -> Unit
             today.ring == null -> Welcome(ringActions)
-            else -> Summary(today, today.ring, onSync, onMeasure, onAddProfile, onOpen, recordings)
+            else -> Summary(today, today.ring, onSync, onMeasure, onAddProfile, onOpenDay, onOpenTrends, recordings)
         }
     }
 }
@@ -124,75 +130,61 @@ private fun Summary(
     onSync: () -> Unit,
     onMeasure: () -> Unit,
     onAddProfile: () -> Unit,
-    onOpen: (Topic) -> Unit,
+    onOpenDay: () -> Unit,
+    onOpenTrends: () -> Unit,
     recordings: @Composable () -> Unit,
 ) {
-    val isSyncing = today.sync?.isSyncing == true
-    val busy = isSyncing || today.measure.running
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { today.sync?.let { SyncTimes(it) } }
-        RingIllustration(ring.shownFinish, ring.size, RingPose.LYING, 88.dp)
-    }
-    if (today.isRecording) recordings() else SyncButton(today, isSyncing, busy, onSync)
-    OverviewCard(today.overview, onOpen)
+    val isBusy = today.sync?.isSyncing == true || today.measure.running || today.isRecording
+    Header(today, ring, onSync.takeUnless { isBusy })
+    if (today.sync?.isLate == true && !today.isRecording) LateNotice(today.sync)
+    if (today.isRecording) recordings()
+    var open by rememberSaveable { mutableStateOf<Detail?>(null) }
+    val toggle = { detail: Detail -> open = detail.takeIf { it != open } }
+    val panel = @Composable { detail: Detail -> DetailPanel(detail, today, onMeasure.takeUnless { isBusy }, onOpenDay, onOpenTrends) }
+    TodayTiles(today, onAddProfile, open, toggle, panel)
+    // Steps are compared on their own tile.
+    OverviewCard(today.overview.filter { it.topic != Topic.STEPS }, open, toggle, panel)
     if (!today.isRecording) recordings()
-    MetricCard(R.string.heart_rate, today.heartRate?.let { stringResource(R.string.bpm, it.value) }) {
-        today.heartRate?.let { Text(stringResource(R.string.measured_at, formatTime(it.at))) }
-        today.heartRateRange?.let { Text(stringResource(R.string.range_today, it.min, it.max)) }
-    }
-    MetricCard(R.string.steps, today.steps?.let { "%,d".format(it) }) {
-        if (today.steps == null) Text(stringResource(R.string.not_worn_today))
-    }
-    EnergyCard(today.energy, onAddProfile)
-    MetricCard(R.string.blood_oxygen, today.bloodOxygen?.let { stringResource(R.string.percent, it.value) }) {
-        today.bloodOxygen?.let { Text(stringResource(R.string.measured_at, formatTime(it.at))) }
-        today.measure.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        if (today.measure.running) Text(stringResource(R.string.keep_still))
-        OutlinedButton(onClick = onMeasure, enabled = !busy && !today.isRecording) {
-            Text(stringResource(if (today.measure.running) R.string.measuring else R.string.measure_now))
-        }
-    }
-    MetricCard(R.string.battery, ring.batteryPercent?.let { stringResource(R.string.percent, it) })
 }
 
+/** The ring, how full it is, and when it was last read. */
 @Composable
-private fun SyncButton(
+private fun Header(
     today: Today,
-    isSyncing: Boolean,
-    busy: Boolean,
-    onSync: () -> Unit,
+    ring: Ring,
+    onSync: (() -> Unit)?,
 ) {
-    if (today.sync?.isLate == true) LateNotice(today.sync)
-    val label = @Composable { Text(stringResource(if (isSyncing) R.string.syncing else R.string.sync_now)) }
-    // Stands out only when pressing it might help.
-    if (today.sync?.isLate == true || today.sync?.lastSyncedAt == null) {
-        Button(onSync, Modifier.fillMaxWidth(), enabled = !busy) { label() }
-    } else {
-        OutlinedButton(onSync, Modifier.fillMaxWidth(), enabled = !busy) { label() }
-    }
-}
-
-@Composable
-private fun SyncTimes(status: SyncStatus) {
-    Text(
-        status.lastSyncedAt?.let { stringResource(R.string.last_synced, formatTime(it)) } ?: stringResource(R.string.never_synced),
-    )
-    val failure = status.failure
-    val detail =
-        when {
-            status.isSyncing -> stringResource(R.string.syncing)
-
+    val status = today.sync
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        RingIllustration(ring.shownFinish, ring.size, RingPose.LYING, 64.dp)
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                status?.lastSyncedAt?.let { stringResource(R.string.last_synced, formatTime(it)) } ?: stringResource(R.string.never_synced),
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+            )
+            val battery = ring.batteryPercent?.let { stringResource(R.string.ring_battery, it) }
+            val next =
+                status?.takeUnless { it.isSyncing || today.isRecording }?.let {
+                    it.nextAt?.let { at -> stringResource(R.string.next_sync, formatTime(at)) } ?: stringResource(R.string.next_sync_due)
+                }
+            Text(listOfNotNull(battery, next).joinToString(" · "), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             // The notice explains lateness in full.
-            failure != null && !status.isLate -> stringResource(R.string.last_try_failed, formatTime(failure.at), failure.reason)
-
-            else -> null
+            status?.failure?.takeIf { !status.isLate && !status.isSyncing }?.let {
+                Text(
+                    stringResource(R.string.last_try_failed, formatTime(it.at), it.reason),
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
-    detail?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-    if (!status.isSyncing) {
-        Text(
-            status.nextAt?.let { stringResource(R.string.next_sync, formatTime(it)) } ?: stringResource(R.string.next_sync_due),
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        val label = @Composable { Text(stringResource(if (status?.isSyncing == true) R.string.syncing else R.string.sync_now)) }
+        // Stands out only when pressing it might help.
+        if (!today.isRecording && (status?.isLate == true || status?.lastSyncedAt == null)) {
+            Button({ onSync?.invoke() }, enabled = onSync != null) { label() }
+        } else {
+            OutlinedButton({ onSync?.invoke() }, enabled = onSync != null) { label() }
+        }
     }
 }
 
@@ -211,26 +203,6 @@ private fun LateNotice(status: SyncStatus) {
     }
 }
 
-@Composable
-private fun EnergyCard(
-    energy: EnergyToday?,
-    onAddProfile: () -> Unit,
-) {
-    if (energy == null) {
-        MetricCard(R.string.energy, null) {
-            Text(stringResource(R.string.energy_needs_profile))
-            OutlinedButton(onClick = onAddProfile) { Text(stringResource(R.string.add_profile)) }
-        }
-        return
-    }
-    MetricCard(R.string.energy, energyText(energy.unit, energy.resting + (energy.active ?: 0))) {
-        val active = energy.active?.let { energyText(energy.unit, it) } ?: stringResource(R.string.no_data).lowercase()
-        Text(stringResource(R.string.energy_active, active))
-        Text(stringResource(R.string.energy_resting, energyText(energy.unit, energy.resting)))
-        Text(stringResource(R.string.energy_estimate), style = MaterialTheme.typography.bodySmall)
-    }
-}
-
 internal val EnergyUnit.amountText: Int
     get() =
         when (this) {
@@ -244,31 +216,15 @@ internal fun energyText(
     amount: Int,
 ): String = stringResource(unit.amountText, amount)
 
-@Composable
-private fun MetricCard(
-    label: Int,
-    value: String?,
-    details: @Composable ColumnScope.() -> Unit = {},
-) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
-            Text(value ?: stringResource(R.string.no_data), style = MaterialTheme.typography.headlineMedium)
-            details()
-        }
-    }
-}
-
-/** Local time, with the date when it isn't today. */
+/** Local time, with the date when it isn't today, and the year when it isn't this one. */
 internal fun formatTime(epochSecond: Long): String {
     val local = Instant.ofEpochSecond(epochSecond).atZone(ZoneId.systemDefault())
-    val formatter =
-        if (local.toLocalDate() == LocalDate.now()) {
-            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-        } else {
-            DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-        }
-    return formatter.format(local)
+    val today = LocalDate.now()
+    val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(local)
+    if (local.toLocalDate() == today) return time
+    val locale = Locale.getDefault()
+    val pattern = DateFormat.getBestDateTimePattern(locale, if (local.year == today.year) "EEEdMMM" else "dMMMy")
+    return "${DateTimeFormatter.ofPattern(pattern, locale).format(local)}, $time"
 }
 
 @Preview(showBackground = true)
@@ -278,7 +234,25 @@ private fun TodayPreview() {
     val ring = Ring("02:00:00:00:00:01", "Ring", batteryPercent = 75, lastSyncedAt = 1_767_286_800)
     val heartRate = Reading(ring.id, Metric.HEART_RATE, 1_767_286_800, 72)
     MaterialTheme {
-        TodayScreen(Today(ring, heartRate, Range(58, 104), 4321, null, null, Task(), EnergyToday(EnergyUnit.KILOJOULES, 5400, 1200)), {
-        }, {}, {}, {}, {}, {})
+        TodayScreen(
+            Today(
+                ring,
+                heartRate,
+                Range(58, 104),
+                4321,
+                emptyList(),
+                null,
+                Task(),
+                EnergyToday(EnergyUnit.KILOJOULES, 5400, 1200),
+            ),
+            {
+            },
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+        )
     }
 }

@@ -60,7 +60,8 @@ data class Today(
     val heartRateRange: Range?,
     /** Null if the ring hasn't been worn yet today, or hasn't synced since. */
     val steps: Int?,
-    val bloodOxygen: Reading?,
+    /** The last few, newest first. */
+    val recentOxygen: List<Reading>,
     /** Null without a ring. */
     val sync: SyncStatus?,
     val measure: Task,
@@ -134,7 +135,7 @@ class TodayViewModel(
     private val tasks = combine(syncStatus, task(MeasureWorker.NOW), ::Pair)
 
     private val latest =
-        combine(dao.observeLatest(Metric.HEART_RATE), dao.observeLatest(Metric.BLOOD_OXYGEN), ::Pair)
+        combine(dao.observeLatest(Metric.HEART_RATE), dao.observeNewest(Metric.BLOOD_OXYGEN, OXYGEN_SHOWN), ::Pair)
 
     private fun energySince(midnight: Long) =
         combine(
@@ -175,9 +176,9 @@ class TodayViewModel(
                     dao.observeRange(Metric.HEART_RATE, since),
                     dao.observeTotal(Metric.STEPS, since),
                     tasks,
-                ) { ring, (heartRate, bloodOxygen), range, steps, (sync, measure) ->
+                ) { ring, (heartRate, recentOxygen), range, steps, (sync, measure) ->
                     val wasWorn = range != null || steps > 0
-                    Today(ring, heartRate, range, steps.takeIf { wasWorn }, bloodOxygen, sync, measure)
+                    Today(ring, heartRate, range, steps.takeIf { wasWorn }, recentOxygen, sync, measure)
                 }.combine(energySince(since)) { today, energy -> today.copy(energy = energy) }
                     .combine(overviewAt(since)) { today, overview -> today.copy(overview = overview) }
                     .combine(recordings.dao.observeRunning()) { today, running -> today.copy(isRecording = running != null) }
@@ -238,4 +239,8 @@ class TodayViewModel(
     fun measure() = MeasureWorker.measureNow(getApplication())
 
     suspend fun shareLogIntent(): Intent = DebugReport.shareIntent(getApplication())
+
+    private companion object {
+        const val OXYGEN_SHOWN = 5
+    }
 }

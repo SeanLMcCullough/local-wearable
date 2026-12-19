@@ -32,8 +32,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.seanlmccullough.localwearable.R
+import io.github.seanlmccullough.localwearable.data.Reading
+import io.github.seanlmccullough.localwearable.data.TimeSpan
 import io.github.seanlmccullough.localwearable.ui.amountText
 import io.github.seanlmccullough.localwearable.ui.durationText
+import io.github.seanlmccullough.localwearable.ui.recording.hourLabels
 import io.github.seanlmccullough.localwearable.ui.settings.Choice
 import java.time.Instant
 import java.time.ZonedDateTime
@@ -175,6 +178,146 @@ private fun HeartRateChart(history: History) {
     )
 }
 
+/** Sleep, heart rate and steps on one chart. */
+@Composable
+internal fun DayPicture(
+    history: History,
+    footer: @Composable () -> Unit,
+) {
+    val marks = heartRateMarks(history)
+    val asleep =
+        listOfNotNull(
+            history.nights.single()?.let {
+                val from = history.position(Instant.ofEpochSecond(it.from)).coerceAtLeast(0f)
+                from..history.position(Instant.ofEpochSecond(it.until)).coerceIn(from, 1f)
+            },
+        )
+    val steps = history.stepBars.mapIndexed { i, bar -> Mark((i + 0.5f) / history.stepBars.size, bar.value ?: 0, "") }
+    val legend =
+        listOfNotNull(
+            R.string.picture_heart_rate,
+            R.string.picture_steps.takeIf { steps.any { it.value > 0 } },
+            R.string.picture_sleep.takeIf { asleep.isNotEmpty() },
+        )
+    HeartRateLine(
+        history,
+        history.heartRate,
+        marks,
+        withShading(history, *legend.toTypedArray()),
+        timeLabels(history),
+        history.notWorn,
+        asleep,
+        steps,
+        footer = footer,
+    )
+}
+
+/** From midnight to 6 am, the part the overview sums up. */
+@Composable
+internal fun NightHeartRateChart(
+    history: History,
+    footer: @Composable () -> Unit,
+) {
+    val from = history.first.atStartOfDay(history.zone).toEpochSecond()
+    val span =
+        TimeSpan(
+            from,
+            history.first
+                .atTime(6, 0)
+                .atZone(history.zone)
+                .toEpochSecond(),
+        )
+    val readings = history.heartRate.between(span.from, span.until)
+    val resources = LocalResources.current
+
+    fun position(at: Long) = (at - span.from).toFloat() / (span.until - span.from)
+    val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(history.zone)
+    val runs = splitAtGaps(readings)
+    val marks =
+        runs.map { run ->
+            run.map {
+                Mark(
+                    position(it.at),
+                    it.value,
+                    resources.getString(
+                        R.string.value_at,
+                        resources.getString(R.string.bpm, it.value),
+                        time.format(Instant.ofEpochSecond(it.at)),
+                    ),
+                )
+            }
+        } to runs.map { run -> smoothed(run).map { Mark(position(it.at), it.value, "") } }
+    HeartRateLine(
+        history,
+        readings,
+        marks,
+        stringResource(R.string.trend_note),
+        hourLabels(span),
+        emptyList(),
+        emptyList(),
+        emptyList(),
+        R.string.night_heart_rate_title,
+        footer = footer,
+    )
+}
+
+@Composable
+private fun HeartRateLine(
+    history: History,
+    readings: List<Reading>,
+    marks: Pair<List<List<Mark>>, List<List<Mark>>>,
+    note: String?,
+    labels: List<ChartLabel>,
+    shaded: List<ClosedFloatingPointRange<Float>>,
+    bands: List<ClosedFloatingPointRange<Float>>,
+    bars: List<Mark>,
+    title: Int = R.string.today_so_far,
+    footer: @Composable () -> Unit,
+) {
+    val values = remember(history, readings) { readings.map { it.value }.sorted() }
+    val hasData = values.isNotEmpty()
+    ChartCard(
+        title = stringResource(title),
+        summary =
+            if (hasData) {
+                stringResource(R.string.heart_rate_summary, values.first(), values.last(), values[values.size / 2])
+            } else {
+                stringResource(R.string.no_data)
+            },
+        type = ChartType.LINE,
+        groups = marks.first,
+        axis = if (hasData) Axis.around(values.first(), values.last()) else null,
+        slots = 1,
+        labels = labels,
+        note = note.takeIf { hasData },
+        trend = marks.second,
+        shaded = shaded,
+        bands = bands,
+        footer = footer,
+        bars = bars,
+    )
+}
+
+/** Single readings, and the line that follows the middle of every five. */
+@Composable
+private fun heartRateMarks(history: History): Pair<List<List<Mark>>, List<List<Mark>>> {
+    val resources = LocalResources.current
+    return remember(history, resources) {
+        val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(history.zone)
+        val runs = splitAtGaps(history.heartRate)
+        runs.map { run ->
+            run.map {
+                val at = Instant.ofEpochSecond(it.at)
+                Mark(
+                    history.position(at),
+                    it.value,
+                    resources.getString(R.string.value_at, resources.getString(R.string.bpm, it.value), time.format(at)),
+                )
+            }
+        } to runs.map { run -> smoothed(run).map { Mark(history.position(Instant.ofEpochSecond(it.at)), it.value, "") } }
+    }
+}
+
 /** Time asleep in minutes, for each day or as the average of each week. */
 @Composable
 private fun SleepTrendChart(history: History) {
@@ -220,7 +363,10 @@ private fun SleepTrendChart(history: History) {
 }
 
 @Composable
-private fun StepsChart(history: History) {
+internal fun StepsChart(
+    history: History,
+    footer: @Composable () -> Unit = {},
+) {
     val resources = LocalResources.current
     BarChart(
         title = R.string.steps,
@@ -229,13 +375,15 @@ private fun StepsChart(history: History) {
         perDay = history.stepsPerDay,
         format = { resources.getQuantityString(R.plurals.step_count, it, it) },
         average = { resources.getString(R.string.steps_per_day, it) },
+        footer = footer,
     )
 }
 
 @Composable
-private fun ActiveEnergyChart(
+internal fun ActiveEnergyChart(
     history: History,
     energy: EnergyBars,
+    footer: @Composable () -> Unit = {},
 ) {
     val resources = LocalResources.current
     val format = { amount: Int -> resources.getString(energy.unit.amountText, amount) }
@@ -247,6 +395,7 @@ private fun ActiveEnergyChart(
         format = format,
         average = { resources.getString(R.string.energy_per_day, format(it)) },
         note = R.string.active_energy_note,
+        footer = footer,
     )
 }
 
@@ -259,6 +408,7 @@ private fun BarChart(
     format: (Int) -> String,
     average: (Int) -> String,
     note: Int? = null,
+    footer: @Composable () -> Unit = {},
 ) {
     val resources = LocalResources.current
     val hour = hourFormat()
@@ -292,6 +442,7 @@ private fun BarChart(
             } else {
                 withShading(history, note, R.string.weekly_average_note.takeIf { history.span == Span.YEAR })
             },
+        footer = footer,
         shaded = history.notWorn,
     )
 }

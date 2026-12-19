@@ -47,6 +47,7 @@ internal fun SleepChart(
     night: Night?,
     zone: ZoneId,
     span: TimeSpan? = null,
+    footer: @Composable () -> Unit = {},
 ) {
     val time = remember(zone) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(zone) }
 
@@ -57,6 +58,7 @@ internal fun SleepChart(
             Text(stringResource(R.string.sleep), style = MaterialTheme.typography.titleMedium)
             if (night == null) {
                 Text(stringResource(R.string.no_data), style = MaterialTheme.typography.bodyLarge)
+                footer()
                 return@Column
             }
             val summary = stringResource(R.string.sleep_summary, durationText(night.minutesAsleep), clock(night.from), clock(night.until))
@@ -112,6 +114,7 @@ internal fun SleepChart(
             }
             Text(totals.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
             Text(stringResource(R.string.sleep_note), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            footer()
         }
     }
 }

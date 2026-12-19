@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
@@ -16,11 +17,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.seanlmccullough.localwearable.R
-import io.github.seanlmccullough.localwearable.overview.Topic
 import io.github.seanlmccullough.localwearable.ui.history.HistoryRoute
 import io.github.seanlmccullough.localwearable.ui.history.Span
 import io.github.seanlmccullough.localwearable.ui.history.TrendsRoute
@@ -62,19 +64,26 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
     Scaffold(
         topBar = {
             if (today?.ring != null) {
-                PrimaryTabRow(page.ordinal, Modifier.statusBarsPadding()) {
-                    Page.entries.forEach {
-                        Tab(
-                            selected = page == it,
-                            onClick = {
-                                page = it
-                                settingsPage = null
-                                openRecording(null)
-                            },
-                            text = { Text(stringResource(it.title)) },
-                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                val tabs =
+                    @Composable {
+                        Page.entries.forEach {
+                            Tab(
+                                selected = page == it,
+                                onClick = {
+                                    page = it
+                                    settingsPage = null
+                                    openRecording(null)
+                                },
+                                text = { Text(stringResource(it.title)) },
+                                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
+                // Large text doesn't fit side by side, so let it scroll instead of breaking words.
+                if (LocalDensity.current.fontScale > 1.3f) {
+                    PrimaryScrollableTabRow(page.ordinal, Modifier.statusBarsPadding(), edgePadding = 0.dp) { tabs() }
+                } else {
+                    PrimaryTabRow(page.ordinal, Modifier.statusBarsPadding()) { tabs() }
                 }
             }
         },
@@ -93,8 +102,9 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
                         settingsPage = SettingsPage.PROFILE
                     },
                     // A night is best seen minute by minute, and the rest against other days.
+                    onOpenDay = { page = Page.DAY },
+                    onOpenTrends = { page = Page.TRENDS },
                     recordings = { RecordingCard(recordings, openRecording) },
-                    onOpen = { page = if (it == Topic.SLEEP) Page.DAY else Page.TRENDS },
                     modifier = modifier,
                 )
             }

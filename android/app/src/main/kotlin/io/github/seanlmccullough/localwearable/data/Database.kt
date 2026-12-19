@@ -120,6 +120,13 @@ abstract class WearableDao {
     @Query("SELECT * FROM reading WHERE metric = :metric ORDER BY at DESC LIMIT 1")
     abstract fun observeLatest(metric: Metric): Flow<Reading?>
 
+    /** Newest first. */
+    @Query("SELECT * FROM reading WHERE metric = :metric ORDER BY at DESC LIMIT :count")
+    abstract fun observeNewest(
+        metric: Metric,
+        count: Int,
+    ): Flow<List<Reading>>
+
     @Query("SELECT * FROM reading WHERE metric = :metric AND at >= :from AND at < :until ORDER BY at")
     abstract fun observeReadings(
         metric: Metric,

@@ -10,7 +10,9 @@ estimated energy, takes blood oxygen readings, shares with Health Connect and Ho
 Assistant, and exports everything as CSV. It can also keep an optional location history, which is off
 by default and never leaves the phone except in an export you ask for.
 
-<img src="docs/images/welcome.png" width="260" alt="Welcome screen with a drawing of the ring and steps to connect it"> <img src="docs/images/today.png" width="260" alt="Today tab with an overview of sleep, heart rate and steps"> <img src="docs/images/day.png" width="260" alt="Day tab with charts of sleep and heart rate">
+<img src="docs/images/today.png" width="260" alt="Today tab with tiles for heart rate, steps, energy and blood oxygen, and an overview of last night"> <img src="docs/images/today-open.png" width="260" alt="Today tab with the heart rate tile open, showing a chart of sleep, heart rate and steps"> <img src="docs/images/day.png" width="260" alt="Day tab with charts of sleep and heart rate">
+
+<img src="docs/images/trends.png" width="260" alt="Trends tab with a month of sleep and heart rate"> <img src="docs/images/sleep-recording.png" width="260" alt="Report of a detailed sleep recording, with blood oxygen through the night"> <img src="docs/images/exercise.png" width="260" alt="Summary of a run, with heart rate and effort">
 
 (Screenshots show made-up data.)
 
@@ -44,6 +46,8 @@ wording varies between phones.
    without scanning**. There is no need to turn Play Protect off.
 5. Open **Local Wearable** and follow the steps to connect your ring. Close the ring's own app first,
    because the ring can only talk to one app at a time.
+
+   <img src="docs/images/welcome.png" width="260" alt="Welcome screen with a drawing of the ring and steps to connect it">
 
 Afterwards you can turn **Allow from this source** off again. To update, install the newer `.apk` the same
 way, over the top. Your readings are kept. The app can tell you about new versions if you turn that on in

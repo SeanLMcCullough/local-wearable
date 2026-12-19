@@ -2,9 +2,12 @@ package io.github.seanlmccullough.localwearable.ui.recording
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -55,14 +58,23 @@ internal fun RecordingCard(
         return
     }
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                stringResource(R.string.recordings),
-                style = MaterialTheme.typography.titleMedium,
+                stringResource(R.string.record),
+                style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.semantics { heading() },
             )
-            Text(stringResource(R.string.recordings_intro))
-            OutlinedButton({ onOpen(RecordingPage.List) }) { Text(stringResource(R.string.open_recordings)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((label, page) in listOf(
+                    R.string.exercise to RecordingPage.NewExercise,
+                    R.string.sleep to RecordingPage.NewSleep,
+                    R.string.past to RecordingPage.List,
+                )) {
+                    OutlinedButton({ onOpen(page) }, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) {
+                        Text(stringResource(label), maxLines = 1)
+                    }
+                }
+            }
         }
     }
 }
@@ -106,7 +118,7 @@ private fun RunningCard(
             }
             live?.oxygen?.let { Text(stringResource(R.string.live_oxygen, it.value, formatTime(it.at))) }
             Text(stringResource(R.string.recording_no_sync), style = MaterialTheme.typography.bodySmall)
-            OutlinedButton({ isAsking = true }) { Text(stringResource(R.string.stop_recording)) }
+            Button({ isAsking = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.stop_recording)) }
         }
     }
     if (isAsking) {

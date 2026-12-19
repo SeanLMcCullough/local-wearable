@@ -98,7 +98,7 @@ internal fun RecordingRoute(
     viewModel: RecordingViewModel,
     modifier: Modifier = Modifier,
 ) {
-    val back = if (page == RecordingPage.List) null else RecordingPage.List
+    val back = if (page is RecordingPage.Report) RecordingPage.List else null
     BackHandler { onOpen(back) }
     key(page) {
         Column(
@@ -148,30 +148,11 @@ private fun RecordingList(
 ) {
     val all by viewModel.all.collectAsStateWithLifecycle()
     val finished = all.filter { it.endedAt != null }
-    PageTitle(stringResource(R.string.recordings))
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.sleep_recording), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.sleep_recording_short))
-            Button({ onOpen(RecordingPage.NewSleep) }, enabled = all.size == finished.size) { Text(stringResource(R.string.set_up)) }
-        }
+    PageTitle(stringResource(R.string.past_recordings))
+    if (finished.isEmpty()) {
+        Text(stringResource(R.string.no_recordings))
+        return
     }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.exercise), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.exercise_short))
-            Button({ onOpen(RecordingPage.NewExercise) }, enabled = all.size == finished.size) {
-                Text(stringResource(R.string.choose_exercise))
-            }
-        }
-    }
-    if (finished.isEmpty()) return
-    Text(
-        stringResource(R.string.past_recordings),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 8.dp).semantics { heading() },
-    )
     Card(Modifier.fillMaxWidth()) {
         finished.forEachIndexed { i, recording ->
             if (i > 0) HorizontalDivider()

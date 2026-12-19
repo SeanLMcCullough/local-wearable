@@ -174,7 +174,8 @@ private class ReportPage(
         }
     }
 
-    private fun minutes(count: Int) = string(R.string.hours_minutes, count / 60, count % 60)
+    private fun minutes(count: Int) =
+        if (count % 60 == 0) string(R.string.hours, count / 60) else string(R.string.hours_minutes, count / 60, count % 60)
 
     private fun clock(at: Long) = time.format(Instant.ofEpochSecond(at))
 
