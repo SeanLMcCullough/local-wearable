@@ -222,7 +222,7 @@ class TodayViewModel(
     /** Records there don't say which ring they came from, so clear ours and share the rest again. */
     private suspend fun removeFromHealth() {
         val app = getApplication<WearableApp>()
-        if (app.health.sharedMetrics().isEmpty()) return
+        if (app.health.shared().isEmpty()) return
         try {
             app.health.deleteEverythingWeShared()
         } catch (e: IOException) {

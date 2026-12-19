@@ -65,7 +65,7 @@ private const val HOUR = 3600L
 private const val FEWEST_NIGHT_READINGS = 12
 
 /** The ring has been seen reporting sleep up to 45 minutes late, so a night is summed up after that. */
-private const val SETTLES_AFTER = 60 * 60L
+internal const val SETTLES_AFTER = 60 * 60L
 
 /** Looks at readings from today and the [DAYS_COMPARED] days before it. */
 fun overviewOf(

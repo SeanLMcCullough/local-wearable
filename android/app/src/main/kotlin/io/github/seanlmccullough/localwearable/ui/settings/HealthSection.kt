@@ -15,12 +15,12 @@ import androidx.core.net.toUri
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import io.github.seanlmccullough.localwearable.R
-import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.health.HealthConnect
+import io.github.seanlmccullough.localwearable.health.HealthKind
 
 data class HealthState(
     val availability: HealthConnect.Availability,
-    val shared: Set<Metric>,
+    val shared: Set<HealthKind>,
     val waiting: Int,
 )
 
@@ -52,17 +52,14 @@ internal fun HealthSection(
         }
 
         HealthConnect.Availability.READY -> {
-            val ask = { request.launch(HealthConnect.PERMISSIONS.values.toSet()) }
+            val ask = { request.launch(HealthKind.entries.map { it.permission }.toSet()) }
             if (state.shared.isEmpty()) {
                 Button(ask) { Text(stringResource(R.string.connect)) }
             } else {
-                val names =
-                    HealthConnect.PERMISSIONS.keys
-                        .filter { it in state.shared }
-                        .map { stringResource(it.label) }
+                val names = state.shared.sorted().map { stringResource(it.label) }
                 Text(stringResource(R.string.health_sharing, names.joinToString()))
                 if (state.waiting > 0) Text(pluralStringResource(R.plurals.waiting_to_share, state.waiting, state.waiting))
-                if (state.shared != HealthConnect.PERMISSIONS.keys) {
+                if (state.shared.size < HealthKind.entries.size) {
                     OutlinedButton(ask) { Text(stringResource(R.string.health_share_more)) }
                 }
             }
@@ -73,13 +70,14 @@ internal fun HealthSection(
     }
 }
 
-private val Metric.label: Int
+private val HealthKind.label: Int
     get() =
         when (this) {
-            Metric.HEART_RATE -> R.string.heart_rate
-            Metric.STEPS -> R.string.steps
-            Metric.BLOOD_OXYGEN -> R.string.blood_oxygen
-            Metric.SLEEP_STAGE -> R.string.sleep
+            HealthKind.HEART_RATE -> R.string.heart_rate
+            HealthKind.STEPS -> R.string.steps
+            HealthKind.BLOOD_OXYGEN -> R.string.blood_oxygen
+            HealthKind.SLEEP -> R.string.sleep
+            HealthKind.EXERCISE -> R.string.exercise
         }
 
 private const val PLAY_STORE = "https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata"

@@ -100,7 +100,7 @@ that apps such as Google Fit can show them. It is built into Android 14 and newe
 it from Google Play first.
 
 1. In the app, open **Settings**, then **Health Connect**, and tap **Connect**.
-2. Choose what to share: heart rate, steps and blood oxygen.
+2. Choose what to share: heart rate, steps, blood oxygen, sleep, and exercise you track.
 3. Turn on Health Connect in the settings of the other app, such as Google Fit.
 
 Sharing is one way: Local Wearable never reads your other health data. Sleep isn't shared yet, and energy

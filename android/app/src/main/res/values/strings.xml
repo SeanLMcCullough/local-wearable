@@ -176,7 +176,7 @@
     <string name="health_needs_update">Install or update the Health Connect app first.</string>
     <string name="open_play_store">Open Play Store</string>
     <string name="health_privacy_title">Health Connect and your data</string>
-    <string name="health_privacy">Local Wearable only adds heart rate, steps and blood oxygen from your ring to Health Connect. It never reads what other apps put there. You choose what to share, and can stop at any time in Health Connect.</string>
+    <string name="health_privacy">Local Wearable only adds heart rate, steps, blood oxygen and sleep from your ring, and exercise you track, to Health Connect. It never reads what other apps put there. You choose what to share, and can stop at any time in Health Connect.</string>
     <plurals name="waiting_to_share">
         <item quantity="one">%1$,d reading waiting to be shared</item>
         <item quantity="other">%1$,d readings waiting to be shared</item>

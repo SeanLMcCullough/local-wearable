@@ -9,7 +9,6 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import io.github.seanlmccullough.localwearable.WearableApp
 import io.github.seanlmccullough.localwearable.alerts.AlertSettings
-import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.data.Reading
 import io.github.seanlmccullough.localwearable.energy.Profile
 import io.github.seanlmccullough.localwearable.export.DatabaseSource
@@ -17,6 +16,7 @@ import io.github.seanlmccullough.localwearable.export.DateRange
 import io.github.seanlmccullough.localwearable.export.Export
 import io.github.seanlmccullough.localwearable.export.Import
 import io.github.seanlmccullough.localwearable.export.NotAnExport
+import io.github.seanlmccullough.localwearable.health.HealthKind
 import io.github.seanlmccullough.localwearable.health.HealthWorker
 import io.github.seanlmccullough.localwearable.homeassistant.HomeAssistantRefused
 import io.github.seanlmccullough.localwearable.homeassistant.Login
@@ -84,21 +84,24 @@ class SettingsViewModel(
             .map { LoadedProfile(it) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private val sharedMetrics = MutableStateFlow<Set<Metric>?>(null)
+    private val sharedKinds = MutableStateFlow<Set<HealthKind>?>(null)
 
     /** Null until checked. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val health =
-        sharedMetrics
+        sharedKinds
             .filterNotNull()
-            .flatMapLatest { shared -> app.dao.observeWaitingForHealth(shared).map { HealthState(app.health.availability, shared, it) } }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+            .flatMapLatest { shared ->
+                app.dao
+                    .observeWaitingForHealth(shared.mapNotNull { it.metric }.toSet())
+                    .map { HealthState(app.health.availability, shared, it) }
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Permissions can change outside the app, so this is checked again on every visit. */
     fun refreshHealth() {
         viewModelScope.launch {
-            val shared = app.health.sharedMetrics()
-            sharedMetrics.value = shared
+            val shared = app.health.shared()
+            sharedKinds.value = shared
             if (shared.isNotEmpty()) HealthWorker.enqueue(app)
         }
     }

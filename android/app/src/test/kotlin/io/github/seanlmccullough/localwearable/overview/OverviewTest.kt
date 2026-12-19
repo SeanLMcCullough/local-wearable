@@ -8,6 +8,7 @@ import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 private const val AWAKE = 0x00
 private const val LIGHT = 0x28
@@ -64,6 +65,14 @@ class OverviewTest {
         val evening = sleep(today.minusDays(1), "22:00", LIGHT to 120)
         assertEquals(120, night(evening)?.minutesAsleep)
         assertNull(nightIn(evening, nightWindow(today.minusDays(1), brisbane)))
+    }
+
+    @Test
+    fun `every moment belongs to the night whose window it is in`() {
+        for (time in listOf("00:00", "17:59", "18:00", "23:59")) {
+            val moment = at(today, time).epochSecond
+            assertTrue(moment in nightWindow(nightOf(moment, brisbane), brisbane), time)
+        }
     }
 
     @Test

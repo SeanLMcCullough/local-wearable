@@ -4,14 +4,13 @@ In rough order. Nothing here is promised.
 
 ## Next
 
-- **Sleep:** confirm what the ring's stage codes mean, then share sleep stages with Health
-  Connect and Home Assistant. Home Assistant already gets the hours asleep.
+- **Sleep:** confirm what the ring's stage codes mean, then share them with Health Connect and
+  Home Assistant. Both already get the times asleep and awake.
 - **Recordings on a real ring:** exercise tracking and detailed sleep recording are only tested with a
   simulated one. See [what needs testing](sleep-recording.md).
 
 ## Later
 
-- **Exercise in Health Connect:** share tracked exercise as sessions. Heart rate from them already goes there.
 - **Battery forecast:** when to charge so that little is missed, such as while the wearer usually sits still.
   The ring's level is coarse: it can read 100% for ten hours. Needs several full discharges first.
 - **Compare with other factors:** room temperature, light, noise and so on, outside this project. Readings and

@@ -152,7 +152,11 @@ class RecordingViewModel(
     }
 
     fun delete(id: Long) {
-        viewModelScope.launch { dao.delete(id) }
+        viewModelScope.launch {
+            val recording = dao.find(id) ?: return@launch
+            dao.delete(id)
+            if (recording.isInHealth) app.health.tryDelete(recording, app.log::add)
+        }
     }
 
     suspend fun sharePdf(loaded: LoadedReport): Intent {

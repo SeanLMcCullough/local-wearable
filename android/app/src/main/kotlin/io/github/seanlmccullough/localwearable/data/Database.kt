@@ -298,7 +298,16 @@ abstract class WearableDao {
     open suspend fun markInHealth(readings: List<Reading>) = readings.forEach { markInHealth(it.ring, it.metric, it.at, it.value) }
 
     @Query("UPDATE reading SET isInHealth = 0")
-    abstract suspend fun queueEverythingForHealth()
+    protected abstract suspend fun queueReadingsForHealth()
+
+    @Query("UPDATE recording SET isInHealth = 0")
+    protected abstract suspend fun queueExerciseForHealth()
+
+    @Transaction
+    open suspend fun queueEverythingForHealth() {
+        queueReadingsForHealth()
+        queueExerciseForHealth()
+    }
 
     /** For a newly connected Home Assistant, which has nothing yet. */
     @Query("UPDATE reading SET isUploaded = 0")
@@ -368,7 +377,7 @@ abstract class WearableDao {
 
 @Database(
     entities = [Reading::class, Ring::class, Profile::class, Recording::class, RecordingMinute::class],
-    version = 8,
+    version = 9,
 )
 @TypeConverters(Converters::class)
 abstract class WearableDatabase : RoomDatabase() {
@@ -380,8 +389,14 @@ abstract class WearableDatabase : RoomDatabase() {
         fun open(context: Context): WearableDatabase =
             Room
                 .databaseBuilder(context, WearableDatabase::class.java, "wearable.db")
-                .addMigrations(NUMERIC_KEYS, UPLOAD_QUEUE, PROFILE, FINISH, SYNC_OUTCOME, HEALTH_QUEUE, RECORDINGS)
+                .addMigrations(NUMERIC_KEYS, UPLOAD_QUEUE, PROFILE, FINISH, SYNC_OUTCOME, HEALTH_QUEUE, RECORDINGS, EXERCISE_IN_HEALTH)
                 .build()
+
+        private val EXERCISE_IN_HEALTH =
+            object : Migration(8, 9) {
+                override fun migrate(db: SupportSQLiteDatabase) =
+                    db.execSQL("ALTER TABLE recording ADD COLUMN isInHealth INTEGER NOT NULL DEFAULT 0")
+            }
 
         private val RECORDINGS =
             object : Migration(7, 8) {

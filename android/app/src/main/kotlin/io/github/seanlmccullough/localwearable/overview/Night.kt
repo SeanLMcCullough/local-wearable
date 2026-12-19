@@ -2,6 +2,7 @@ package io.github.seanlmccullough.localwearable.overview
 
 import io.github.seanlmccullough.localwearable.data.Reading
 import localwearable.protocol.SleepStage
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -62,6 +63,15 @@ fun nightWindow(
             .toEpochSecond()
     val until = day.atTime(18, 0).atZone(zone).toEpochSecond()
     return from until until
+}
+
+/** The day whose [nightWindow] includes [at]. */
+fun nightOf(
+    at: Long,
+    zone: ZoneId,
+): LocalDate {
+    val local = Instant.ofEpochSecond(at).atZone(zone)
+    return if (local.hour < 18) local.toLocalDate() else local.toLocalDate().plusDays(1)
 }
 
 /** The longest sleep in [window], so a nap doesn't stretch the night. Null if there was none. */

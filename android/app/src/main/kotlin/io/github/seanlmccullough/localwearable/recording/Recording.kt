@@ -1,5 +1,6 @@
 package io.github.seanlmccullough.localwearable.recording
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Insert
@@ -40,6 +41,8 @@ data class Recording(
     val note: String = "",
     /** Whether everyday charts have been given a summary of it. */
     val isMerged: Boolean = false,
+    /** Whether Health Connect has it. Only for exercise. */
+    @ColumnInfo(defaultValue = "0") val isInHealth: Boolean = false,
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
 )
 
@@ -95,6 +98,12 @@ abstract class RecordingDao {
 
     @Query("UPDATE recording SET isMerged = 1 WHERE id = :id")
     abstract suspend fun setMerged(id: Long)
+
+    @Query("SELECT * FROM recording WHERE kind = 'EXERCISE' AND endedAt IS NOT NULL AND NOT isInHealth")
+    abstract suspend fun exerciseWaitingForHealth(): List<Recording>
+
+    @Query("UPDATE recording SET isInHealth = 1 WHERE id = :id")
+    abstract suspend fun markInHealth(id: Long)
 
     @Query("SELECT * FROM recording WHERE id = :id")
     abstract suspend fun find(id: Long): Recording?

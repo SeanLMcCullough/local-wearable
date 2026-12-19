@@ -1,11 +1,14 @@
 package io.github.seanlmccullough.localwearable.health
 
 import android.content.Context
+import android.os.RemoteException
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.OxygenSaturationRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
@@ -13,10 +16,32 @@ import androidx.health.connect.client.time.TimeRangeFilter
 import androidx.health.connect.client.units.Percentage
 import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.data.Reading
+import io.github.seanlmccullough.localwearable.overview.Night
+import io.github.seanlmccullough.localwearable.overview.Stage
+import io.github.seanlmccullough.localwearable.recording.Activity
+import io.github.seanlmccullough.localwearable.recording.Recording
+import java.io.IOException
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.reflect.KClass
+
+/** What can be shared, each with its own permission. */
+enum class HealthKind(
+    val record: KClass<out Record>,
+    /** Null for what is worked out from several readings. */
+    val metric: Metric? = null,
+) {
+    HEART_RATE(HeartRateRecord::class, Metric.HEART_RATE),
+    STEPS(StepsRecord::class, Metric.STEPS),
+    BLOOD_OXYGEN(OxygenSaturationRecord::class, Metric.BLOOD_OXYGEN),
+    SLEEP(SleepSessionRecord::class),
+    EXERCISE(ExerciseSessionRecord::class),
+    ;
+
+    val permission: String = HealthPermission.getWritePermission(record)
+}
 
 /**
  * Android's shared health store. The person decides what to share on Android's own permission
@@ -42,34 +67,53 @@ class HealthConnect(
     private val client by lazy { HealthConnectClient.getOrCreate(context) }
 
     /** What the person currently allows. */
-    suspend fun sharedMetrics(): Set<Metric> {
+    suspend fun shared(): Set<HealthKind> {
         if (availability != Availability.READY) return emptySet()
         val granted = client.permissionController.getGrantedPermissions()
-        return PERMISSIONS.filterValues { it in granted }.keys
+        return HealthKind.entries.filter { it.permission in granted }.toSet()
     }
 
-    /** Writing a reading again replaces it. */
-    suspend fun write(readings: List<Reading>) {
-        val now = Instant.now()
-        client.insertRecords(readings.mapNotNull { it.toRecord(ZoneId.systemDefault(), version = now.epochSecond) })
+    /** Writing something again replaces it. */
+    suspend fun write(readings: List<Reading>) = insert { zone, version -> readings.mapNotNull { it.toRecord(zone, version) } }
+
+    suspend fun write(
+        day: LocalDate,
+        night: Night,
+    ) = insert { zone, version -> listOf(night.toRecord(day, zone, version)) }
+
+    suspend fun write(exercise: Recording) = insert { zone, version -> listOfNotNull(exercise.toRecord(zone, version)) }
+
+    private suspend fun insert(records: (ZoneId, version: Long) -> List<Record>) {
+        records(ZoneId.systemDefault(), Instant.now().epochSecond).takeIf { it.isNotEmpty() }?.let { client.insertRecords(it) }
+    }
+
+    /** Reports a failure to [log], because the person can still delete it in Health Connect. */
+    suspend fun tryDelete(
+        exercise: Recording,
+        log: (String) -> Unit,
+    ) {
+        try {
+            if (HealthKind.EXERCISE !in shared()) return
+            client.deleteRecords(
+                ExerciseSessionRecord::class,
+                recordIdsList = emptyList(),
+                clientRecordIdsList = listOf(exercise.healthId),
+            )
+        } catch (e: IOException) {
+            log("Couldn't delete exercise from Health Connect: ${e.message}")
+        } catch (e: RemoteException) {
+            log("Couldn't delete exercise from Health Connect: ${e.message}")
+        } catch (e: IllegalStateException) {
+            log("Couldn't delete exercise from Health Connect: ${e.message}")
+        } catch (e: SecurityException) {
+            log("Couldn't delete exercise from Health Connect: ${e.message}")
+        }
     }
 
     /** Health Connect only lets an app delete what it wrote itself. */
     suspend fun deleteEverythingWeShared() {
-        val shared = sharedMetrics()
         val always = TimeRangeFilter.before(Instant.now() + Duration.ofDays(1))
-        RECORD_TYPES.filterKeys { it in shared }.values.forEach { client.deleteRecords(it, always) }
-    }
-
-    companion object {
-        private val RECORD_TYPES: Map<Metric, KClass<out Record>> =
-            mapOf(
-                Metric.HEART_RATE to HeartRateRecord::class,
-                Metric.STEPS to StepsRecord::class,
-                Metric.BLOOD_OXYGEN to OxygenSaturationRecord::class,
-            )
-
-        val PERMISSIONS: Map<Metric, String> = RECORD_TYPES.mapValues { HealthPermission.getWritePermission(it.value) }
+        shared().forEach { client.deleteRecords(it.record, always) }
     }
 }
 
@@ -103,4 +147,62 @@ internal fun Reading.toRecord(
             null
         }
     }
+}
+
+private fun metadata(
+    id: String,
+    version: Long,
+) = Metadata.autoRecorded(Device(Device.TYPE_RING), id, version)
+
+/** Doesn't tell light sleep from deep, because what the ring means by its codes isn't confirmed. */
+internal fun Night.toRecord(
+    day: LocalDate,
+    zone: ZoneId,
+    version: Long,
+): SleepSessionRecord {
+    val start = Instant.ofEpochSecond(from)
+    val end = Instant.ofEpochSecond(until)
+    val stages = mutableListOf<SleepSessionRecord.Stage>()
+    for (run in runs) {
+        val type = if (run.stage == Stage.AWAKE) SleepSessionRecord.STAGE_TYPE_AWAKE else SleepSessionRecord.STAGE_TYPE_SLEEPING
+        val last = stages.lastOrNull()
+        val from = if (last?.stage == type) stages.removeAt(stages.lastIndex).startTime else Instant.ofEpochSecond(run.from)
+        stages += SleepSessionRecord.Stage(from, Instant.ofEpochSecond(run.until), type)
+    }
+    return SleepSessionRecord(
+        startTime = start,
+        startZoneOffset = zone.rules.getOffset(start),
+        endTime = end,
+        endZoneOffset = zone.rules.getOffset(end),
+        // The same for every version of a night, because the ring reports the end of it later.
+        metadata = metadata("SLEEP-$day", version),
+        stages = stages,
+    )
+}
+
+private val Recording.healthId: String get() = "EXERCISE-$startedAt"
+
+/** Null for one stopped straight away. */
+internal fun Recording.toRecord(
+    zone: ZoneId,
+    version: Long,
+): ExerciseSessionRecord? {
+    val start = Instant.ofEpochSecond(startedAt)
+    val end = Instant.ofEpochSecond(endedAt ?: return null)
+    if (Duration.between(start, end) < Duration.ofMinutes(1)) return null
+    return ExerciseSessionRecord(
+        startTime = start,
+        startZoneOffset = zone.rules.getOffset(start),
+        endTime = end,
+        endZoneOffset = zone.rules.getOffset(end),
+        metadata = Metadata.activelyRecorded(Device(Device.TYPE_RING), healthId, version),
+        exerciseType =
+            when (Activity.of(activity)) {
+                Activity.WALK -> ExerciseSessionRecord.EXERCISE_TYPE_WALKING
+                Activity.RUN -> ExerciseSessionRecord.EXERCISE_TYPE_RUNNING
+                Activity.RIDE -> ExerciseSessionRecord.EXERCISE_TYPE_BIKING
+                Activity.WEIGHTS -> ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING
+                Activity.OTHER -> ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT
+            },
+    )
 }
