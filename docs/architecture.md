@@ -86,5 +86,12 @@ upload, back up, share or log coordinates.
 The ring doesn't report charging, so a battery reaching 100% counts as charged. There is no alert
 for leaving the ring behind: connections often fail with the ring in the same room.
 
+**Updates without a store.** Off by default. A daily request reads where GitHub's "latest release"
+page redirects to, which names the version. It sends no identifiers and a fixed user agent. The app
+never downloads or installs anything itself.
+
+**Import never overwrites.** It reads the app's own export and adds only times that have no reading
+yet, from any ring, so repeating it or importing after a sync doesn't double anything.
+
 **Honest health metrics.** Blood pressure is labelled an estimate and is not written to
 Health Connect by default. "Blood sugar" is not shown: an optical ring can't measure it.

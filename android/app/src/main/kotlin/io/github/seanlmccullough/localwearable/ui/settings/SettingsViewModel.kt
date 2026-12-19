@@ -10,15 +10,19 @@ import androidx.work.WorkManager
 import io.github.seanlmccullough.localwearable.WearableApp
 import io.github.seanlmccullough.localwearable.alerts.AlertSettings
 import io.github.seanlmccullough.localwearable.data.Metric
+import io.github.seanlmccullough.localwearable.data.Reading
 import io.github.seanlmccullough.localwearable.energy.Profile
 import io.github.seanlmccullough.localwearable.export.DatabaseSource
 import io.github.seanlmccullough.localwearable.export.DateRange
 import io.github.seanlmccullough.localwearable.export.Export
+import io.github.seanlmccullough.localwearable.export.Import
+import io.github.seanlmccullough.localwearable.export.NotAnExport
 import io.github.seanlmccullough.localwearable.health.HealthWorker
 import io.github.seanlmccullough.localwearable.homeassistant.HomeAssistantRefused
 import io.github.seanlmccullough.localwearable.homeassistant.Login
 import io.github.seanlmccullough.localwearable.homeassistant.UploadWorker
 import io.github.seanlmccullough.localwearable.homeassistant.parseAddress
+import io.github.seanlmccullough.localwearable.widget.ReadingsWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +37,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.time.Instant
 import java.time.ZoneId
 
 /** What the person sees about their Home Assistant. Holds the address but never the token. */
@@ -132,6 +137,71 @@ class SettingsViewModel(
                         app.log.add("Export failed: ${e.message}")
                         ExportState.Failed
                     }
+                }
+        }
+    }
+
+    private val _import = MutableStateFlow<ImportState>(ImportState.Idle)
+    val import = _import.asStateFlow()
+
+    fun import(file: Uri) {
+        _import.value = ImportState.Running
+        viewModelScope.launch {
+            _import.value =
+                withContext(Dispatchers.IO) {
+                    try {
+                        readExport(file)
+                    } catch (_: NotAnExport) {
+                        ImportState.NotAnExport
+                    } catch (e: IOException) {
+                        app.log.add("Import failed: ${e.message}")
+                        ImportState.Failed
+                    } catch (e: SecurityException) {
+                        app.log.add("Import failed: ${e.message}")
+                        ImportState.Failed
+                    }
+                }
+            ReadingsWidget.refresh(app)
+            UploadWorker.enqueue(app)
+            refreshHealth()
+        }
+    }
+
+    private suspend fun readExport(file: Uri): ImportState {
+        val ring = app.dao.ring() ?: throw IOException("There is no ring")
+        val before = app.dao.count()
+        val input = app.contentResolver.openInputStream(file) ?: throw IOException("Couldn't open the file")
+        val found =
+            input.use {
+                Import(Instant.now()).readFrom(it) { batch ->
+                    app.dao.addMissing(
+                        batch.map { (metric, at, value) ->
+                            Reading(ring.id, metric, at, value)
+                        },
+                    )
+                }
+            }
+        return ImportState.Done(added = app.dao.count() - before, found = found)
+    }
+
+    val updates = app.updates.state
+    private val _updateCheck = MutableStateFlow(CheckState.IDLE)
+    val updateCheck = _updateCheck.asStateFlow()
+
+    fun checkDaily(isOn: Boolean) = app.updates.turn(isOn)
+
+    fun downloadPage() = app.updates.download()
+
+    fun checkForUpdate() {
+        _updateCheck.value = CheckState.CHECKING
+        viewModelScope.launch {
+            _updateCheck.value =
+                try {
+                    app.updates.check()
+                    CheckState.CHECKED
+                } catch (e: IOException) {
+                    app.log.add("Update check failed: ${e.message ?: e.javaClass.simpleName}")
+                    CheckState.FAILED
                 }
         }
     }

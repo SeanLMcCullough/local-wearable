@@ -1,15 +1,8 @@
 package io.github.seanlmccullough.localwearable.alerts
 
-import android.Manifest
-import android.annotation.SuppressLint
-import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.core.content.edit
 import io.github.seanlmccullough.localwearable.R
 import io.github.seanlmccullough.localwearable.data.Metric
@@ -95,18 +88,11 @@ class Alerts(
             putLong(SILENT_SINCE, noticed.silentSince ?: 0)
         }
 
-    @SuppressLint("MissingPermission") // Checked just below.
     private fun show(
         alert: Alert,
         facts: Facts,
     ) {
-        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-        if (needsPermission && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            return
-        }
-        manager.createNotificationChannel(
-            NotificationChannel(alert.name, context.getString(alert.title), NotificationManager.IMPORTANCE_DEFAULT),
-        )
+        val title = context.getString(alert.title)
         val text =
             when (alert) {
                 Alert.BATTERY_LOW -> context.getString(R.string.alert_battery_low_text, facts.batteryPercent)
@@ -114,20 +100,7 @@ class Alerts(
                 Alert.GOAL_MET -> context.getString(R.string.alert_goal_met_text, facts.steps)
                 Alert.NOT_SYNCED -> context.getString(R.string.alert_not_synced_text)
             }
-        val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val notification =
-            Notification
-                .Builder(context, alert.name)
-                .setSmallIcon(R.drawable.ic_ring)
-                .setContentTitle(context.getString(alert.title))
-                .setContentText(text)
-                .setStyle(Notification.BigTextStyle().bigText(text))
-                .setContentIntent(open)
-                .setAutoCancel(true)
-                // Hides the text on a locked phone if the person chose to hide private content.
-                .setVisibility(Notification.VISIBILITY_PRIVATE)
-                .build()
-        manager.notify(alert.ordinal, notification)
+        context.notify(alert.name, title, alert.ordinal, title, text, Intent(context, MainActivity::class.java))
     }
 
     private companion object {

@@ -46,7 +46,8 @@ wording varies between phones.
    because the ring can only talk to one app at a time.
 
 Afterwards you can turn **Allow from this source** off again. To update, install the newer `.apk` the same
-way, over the top. Your readings are kept.
+way, over the top. Your readings are kept. The app can tell you about new versions if you turn that on in
+**Settings**, then **Updates**.
 
 Only install the app from this page. Copies from anywhere else could have been changed.
 
@@ -78,6 +79,8 @@ have the current rules.
 - **Home screen widget:** hold a finger on your home screen, tap **Widgets**, and search for Local Wearable.
 - **Notifications:** for a low battery, a full one, your step goal, or a ring that hasn't synced. All are off
   until you turn them on in **Settings**, then **Notifications**.
+- **Moving to a new phone:** export on the old one, connect your ring on the new one, then import the file, all
+  in **Settings**, then **Export and import**.
 - **Energy estimates:** add your profile in **Settings**, then **Profile**. It never leaves your phone, except
   in an encrypted Google backup.
 

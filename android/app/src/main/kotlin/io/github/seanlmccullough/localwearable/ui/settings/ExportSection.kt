@@ -14,6 +14,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
@@ -27,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.seanlmccullough.localwearable.R
 import io.github.seanlmccullough.localwearable.export.DateRange
@@ -46,6 +49,43 @@ sealed interface ExportState {
     ) : ExportState
 
     data object Failed : ExportState
+}
+
+sealed interface ImportState {
+    data object Idle : ImportState
+
+    data object Running : ImportState
+
+    /** @param found how many the file held, including those already here */
+    data class Done(
+        val added: Int,
+        val found: Int,
+    ) : ImportState
+
+    data object NotAnExport : ImportState
+
+    data object Failed : ImportState
+}
+
+/** For moving to a new phone, or getting back readings that were removed. */
+@Composable
+internal fun ImportSection(
+    state: ImportState,
+    onImport: (Uri) -> Unit,
+) {
+    // Some file apps don't know the type of a ZIP, so any file can be chosen and is then checked.
+    val chooseFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file -> file?.let(onImport) }
+    Text(stringResource(R.string.import_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+    Text(stringResource(R.string.import_help))
+    OutlinedButton({ chooseFile.launch(arrayOf("*/*")) }, enabled = state != ImportState.Running) {
+        Text(stringResource(if (state == ImportState.Running) R.string.importing else R.string.choose_export))
+    }
+    when (state) {
+        is ImportState.Done -> Text(stringResource(R.string.imported, state.added, state.found - state.added))
+        ImportState.NotAnExport -> Text(stringResource(R.string.import_wrong_file), color = MaterialTheme.colorScheme.error)
+        ImportState.Failed -> Text(stringResource(R.string.import_failed), color = MaterialTheme.colorScheme.error)
+        ImportState.Idle, ImportState.Running -> Unit
+    }
 }
 
 @Composable

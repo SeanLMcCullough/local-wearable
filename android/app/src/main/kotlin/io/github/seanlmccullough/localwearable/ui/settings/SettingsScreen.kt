@@ -50,6 +50,9 @@ fun SettingsRoute(
     val locationSettings by viewModel.locationSettings.collectAsStateWithLifecycle()
     val locationCount by viewModel.locationCount.collectAsStateWithLifecycle()
     val export by viewModel.export.collectAsStateWithLifecycle()
+    val import by viewModel.import.collectAsStateWithLifecycle()
+    val updates by viewModel.updates.collectAsStateWithLifecycle()
+    val updateCheck by viewModel.updateCheck.collectAsStateWithLifecycle()
     val health by viewModel.health.collectAsStateWithLifecycle()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val homeAssistant by viewModel.homeAssistant.collectAsStateWithLifecycle()
@@ -110,6 +113,11 @@ fun SettingsRoute(
                             stringResource(R.string.status_export)
                         }
 
+                        SettingsPage.UPDATES -> {
+                            updates.newer?.let { newer -> stringResource(R.string.update_available, newer) }
+                                ?: stringResource(R.string.version, updates.installed)
+                        }
+
                         SettingsPage.HELP -> {
                             stringResource(R.string.status_help)
                         }
@@ -152,6 +160,12 @@ fun SettingsRoute(
 
                 SettingsPage.EXPORT -> {
                     ExportSection(export, profile?.profile != null, locationCount > 0, viewModel::export)
+                    HorizontalDivider()
+                    ImportSection(import, viewModel::import)
+                }
+
+                SettingsPage.UPDATES -> {
+                    UpdatesSection(updates, updateCheck, viewModel.downloadPage(), viewModel::checkDaily, viewModel::checkForUpdate)
                 }
 
                 SettingsPage.HELP -> {

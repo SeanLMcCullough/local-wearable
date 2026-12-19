@@ -10,14 +10,23 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.util.TreeMap
+import kotlin.math.roundToInt
 
+/** @param daysPerBar null for a bar each hour */
 enum class Span(
     val days: Long,
+    val daysPerBar: Long?,
 ) {
-    DAY(1),
-    WEEK(7),
+    DAY(1, null),
+    WEEK(7, 1),
+    MONTH(30, 1),
+
+    /** 52 whole weeks. */
+    YEAR(364, 7),
 }
 
+/** When one covers several days, [value] is the average for the days that have any. */
 data class Bar(
     val start: ZonedDateTime,
     val value: Int,
@@ -29,7 +38,8 @@ data class EnergyBars(
     val bars: List<Bar>,
 )
 
-data class DayRange(
+/** Heart rate over one bar. */
+data class HeartRateRange(
     val start: ZonedDateTime,
     val low: Int,
     val typical: Int,
@@ -47,18 +57,18 @@ data class History(
     val stepBars: List<Bar>,
     /** Null without a profile. */
     val activeEnergy: EnergyBars? = null,
-    /** One for each day, or null for days without sleep. */
+    /** One for each day, oldest first, or null for days without sleep. */
     val nights: List<Night?> = emptyList(),
 ) {
     private val start = first.atStartOfDay(zone).toEpochSecond()
     private val end = last.plusDays(1).atStartOfDay(zone).toEpochSecond()
 
-    /** Null for days without readings. */
-    val heartRateByDay: List<DayRange?> =
-        days(first, last).map { date ->
-            val day = date.atStartOfDay(zone)
-            val values = heartRate.between(day, day.plusDays(1)).map { it.value }.sorted()
-            if (values.isEmpty()) null else DayRange(day, values.first(), values[values.size / 2], values.last())
+    /** One for each bar, or null where there are no readings. */
+    val heartRateRanges: List<HeartRateRange?> =
+        stepBars.mapIndexed { i, bar ->
+            val until = stepBars.getOrNull(i + 1)?.start?.toEpochSecond() ?: end
+            val values = heartRate.between(bar.start.toEpochSecond(), until).map { it.value }.sorted()
+            if (values.isEmpty()) null else HeartRateRange(bar.start, values.first(), values[values.size / 2], values.last())
         }
 
     /** Where [at] falls between the ends of the chart, from 0 to 1. */
@@ -78,29 +88,51 @@ fun historyOf(
 ): History {
     val first = last.minusDays(span.days - 1)
     val starts =
-        when (span) {
-            Span.DAY -> hours(first, zone)
-            Span.WEEK -> days(first, last).map { it.atStartOfDay(zone) }
+        if (span.daysPerBar == null) {
+            hours(first, zone)
+        } else {
+            days(first, last, span.daysPerBar).map { it.atStartOfDay(zone) }
         }
     val ends = starts.drop(1) + last.plusDays(1).atStartOfDay(zone)
-    val bars = starts.zip(ends) { start, end -> Bar(start, steps.between(start, end).sumOf { it.value }) }
+
+    /** Adds up each bar, or averages it over the days that have anything. */
+    fun bars(total: (from: Long, until: Long) -> Double): List<Pair<ZonedDateTime, Double>> =
+        starts.zip(ends) { start, end ->
+            if (span.daysPerBar == null || span.daysPerBar == 1L) return@zip start to total(start.toEpochSecond(), end.toEpochSecond())
+            val daily =
+                days(start.toLocalDate(), end.toLocalDate().minusDays(1))
+                    .map { total(it.atStartOfDay(zone).toEpochSecond(), it.plusDays(1).atStartOfDay(zone).toEpochSecond()) }
+                    .filter { it > 0 }
+            start to if (daily.isEmpty()) 0.0 else daily.average()
+        }
+    val stepBars =
+        bars {
+            from,
+            until,
+            ->
+            steps.between(from, until).sumOf { it.value }.toDouble()
+        }.map { (start, count) -> Bar(start, count.roundToInt()) }
     val energy =
         active?.let { (unit, kcalByMinute) ->
+            val sorted = TreeMap(kcalByMinute)
             val energyBars =
-                starts.zip(ends) { start, end ->
-                    val minutes = start.toEpochSecond() / 60 until end.toEpochSecond() / 60
-                    Bar(start, unit.fromKcal(kcalByMinute.filterKeys { it in minutes }.values.sum()))
-                }
+                bars { from, until -> sorted.subMap(from / 60, until / 60).values.sum() }
+                    .map { (start, kcal) -> Bar(start, unit.fromKcal(kcal)) }
             EnergyBars(unit, energyBars)
         }
-    val nights = days(first, last).map { nightIn(sleep, nightWindow(it, zone)) }
-    return History(span, first, last, zone, isLatest, heartRate, bars, energy, nights)
+    val nights =
+        days(first, last).map {
+            val window = nightWindow(it, zone)
+            nightIn(sleep.between(window.first, window.last + 1), window)
+        }
+    return History(span, first, last, zone, isLatest, heartRate, stepBars, energy, nights)
 }
 
 private fun days(
     first: LocalDate,
     last: LocalDate,
-): List<LocalDate> = generateSequence(first) { it.plusDays(1) }.takeWhile { it <= last }.toList()
+    step: Long = 1,
+): List<LocalDate> = generateSequence(first) { it.plusDays(step) }.takeWhile { it <= last }.toList()
 
 /** Has 23 or 25 entries when daylight saving changes. */
 internal fun hours(
@@ -108,10 +140,14 @@ internal fun hours(
     zone: ZoneId,
 ): List<ZonedDateTime> = generateSequence(date.atStartOfDay(zone)) { it.plusHours(1) }.takeWhile { it.toLocalDate() == date }.toList()
 
-private fun List<Reading>.between(
-    start: ZonedDateTime,
-    end: ZonedDateTime,
-) = filter { it.at >= start.toEpochSecond() && it.at < end.toEpochSecond() }
+/** Expects readings in order of time. Doesn't look at each one, because a year has hundreds of thousands. */
+internal fun List<Reading>.between(
+    from: Long,
+    until: Long,
+): List<Reading> {
+    fun firstAt(time: Long) = binarySearch { if (it.at < time) -1 else 1 }.inv()
+    return subList(firstAt(from), firstAt(until))
+}
 
 /** The ring reads every 4 to 6 minutes, so a longer pause means readings were missed. */
 private val LONGEST_PAUSE: Duration = Duration.ofMinutes(15)

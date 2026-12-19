@@ -41,8 +41,26 @@ class HistoryTest {
         val week = historyOf(Span.WEEK, sunday.plusDays(1), true, sydney, readings, readings)
         assertEquals(LocalDate.of(2026, 3, 31), week.first)
         assertEquals(listOf(0, 0, 0, 0, 0, 220, 0), week.stepBars.map { it.value })
-        assertEquals(DayRange(sunday.atStartOfDay(sydney), low = 60, typical = 70, high = 90), week.heartRateByDay[5])
-        assertNull(week.heartRateByDay[6])
+        assertEquals(HeartRateRange(sunday.atStartOfDay(sydney), low = 60, typical = 70, high = 90), week.heartRateRanges[5])
+        assertNull(week.heartRateRanges[6])
+    }
+
+    @Test
+    fun `a year averages each week over the days that have steps`() {
+        val steps = listOf(reading(date.minusDays(8), 9, 0, 500), reading(date.minusDays(2), 9, 0, 1000), reading(date, 9, 0, 3000))
+        val year = historyOf(Span.YEAR, date, true, sydney, steps, steps)
+        assertEquals(52, year.stepBars.size)
+        assertEquals(listOf(500, 2000), year.stepBars.takeLast(2).map { it.value })
+        assertEquals(listOf(500, 3000), year.heartRateRanges.takeLast(2).map { it?.high })
+        assertEquals(364, year.nights.size)
+    }
+
+    @Test
+    fun `a range of readings includes its start but not its end`() {
+        val readings = listOf(0, 5, 5, 10, 15).map { reading(date, 8, it, it) }
+        assertEquals(listOf(5, 5, 10), readings.between(readings[1].at, readings[4].at).map { it.value })
+        assertEquals(emptyList(), readings.between(0, 1))
+        assertEquals(emptyList(), emptyList<Reading>().between(0, 1))
     }
 
     @Test

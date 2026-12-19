@@ -1,5 +1,6 @@
 package io.github.seanlmccullough.localwearable.ui.history
 
+import android.content.res.Resources
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,7 +15,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -30,15 +34,27 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.seanlmccullough.localwearable.R
 import io.github.seanlmccullough.localwearable.ui.amountText
 import io.github.seanlmccullough.localwearable.ui.durationText
+import io.github.seanlmccullough.localwearable.ui.settings.Choice
 import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.Locale
+
+/** The charts over a week or longer. */
+@Composable
+fun TrendsRoute(modifier: Modifier = Modifier) {
+    var span by rememberSaveable { mutableStateOf(Span.WEEK) }
+    HistoryRoute(span, modifier) {
+        Choice(listOf(Span.WEEK to R.string.week, Span.MONTH to R.string.month, Span.YEAR to R.string.year), span) { span = it }
+    }
+}
 
 @Composable
 fun HistoryRoute(
     span: Span,
     modifier: Modifier = Modifier,
+    header: @Composable () -> Unit = {},
 ) {
     val viewModel =
         viewModel<HistoryViewModel>(
@@ -46,36 +62,37 @@ fun HistoryRoute(
             factory = viewModelFactory { initializer { HistoryViewModel(checkNotNull(this[APPLICATION_KEY]), span) } },
         )
     val history by viewModel.history.collectAsStateWithLifecycle()
-    history?.let { HistoryScreen(it, viewModel::earlier, viewModel::later, modifier) }
-}
-
-@Composable
-fun HistoryScreen(
-    history: History,
-    onEarlier: () -> Unit,
-    onLater: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            title(history),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.semantics { heading() },
-        )
-        when (history.span) {
-            Span.DAY -> SleepChart(history.nights.single(), history.zone)
-            Span.WEEK -> SleepWeekChart(history)
-        }
-        HeartRateChart(history)
-        StepsChart(history)
-        history.activeEnergy?.let { ActiveEnergyChart(history, it) }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onEarlier) { Text(stringResource(R.string.earlier)) }
-            TextButton(onLater, enabled = !history.isLatest) { Text(stringResource(R.string.later)) }
-        }
+        header()
+        val loaded = history
+        if (loaded == null) Text(stringResource(R.string.loading)) else HistoryScreen(loaded, viewModel::earlier, viewModel::later)
+    }
+}
+
+@Composable
+private fun HistoryScreen(
+    history: History,
+    onEarlier: () -> Unit,
+    onLater: () -> Unit,
+) {
+    Text(
+        title(history),
+        style = MaterialTheme.typography.headlineSmall,
+        modifier = Modifier.semantics { heading() },
+    )
+    when (history.span) {
+        Span.DAY -> SleepChart(history.nights.single(), history.zone)
+        else -> SleepTrendChart(history)
+    }
+    HeartRateChart(history)
+    StepsChart(history)
+    history.activeEnergy?.let { ActiveEnergyChart(history, it) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        TextButton(onEarlier) { Text(stringResource(R.string.earlier)) }
+        TextButton(onLater, enabled = !history.isLatest) { Text(stringResource(R.string.later)) }
     }
 }
 
@@ -84,7 +101,7 @@ private fun title(history: History): String {
     val medium = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
     return when (history.span) {
         Span.DAY -> history.last.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))
-        Span.WEEK -> stringResource(R.string.date_range, history.first.format(medium), history.last.format(medium))
+        else -> stringResource(R.string.date_range, history.first.format(medium), history.last.format(medium))
     }
 }
 
@@ -105,11 +122,19 @@ private fun HeartRateChart(history: History) {
                     }
                 }
 
-                Span.WEEK -> {
-                    history.heartRateByDay.mapIndexedNotNull { i, day ->
-                        day?.let {
-                            val text = resources.getString(R.string.day_range, weekday(it.start), it.low, it.high, it.typical)
-                            listOf(Mark((i + 0.5f) / history.span.days, it.typical, text, it.low, it.high))
+                else -> {
+                    val ranges = history.heartRateRanges
+                    ranges.mapIndexedNotNull { i, range ->
+                        range?.let {
+                            val text =
+                                resources.getString(
+                                    R.string.day_range,
+                                    barName(history.span, it.start, resources),
+                                    it.low,
+                                    it.high,
+                                    it.typical,
+                                )
+                            listOf(Mark((i + 0.5f) / ranges.size, it.typical, text, it.low, it.high))
                         }
                     }
                 }
@@ -117,11 +142,12 @@ private fun HeartRateChart(history: History) {
         }
     val trend =
         remember(history) {
+            if (history.span != Span.DAY) return@remember null
             splitAtGaps(history.heartRate).map { run ->
                 smoothed(run).map { Mark(history.position(Instant.ofEpochSecond(it.at)), it.value, description = "") }
             }
         }
-    val values = history.heartRate.map { it.value }.sorted()
+    val values = remember(history) { history.heartRate.map { it.value }.sorted() }
     val hasData = values.isNotEmpty()
     ChartCard(
         title = stringResource(R.string.heart_rate),
@@ -136,18 +162,38 @@ private fun HeartRateChart(history: History) {
         axis = if (hasData) Axis.around(values.first(), values.last()) else null,
         slots = history.stepBars.size,
         labels = timeLabels(history),
-        note = if (hasData) stringResource(if (history.span == Span.WEEK) R.string.range_note else R.string.trend_note) else null,
-        trend = trend.takeIf { history.span == Span.DAY },
+        note =
+            when {
+                !hasData -> null
+                history.span == Span.DAY -> stringResource(R.string.trend_note)
+                history.span == Span.YEAR -> stringResource(R.string.range_note_weeks)
+                else -> stringResource(R.string.range_note)
+            },
+        trend = trend,
     )
 }
 
-/** Time asleep on each day, in minutes. */
+/** Time asleep in minutes, for each day or as the average of each week. */
 @Composable
-private fun SleepWeekChart(history: History) {
-    val nights = history.nights.map { it?.minutesAsleep ?: 0 }
-    val texts = history.stepBars.mapIndexed { i, day -> stringResource(R.string.value_at, durationText(nights[i]), weekday(day.start)) }
-    val groups = remember(history, texts) { listOf(nights.mapIndexed { i, slept -> Mark((i + 0.5f) / nights.size, slept, texts[i]) }) }
-    val slept = nights.filter { it > 0 }
+private fun SleepTrendChart(history: History) {
+    val resources = LocalResources.current
+    val perBar = history.span.daysPerBar?.toInt() ?: 1
+    val nights =
+        history.nights.chunked(perBar).map { some ->
+            val slept = some.mapNotNull { it?.minutesAsleep }
+            if (slept.isEmpty()) 0 else slept.average().toInt()
+        }
+    val lengths = nights.map { durationText(it) }
+    val groups =
+        remember(history, resources) {
+            listOf(
+                nights.mapIndexed { i, slept ->
+                    val name = barName(history.span, history.stepBars[i].start, resources)
+                    Mark((i + 0.5f) / nights.size, slept, resources.getString(R.string.value_at, lengths[i], name))
+                },
+            )
+        }
+    val slept = history.nights.mapNotNull { it?.minutesAsleep }
     ChartCard(
         title = stringResource(R.string.sleep),
         summary =
@@ -158,10 +204,15 @@ private fun SleepWeekChart(history: History) {
             },
         type = ChartType.BARS,
         groups = groups,
-        axis = slept.maxOrNull()?.let(Axis::hours),
+        axis = if (slept.isEmpty()) null else Axis.hours(nights.max()),
         slots = nights.size,
         labels = timeLabels(history),
-        note = if (slept.isEmpty()) null else stringResource(R.string.sleep_hours_note),
+        note =
+            when {
+                slept.isEmpty() -> null
+                history.span == Span.YEAR -> stringResource(R.string.sleep_hours_note_weeks)
+                else -> stringResource(R.string.sleep_hours_note)
+            },
         tickText = { (it / 60).toString() },
     )
 }
@@ -210,7 +261,7 @@ private fun BarChart(
         remember(history, hour, resources) {
             listOf(
                 bars.mapIndexed { i, bar ->
-                    val time = if (history.span == Span.DAY) bar.start.format(hour) else weekday(bar.start)
+                    val time = if (history.span == Span.DAY) bar.start.format(hour) else barName(history.span, bar.start, resources)
                     Mark((i + 0.5f) / bars.size, bar.value, resources.getString(R.string.value_at, format(bar.value), time))
                 },
             )
@@ -229,11 +280,31 @@ private fun BarChart(
         axis = if (total == 0) null else Axis.fromZero(bars.maxOf { it.value }),
         slots = bars.size,
         labels = timeLabels(history),
-        note = if (total == 0) null else note?.let { stringResource(it) },
+        note =
+            listOfNotNull(note, R.string.weekly_average_note.takeIf { history.span == Span.YEAR })
+                .takeIf { total > 0 && it.isNotEmpty() }
+                ?.map { stringResource(it) }
+                ?.joinToString(" "),
     )
 }
 
-private fun weekday(day: ZonedDateTime): String = day.format(DateTimeFormatter.ofPattern("EEEE"))
+/** What to call a bar that covers a day or a week. */
+private fun barName(
+    span: Span,
+    start: ZonedDateTime,
+    resources: Resources,
+): String =
+    when (span) {
+        Span.YEAR -> resources.getString(R.string.week_from, start.format(shortDate()))
+        Span.MONTH -> start.format(shortDate())
+        else -> start.format(DateTimeFormatter.ofPattern("EEEE"))
+    }
+
+/** Day and month, in the order the phone's language puts them. */
+private fun shortDate(): DateTimeFormatter {
+    val locale = Locale.getDefault()
+    return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMM"), locale)
+}
 
 @Composable
 private fun hourFormat(): DateTimeFormatter {
@@ -256,6 +327,14 @@ private fun timeLabels(history: History): List<ChartLabel> {
             Span.WEEK -> {
                 val day = DateTimeFormatter.ofPattern("EEE")
                 bars.mapIndexed { i, bar -> ChartLabel((i + 0.5f) / bars.size, bar.start.format(day)) }
+            }
+
+            // Few enough that the dates don't run into each other.
+            Span.MONTH, Span.YEAR -> {
+                val every = if (history.span == Span.MONTH) 7 else 13
+                bars.mapIndexedNotNull { i, bar ->
+                    if (i % every == 0) ChartLabel((i + 0.5f) / bars.size, bar.start.format(shortDate())) else null
+                }
             }
         }
     }

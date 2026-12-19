@@ -14,6 +14,7 @@ enum class SettingsPage(
     HOME_ASSISTANT(R.string.home_assistant, Group.SHARE),
     LOCATION(R.string.location, Group.DATA),
     EXPORT(R.string.export_title, Group.DATA),
+    UPDATES(R.string.updates, Group.HELP),
     HELP(R.string.help, Group.HELP),
     ;
 

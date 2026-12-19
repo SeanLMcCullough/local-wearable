@@ -187,14 +187,14 @@ class Export(
         return "$model #${ring.id}"
     }
 
-    private class FileDetails(
+    internal class FileDetails(
         val name: String,
         val column: String,
     )
 
-    private companion object {
-        const val PAGE = 2000
-        val LOCAL_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssxxx", Locale.ROOT)
+    internal companion object {
+        private const val PAGE = 2000
+        private val LOCAL_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssxxx", Locale.ROOT)
         val FILES =
             mapOf(
                 Metric.HEART_RATE to FileDetails("heart_rate", "bpm"),
@@ -202,7 +202,7 @@ class Export(
                 Metric.BLOOD_OXYGEN to FileDetails("blood_oxygen", "percent"),
                 Metric.SLEEP_STAGE to FileDetails("sleep_stages", "code"),
             )
-        val README =
+        private val README =
             """
             Local Wearable export
 

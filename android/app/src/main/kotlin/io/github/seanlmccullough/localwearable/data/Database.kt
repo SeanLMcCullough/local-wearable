@@ -176,6 +176,24 @@ abstract class WearableDao {
         }
     }
 
+    @Query(
+        "INSERT INTO reading (ring, metric, at, value) SELECT :ring, :metric, :at, :value " +
+            "WHERE NOT EXISTS (SELECT 1 FROM reading WHERE metric = :metric AND at = :at)",
+    )
+    protected abstract suspend fun addIfMissing(
+        ring: Long,
+        metric: Metric,
+        at: Long,
+        value: Int,
+    )
+
+    /** Skips times that already have a reading, even from another ring, so nothing is counted twice. */
+    @Transaction
+    open suspend fun addMissing(readings: List<Reading>) = readings.forEach { addIfMissing(it.ring, it.metric, it.at, it.value) }
+
+    @Query("SELECT COUNT(*) FROM reading")
+    abstract suspend fun count(): Int
+
     @Query("SELECT * FROM ring")
     abstract suspend fun rings(): List<Ring>
 

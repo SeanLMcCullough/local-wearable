@@ -165,7 +165,8 @@ internal fun ChartCard(
                                 Size(width, height),
                                 CornerRadius(width / 2),
                             )
-                            drawDot(Offset(x(mark), y(mark.value)), colors.primary, surface)
+                            // Small enough not to run into its neighbours.
+                            drawDot(Offset(x(mark), y(mark.value)), colors.primary, surface, min(4.dp.toPx(), slot / 3))
                         }
                     }
                 }
@@ -199,9 +200,10 @@ private fun DrawScope.drawDot(
     centre: Offset,
     color: Color,
     surface: Color,
+    radius: Float = 4.dp.toPx(),
 ) {
-    drawCircle(surface, 6.dp.toPx(), centre)
-    drawCircle(color, 4.dp.toPx(), centre)
+    drawCircle(surface, radius * 1.5f, centre)
+    drawCircle(color, radius, centre)
 }
 
 private fun DrawScope.drawBar(

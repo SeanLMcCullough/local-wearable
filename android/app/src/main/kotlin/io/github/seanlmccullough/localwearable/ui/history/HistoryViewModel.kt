@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.seanlmccullough.localwearable.WearableApp
 import io.github.seanlmccullough.localwearable.data.Metric
+import io.github.seanlmccullough.localwearable.data.Reading
+import io.github.seanlmccullough.localwearable.energy.Profile
 import io.github.seanlmccullough.localwearable.energy.estimator
 import io.github.seanlmccullough.localwearable.overview.nightWindow
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -42,11 +45,33 @@ class HistoryViewModel(
                     dao.observeProfile(),
                 ) { heartRate, steps, sleep, profile ->
                     val active =
-                        profile?.let { it.unit to dao.estimator(it, until).activeByMinute(heartRate, steps, sleep) }
+                        profile?.let { it.unit to activeByMinute(it, from, until, heartRate, steps, sleep) }
                     historyOf(span, last, pages == 0L, zone, heartRate, steps, active, sleep)
                 }
             }.flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** A week at a time, because what counts as effort follows the resting heart rate of each week. */
+    private suspend fun activeByMinute(
+        profile: Profile,
+        from: Long,
+        until: Long,
+        heartRate: List<Reading>,
+        steps: List<Reading>,
+        sleep: List<Reading>,
+    ): Map<Long, Double> {
+        val active = mutableMapOf<Long, Double>()
+        var start = from
+        while (start < until) {
+            val end = minOf(start + Duration.ofDays(7).seconds, until)
+            active +=
+                dao
+                    .estimator(profile, end)
+                    .activeByMinute(heartRate.between(start, end), steps.between(start, end), sleep.between(start, end))
+            start = end
+        }
+        return active
+    }
 
     fun earlier() = pagesBack.update { it + 1 }
 

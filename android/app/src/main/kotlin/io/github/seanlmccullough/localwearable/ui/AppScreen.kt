@@ -22,6 +22,7 @@ import io.github.seanlmccullough.localwearable.R
 import io.github.seanlmccullough.localwearable.overview.Topic
 import io.github.seanlmccullough.localwearable.ui.history.HistoryRoute
 import io.github.seanlmccullough.localwearable.ui.history.Span
+import io.github.seanlmccullough.localwearable.ui.history.TrendsRoute
 import io.github.seanlmccullough.localwearable.ui.settings.SettingsPage
 import io.github.seanlmccullough.localwearable.ui.settings.SettingsRoute
 
@@ -30,7 +31,7 @@ private enum class Page(
 ) {
     TODAY(R.string.today),
     DAY(R.string.day),
-    WEEK(R.string.week),
+    TRENDS(R.string.trends),
     SETTINGS(R.string.settings),
 }
 
@@ -77,7 +78,7 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
                         settingsPage = SettingsPage.PROFILE
                     },
                     // A night is best seen minute by minute, and the rest against other days.
-                    onOpen = { page = if (it == Topic.SLEEP) Page.DAY else Page.WEEK },
+                    onOpen = { page = if (it == Topic.SLEEP) Page.DAY else Page.TRENDS },
                     modifier,
                 )
             }
@@ -86,8 +87,8 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
                 HistoryRoute(Span.DAY, modifier)
             }
 
-            Page.WEEK -> {
-                HistoryRoute(Span.WEEK, modifier)
+            Page.TRENDS -> {
+                TrendsRoute(modifier)
             }
 
             Page.SETTINGS -> {
