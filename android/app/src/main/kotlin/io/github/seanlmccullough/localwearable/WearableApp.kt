@@ -1,6 +1,7 @@
 package io.github.seanlmccullough.localwearable
 
 import android.app.Application
+import io.github.seanlmccullough.localwearable.alerts.Alerts
 import io.github.seanlmccullough.localwearable.ble.RingConnector
 import io.github.seanlmccullough.localwearable.data.WearableDatabase
 import io.github.seanlmccullough.localwearable.debug.EventLog
@@ -16,6 +17,7 @@ class WearableApp : Application() {
     val connector by lazy { RingConnector(this, log::add) }
     val health by lazy { HealthConnect(this) }
     val location by lazy { LocationHistory(this, log::add) }
+    val alerts by lazy { Alerts(this, dao) }
     val login by lazy { LoginStore(this) }
     val homeAssistant by lazy { HomeAssistantClient() }
     val energyUpload by lazy { EnergyUpload(this, dao, homeAssistant) }

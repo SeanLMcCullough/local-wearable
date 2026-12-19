@@ -46,6 +46,7 @@ fun SettingsRoute(
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = viewModel(),
 ) {
+    val alertSettings by viewModel.alertSettings.collectAsStateWithLifecycle()
     val locationSettings by viewModel.locationSettings.collectAsStateWithLifecycle()
     val locationCount by viewModel.locationCount.collectAsStateWithLifecycle()
     val export by viewModel.export.collectAsStateWithLifecycle()
@@ -89,6 +90,10 @@ fun SettingsRoute(
                             )
                         }
 
+                        SettingsPage.ALERTS -> {
+                            onOrOff(alertSettings.on.isNotEmpty())
+                        }
+
                         SettingsPage.HEALTH_CONNECT -> {
                             onOrOff(health?.shared?.isNotEmpty() == true)
                         }
@@ -125,6 +130,10 @@ fun SettingsRoute(
 
                 SettingsPage.PROFILE -> {
                     profile?.let { ProfileForm(it.profile, viewModel::save) }
+                }
+
+                SettingsPage.ALERTS -> {
+                    AlertsSection(alertSettings, viewModel::areAlertsAllowed, viewModel::change)
                 }
 
                 SettingsPage.HEALTH_CONNECT -> {

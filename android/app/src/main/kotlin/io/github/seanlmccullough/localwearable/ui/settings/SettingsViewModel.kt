@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import io.github.seanlmccullough.localwearable.WearableApp
+import io.github.seanlmccullough.localwearable.alerts.AlertSettings
 import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.energy.Profile
 import io.github.seanlmccullough.localwearable.export.DatabaseSource
@@ -96,6 +97,12 @@ class SettingsViewModel(
             if (shared.isNotEmpty()) HealthWorker.enqueue(app)
         }
     }
+
+    val alertSettings = app.alerts.settings
+
+    fun areAlertsAllowed() = app.alerts.areAllowed()
+
+    fun change(settings: AlertSettings) = app.alerts.change(settings)
 
     val locationSettings = app.location.settings
     val locationCount = app.location.count.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)

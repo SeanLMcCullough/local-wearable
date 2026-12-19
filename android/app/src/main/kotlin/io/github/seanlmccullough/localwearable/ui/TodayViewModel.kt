@@ -201,6 +201,7 @@ class TodayViewModel(
         viewModelScope.launch {
             val ring = dao.ring() ?: return@launch
             dao.remove(ring)
+            getApplication<WearableApp>().alerts.forget()
             ReadingsWidget.refresh(getApplication())
             removeFromHealth()
             val companions = getApplication<Application>().getSystemService(CompanionDeviceManager::class.java)

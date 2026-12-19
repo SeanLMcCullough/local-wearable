@@ -10,18 +10,129 @@ estimated energy, takes blood oxygen readings, shares with Health Connect and Ho
 Assistant, and exports everything as CSV. It can also keep an optional location history, which is off
 by default and never leaves the phone except in an export you ask for.
 
-<img src="docs/images/welcome.png" width="260" alt="Welcome screen with a drawing of the ring and steps to connect it"> <img src="docs/images/today.png" width="260" alt="Today tab with heart rate, steps and energy used"> <img src="docs/images/day.png" width="260" alt="Day tab with charts of steps and active energy">
+<img src="docs/images/welcome.png" width="260" alt="Welcome screen with a drawing of the ring and steps to connect it"> <img src="docs/images/today.png" width="260" alt="Today tab with an overview of sleep, heart rate and steps"> <img src="docs/images/day.png" width="260" alt="Day tab with charts of sleep and heart rate">
 
 (Screenshots show made-up data.)
 
-## Install the app
+## What's involved
 
-Needs Android 12 or newer.
+| | Needed? | Time |
+|---|---|---|
+| [Install the Android app](#1-install-the-android-app) and connect your ring | Yes | About 5 minutes |
+| [Share with Health Connect](#2-share-with-health-connect), for Google Fit and other health apps | Optional | 2 minutes |
+| [Connect Home Assistant](#3-connect-home-assistant), for dashboards and automations | Optional | About 15 minutes |
 
-1. Download the `.apk` from the [latest release](https://github.com/SeanLMcCullough/local-wearable/releases/latest) on your phone.
-2. Open it, and allow installing from your browser if asked.
-3. Follow the steps in the app to connect your ring. Help is in the Settings tab.
-4. For heart rate, steps and battery on your home screen, add the Local Wearable widget.
+You need a [supported ring](#supported-rings) and a phone with Android 12 or newer. There is no iPhone
+app. You don't need an account, or the ring's own app.
+
+You don't have to remember any of this. The app shows the same steps as you go, and more under
+**Settings**, then **Help**.
+
+## 1. Install the Android app
+
+The app isn't on Google Play, so you download it here and Android asks a few extra questions. The
+wording varies between phones.
+
+1. On your phone, open the [latest release](https://github.com/SeanLMcCullough/local-wearable/releases/latest).
+   Under **Assets**, tap the file ending in `.apk`. Your browser may warn that this type of file can be
+   harmful. Choose to download it anyway.
+2. Open the downloaded file. If Android says your browser isn't allowed to install unknown apps, tap
+   **Settings**, turn on **Allow from this source**, then go back.
+3. Tap **Install**.
+4. Google Play Protect may offer to scan the app, because it hasn't seen it before. Either choice works.
+   Scanning sends a copy of the app to Google. To skip it, look for **More details**, then **Install
+   without scanning**. There is no need to turn Play Protect off.
+5. Open **Local Wearable** and follow the steps to connect your ring. Close the ring's own app first,
+   because the ring can only talk to one app at a time.
+
+Afterwards you can turn **Allow from this source** off again. To update, install the newer `.apk` the same
+way, over the top. Your readings are kept.
+
+Only install the app from this page. Copies from anywhere else could have been changed.
+
+### If Android blocks the app as unverified
+
+Google is starting to require Android developers to register with it. This project hasn't.
+[Google's timeline](https://developer.android.com/developer-verification) began on 30 September 2026 with
+certain app stores in Brazil, Indonesia, Singapore and Thailand, and reaches all apps worldwide in 2027.
+Until then you can most likely skip this section.
+
+Once it applies to you, Android needs a one-time setting that takes a day to switch on:
+
+1. Open your phone's **Settings**, then **About phone**, and tap **Build number** seven times. This shows
+   the **Developer options** menu, which is often under **System**.
+2. In **Developer options**, open **Apps from unverified developers** and turn it on. Android checks that
+   nobody is pressuring you to do this.
+3. Restart the phone, then wait 24 hours.
+4. Go back to the same setting and allow these apps, either for seven days or indefinitely. Updates need it
+   too, so seven days means doing this step again for each one.
+5. Install the app. Android still shows a warning. Tap **Install anyway**.
+
+The wait is there to protect people from scammers who talk them into installing something. If anyone
+contacted you and asked you to change this setting, stop. You can turn Developer options off again
+afterwards. Google's [questions and answers](https://developer.android.com/developer-verification/guides/faq)
+have the current rules.
+
+### Nice extras
+
+- **Home screen widget:** hold a finger on your home screen, tap **Widgets**, and search for Local Wearable.
+- **Notifications:** for a low battery, a full one, your step goal, or a ring that hasn't synced. All are off
+  until you turn them on in **Settings**, then **Notifications**.
+- **Energy estimates:** add your profile in **Settings**, then **Profile**. It never leaves your phone, except
+  in an encrypted Google backup.
+
+## 2. Share with Health Connect
+
+Health Connect is Android's shared store for health data. Local Wearable can copy your readings there, so
+that apps such as Google Fit can show them. It is built into Android 14 and newer. On older phones, install
+it from Google Play first.
+
+1. In the app, open **Settings**, then **Health Connect**, and tap **Connect**.
+2. Choose what to share: heart rate, steps and blood oxygen.
+3. Turn on Health Connect in the settings of the other app, such as Google Fit.
+
+Sharing is one way: Local Wearable never reads your other health data. Sleep isn't shared yet, and energy
+estimates never are. You can stop at any time on the same page. If your phone counts steps as well, the
+app's Help explains how to avoid counting them twice.
+
+## 3. Connect Home Assistant
+
+[Home Assistant](https://www.home-assistant.io) is free software that runs your smart home on your own
+hardware. If you don't already use it, skip this part, because the app works fully without it.
+
+You need Home Assistant 2026.12 or newer, with an address that starts with `https://`.
+
+1. **Add the integration.** Do one of these, then restart Home Assistant:
+   - **With [HACS](https://hacs.xyz)**, the community store:
+     [open this repository in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=SeanLMcCullough&repository=local-wearable&category=integration)
+     and tap **Download**. If the link doesn't work, add
+     `https://github.com/SeanLMcCullough/local-wearable` under **Custom repositories**, with type
+     **Integration**.
+   - **Without HACS:** download `home-assistant-integration.zip` from the
+     [latest release](https://github.com/SeanLMcCullough/local-wearable/releases/latest) and unzip it into
+     your Home Assistant configuration folder.
+2. **Turn it on.** In Home Assistant, go to **Settings**, **Devices & services**, **Add integration**, and
+   choose **Local Wearable**.
+3. **Create a token**, which is a long password made for one app. Click your name at the bottom left, open
+   **Security**, and create one under **Long-lived access tokens**. Copy it straight away, because it is shown
+   only once.
+4. **Connect the app.** On your phone, open **Settings**, then **Home Assistant**. Enter your address, paste the
+   token, and tap **Connect**. The app has buttons that open the right pages for you.
+5. **Add a dashboard.** In Home Assistant, go to **Settings**, **Dashboards**, **Add dashboard**. Choose **Local
+   Wearable**, which shows each person their own ring, or **Local Wearable household**, which shows everyone
+   side by side.
+
+<img src="docs/images/home-assistant.png" width="640" alt="Home Assistant dashboard with current readings and charts of heart rate and steps">
+
+(Made-up data.) Good to know:
+
+- **More than one person?** Each does steps 3 and 4 with their own Home Assistant account, and gets their own
+  ring device.
+- **Who can see it?** Everyone who can log in to your Home Assistant.
+- **The token** can do anything your account can. A separate account without administrator rights is safest. The
+  app keeps it encrypted on your phone.
+- **Energy estimates** are sent only if you turn that on, on the same page of the app. Your profile never is.
+- **To delete the data,** delete the ring's device. Readings are kept in `local_wearable.db`.
 
 ## More
 
@@ -49,7 +160,7 @@ The Anko smart ring comes in three sizes and three colours, sold in Australia by
 | Large | Gold | 43796328 | 73190318 |
 
 Small and medium rings are known to work. The large size is untested, but expected to work. Sleep
-is not confirmed on any of them yet.
+times are recorded, but what the ring means by light and deep sleep isn't confirmed yet.
 
 The ring's Bluetooth name is `Anko` followed by a product code, which the app uses to guess the
 size and colour. The ring named `Anko43721191` was tested with firmware `00010056V114`.
@@ -59,31 +170,6 @@ on **Show other Bluetooth devices** when choosing your ring.
 
 If you try another ring, please open an issue with its advertised name, its firmware
 version and what worked. Leave out its MAC address.
-
-## Home Assistant
-
-Needs Home Assistant 2026.12 or newer, reachable over HTTPS.
-
-1. Install the integration, then restart Home Assistant:
-   - **With [HACS](https://hacs.xyz):** [open this repository in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=SeanLMcCullough&repository=local-wearable&category=integration)
-     and download it. Or add it by hand under Custom repositories, with type Integration.
-   - **Without HACS:** unzip `home-assistant-integration.zip` from the latest release into your
-     Home Assistant configuration folder.
-2. Go to Settings, Devices & services, Add integration, and add **Local Wearable**.
-3. In your Home Assistant profile, under Security, create a long-lived access token.
-4. In the app, open Settings, then Home Assistant, and enter your address and the token.
-5. For a ready-made dashboard, go to Settings, Dashboards, Add dashboard, and choose
-   **Local Wearable**, which shows each person their own ring, or **Local Wearable household**,
-   which shows everyone side by side.
-
-<img src="docs/images/home-assistant.png" width="640" alt="Home Assistant dashboard with current readings and charts of heart rate and steps">
-
-Energy estimates are sent only if you turn that on in the app, on the same page. Your profile is never
-sent.
-
-(Made-up data.) Each person does steps 3 and 4 with their own account, and gets their own ring device.
-Everyone who can log in to your Home Assistant can see these sensors. Readings are stored in
-`local_wearable.db`; deleting a ring's device deletes its readings and statistics.
 
 ## Development
 

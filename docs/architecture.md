@@ -82,5 +82,9 @@ Android's own location service. Points live in a separate database in the no-bac
 are deleted after 90 days by default. Only an export the person asks for may contain them: never
 upload, back up, share or log coordinates.
 
+**Notifications only for what is reliable.** They are off by default and checked after each sync.
+The ring doesn't report charging, so a battery reaching 100% counts as charged. There is no alert
+for leaving the ring behind: connections often fail with the ring in the same room.
+
 **Honest health metrics.** Blood pressure is labelled an estimate and is not written to
 Health Connect by default. "Blood sugar" is not shown: an optical ring can't measure it.

@@ -37,7 +37,10 @@ class SyncWorker(
     override suspend fun onFinished(
         ring: Ring,
         error: String?,
-    ) = app.dao.setOutcome(ring.id, Instant.now().epochSecond, error)
+    ) {
+        app.dao.setOutcome(ring.id, Instant.now().epochSecond, error)
+        app.alerts.check()
+    }
 
     companion object {
         const val PERIODIC = "sync"
