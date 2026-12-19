@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 
 import aiohttp
+from aiohttp import web
 
 URL = "http://localhost:8123"
 CLIENT = URL + "/"
@@ -31,6 +32,10 @@ async def get_token(http, code):
         return (await response.json())["access_token"]
 
 
+async def first(items):
+    return items[0] if items else None
+
+
 async def log_in(http, username):
     flow = {"client_id": CLIENT, "handler": ["homeassistant", None], "redirect_uri": CLIENT}
     async with http.post(f"{URL}/auth/login_flow", json=flow) as response:
@@ -38,6 +43,34 @@ async def log_in(http, username):
     form = {"client_id": CLIENT, "username": username, "password": "throwaway-password"}
     async with http.post(f"{URL}/auth/login_flow/{flow_id}", json=form) as response:
         return await get_token(http, (await response.json())["result"])
+
+
+async def pretend_phone(http, token):
+    """Register a phone that keeps the notifications it gets. Returns them, and its name."""
+    messages = []
+
+    async def push(request):
+        messages.append(await request.json())
+        limits = {"successful": 1, "errors": 0, "maximum": 500}
+        resets = "2100-01-01T00:00:00.000Z"
+        return web.json_response({"rateLimits": {**limits, "resetsAt": resets}}, status=201)
+
+    app = web.Application()
+    app.router.add_post("/push", push)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    await web.TCPSite(runner, "127.0.0.1", 9123).start()
+    phone = {
+        "app_id": "test", "app_name": "Test", "app_version": "1", "device_name": "Test phone",
+        "manufacturer": "Test", "model": "Test", "os_name": "Test", "supports_encryption": False,
+        "os_version": "1", "device_id": "test",
+        "app_data": {"push_url": "http://127.0.0.1:9123/push", "push_token": "x"},
+    }  # fmt: skip
+    headers = {"Authorization": f"Bearer {token}"}
+    path = f"{URL}/api/mobile_app/registrations"
+    async with http.post(path, json=phone, headers=headers) as response:
+        assert response.status == 201, await response.text()
+    return messages, phone["device_name"]
 
 
 class Socket:
@@ -227,6 +260,65 @@ async def main():
             assert "active_energy" in (await ws.call("local_wearable/wearables"))[0]["statistics"]
             print("ok  energy counts from midnight, and new estimates replace old ones")
 
+            messages, phone_name = await pretend_phone(http, alex)
+
+            async def find_phone():
+                devices = await ws.call("config/device_registry/list")
+                return next((d["id"] for d in devices if d["name"] == phone_name), None)
+
+            phone = await until(find_phone, "the phone")
+            blueprints = Path("/blueprints/automation/local_wearable")
+            for file in sorted(blueprints.glob("*.yaml")):
+                text = file.read_text()
+                assert f"/blueprints/automation/local_wearable/{file.name}\n" in text, file
+                path = f"local_wearable/{file.name}"
+                await ws.call("blueprint/save", domain="automation", path=path, yaml=text)
+
+            async def automate(id_, blueprint, **inputs):
+                config = {
+                    "alias": id_,
+                    "use_blueprint": {"path": f"local_wearable/{blueprint}.yaml", "input": inputs},
+                }
+                path = f"/api/config/automation/config/{id_}"
+                status, reply = await request("POST", path, alex, json=config)
+                assert status == 200, reply
+
+                async def is_on():
+                    path = f"/api/states/automation.{id_}"
+                    status, reply = await request("GET", path, alex)
+                    return status == 200 and reply["state"] == "on"
+
+                await until(is_on, f"the {id_} automation")
+
+            note = {"title": "{{ this.attributes.friendly_name }}", "message": "Good morning"}
+            await automate(
+                "sam_is_up", "getting_up",
+                asleep="binary_sensor.samantha_ring_asleep",
+                earliest="00:00:00", latest="23:59:59",
+                get_up_actions=[{"action": "persistent_notification.create", "data": note}],
+            )  # fmt: skip
+            # Never now, whatever the time is.
+            later = dt.datetime.now(dt.UTC) + dt.timedelta(hours=2)
+            await automate(
+                "sam_is_up_too_early", "getting_up",
+                asleep="binary_sensor.samantha_ring_asleep",
+                earliest=f"{later:%H:%M:%S}", latest=f"{later + dt.timedelta(hours=1):%H:%M:%S}",
+                get_up_actions=[{"action": "persistent_notification.create", "data": note}],
+            )  # fmt: skip
+            await automate(
+                "sleep_summary", "sleep_summary",
+                sleep="sensor.alex_ring_sleep_last_night", phone=phone,
+            )  # fmt: skip
+            for name, below in (("charge_at_80", 80), ("charge_at_30", 30)):
+                await automate(
+                    name, "charge_reminder",
+                    battery="sensor.alex_ring_battery", below=below, phone=phone,
+                )  # fmt: skip
+
+            async def got_up():
+                notes = await ws.call("persistent_notification/get")
+                return [n["title"] for n in notes if n["message"] == "Good morning"]
+
             # Yesterday evening, which is over whenever this runs, and belongs to today.
             evening = today - 4 * 3600
             night = [
@@ -249,6 +341,20 @@ async def main():
                 return (await statistics("sleep")).get(today, {}).get("mean") == 2.25
 
             await until(night_is_charted, "sleep statistics")
+            message = await until(lambda: first(messages), "the sleep summary")
+            assert message["title"] == "Last night's sleep", message
+            expected = "2 h 15 min asleep, from 20:00 to 22:30, with 15 min awake."
+            assert message["message"] == expected, message
+            messages.clear()
+            for name in ("charge_at_30", "charge_at_80"):
+                await request(
+                    "POST", "/api/services/automation/trigger", alex,
+                    json={"entity_id": f"automation.{name}", "skip_condition": False},
+                )  # fmt: skip
+            message = await until(lambda: first(messages), "a reminder to charge")
+            assert (message["title"], message["message"]) == ("Charge your ring", "75% left.")
+            assert len(messages) == 1, messages
+            print("ok  blueprints sum up the night, and only remind about a low battery")
             print("ok  a night counts on the day it ends, without the time spent awake")
 
             async def sam_is(expected):
@@ -263,6 +369,16 @@ async def main():
             await until(lambda: sam_is("on"), "falling asleep")
             await upload(sam, batch(RING_B, ("steps", now - 600, 90)))
             await until(lambda: sam_is("off"), "getting up")
+            await until(got_up, "the morning routine")
+            await upload(
+                sam, batch(RING_B, *[("sleep_stage", now - 500 + i * 60, 40) for i in range(3)])
+            )
+            await until(lambda: sam_is("on"), "falling asleep again")
+            await upload(sam, batch(RING_B, ("steps", now - 300, 90)))
+            await until(lambda: sam_is("off"), "getting up again")
+            await asyncio.sleep(2)
+            assert await got_up() == ["sam_is_up"], await got_up()
+            print("ok  the morning routine runs once a day, and not outside its hours")
             print("ok  knows who is asleep, and notices getting up")
 
             _, flow = await request(

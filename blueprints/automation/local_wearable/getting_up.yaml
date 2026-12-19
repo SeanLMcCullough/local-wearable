@@ -1,0 +1,58 @@
+blueprint:
+  name: When someone gets up
+  description: >-
+    Runs your actions once each morning, when a Local Wearable ring shows that its wearer is up.
+
+
+    It can take 15 minutes or more, because the phone has to collect the readings first. Taking some steps
+    makes it faster. Set the earliest time so that a trip to the bathroom doesn't count as morning.
+  domain: automation
+  author: Local Wearable
+  source_url: https://github.com/SeanLMcCullough/local-wearable/blob/main/blueprints/automation/local_wearable/getting_up.yaml
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    asleep:
+      name: Asleep sensor
+      description: The wearer's sensor that ends in "Asleep".
+      selector:
+        entity:
+          filter:
+            - integration: local_wearable
+              domain: binary_sensor
+    earliest:
+      name: Earliest time
+      default: "05:00:00"
+      selector:
+        time:
+    latest:
+      name: Latest time
+      default: "12:00:00"
+      selector:
+        time:
+    get_up_actions:
+      name: What to do
+      description: For example, open the blinds or start the coffee machine.
+      selector:
+        action:
+
+mode: single
+max_exceeded: silent
+
+triggers:
+  - trigger: state
+    entity_id: !input asleep
+    from: "on"
+    to: "off"
+
+conditions:
+  - condition: time
+    after: !input earliest
+    before: !input latest
+  - alias: Not yet today
+    condition: template
+    value_template: >-
+      {% set last = this.attributes.last_triggered %}
+      {{ last is none or (last | as_datetime | as_local).date() < now().date() }}
+
+actions: !input get_up_actions

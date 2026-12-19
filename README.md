@@ -141,8 +141,13 @@ You need Home Assistant 2026.12 or newer, with an address that starts with `http
 - **More than one person?** Each does steps 3 and 4 with their own Home Assistant account, and gets their own
   ring device.
 - **Who can see it?** Everyone who can log in to your Home Assistant.
-- **Automations:** **Asleep** turns off when you get up, which suits morning routines. The ring can take
-  hours to confirm that you fell asleep, so don't use it to turn the lights off.
+- **Automations:** tap one of these to import it into Home Assistant, then choose whose ring it is for:
+  - [When someone gets up](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FSeanLMcCullough%2Flocal-wearable%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flocal_wearable%2Fgetting_up.yaml), run your own actions, such as opening the blinds.
+  - [Send last night's sleep](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FSeanLMcCullough%2Flocal-wearable%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flocal_wearable%2Fsleep_summary.yaml) to a phone each morning.
+  - [Remind someone to charge their ring](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FSeanLMcCullough%2Flocal-wearable%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flocal_wearable%2Fcharge_reminder.yaml) at a time that suits them.
+
+  To build your own, use the **Asleep** sensor. The ring can take hours to confirm that you fell asleep, so
+  don't use it to turn the lights off.
 - **Asking an assistant:** if you use a conversation assistant in Home Assistant, such as a local one with
   Ollama, it can look up averages and totals for you. It sees only the sensors you expose under **Settings**,
   **Voice assistants**, **Expose**, and none are exposed until you do. If your assistant runs in a cloud,

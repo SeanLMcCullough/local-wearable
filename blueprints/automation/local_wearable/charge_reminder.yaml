@@ -1,0 +1,59 @@
+blueprint:
+  name: Remind someone to charge their ring
+  description: >-
+    Sends a notification at a time you choose, if the battery of a Local Wearable ring is getting low.
+    Pick a time when the wearer usually sits still, so that little is missed while it charges.
+  domain: automation
+  author: Local Wearable
+  source_url: https://github.com/SeanLMcCullough/local-wearable/blob/main/blueprints/automation/local_wearable/charge_reminder.yaml
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    battery:
+      name: Ring battery sensor
+      selector:
+        entity:
+          filter:
+            - integration: local_wearable
+              domain: sensor
+              device_class: battery
+    at:
+      name: Time of day
+      default: "19:00:00"
+      selector:
+        time:
+    below:
+      name: Remind below
+      default: 30
+      selector:
+        number:
+          min: 5
+          max: 90
+          unit_of_measurement: "%"
+    phone:
+      name: Phone to notify
+      description: It needs the Home Assistant app.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+
+mode: single
+
+triggers:
+  - trigger: time
+    at: !input at
+
+conditions:
+  - condition: numeric_state
+    entity_id: !input battery
+    below: !input below
+
+actions:
+  - variables:
+      battery: !input battery
+  - domain: mobile_app
+    type: notify
+    device_id: !input phone
+    title: Charge your ring
+    message: "{{ states(battery) | int }}% left."

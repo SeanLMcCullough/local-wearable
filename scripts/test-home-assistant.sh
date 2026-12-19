@@ -12,7 +12,7 @@ docker rm -f "$name" >/dev/null 2>&1 || true
 [ -n "$KEEP" ] || trap 'docker rm -f "$name" >/dev/null' EXIT
 docker run -d --name "$name" -p 127.0.0.1:8124:8123 \
     -v "$root/custom_components:/config/custom_components:ro" \
-    -v "$root/tests/home_assistant:/tests:ro" "$image" >/dev/null
+    -v "$root/blueprints:/blueprints:ro" -v "$root/tests/home_assistant:/tests:ro" "$image" >/dev/null
 
 if ! docker exec "$name" python3 /tests/end_to_end.py; then
     docker logs "$name" 2>&1 | grep -iE 'error|local_wearable|traceback' -A12 | tail -60

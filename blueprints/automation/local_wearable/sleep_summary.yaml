@@ -1,0 +1,59 @@
+blueprint:
+  name: Send last night's sleep
+  description: >-
+    Sends one notification each morning with how long someone slept, once their Local Wearable ring shows
+    that the night is over. That is at least an hour after waking up.
+  domain: automation
+  author: Local Wearable
+  source_url: https://github.com/SeanLMcCullough/local-wearable/blob/main/blueprints/automation/local_wearable/sleep_summary.yaml
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    sleep:
+      name: Sleep sensor
+      description: The wearer's sensor that ends in "Sleep last night".
+      selector:
+        entity:
+          filter:
+            - integration: local_wearable
+              domain: sensor
+              device_class: duration
+    phone:
+      name: Phone to notify
+      description: It needs the Home Assistant app.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+
+mode: single
+max_exceeded: silent
+
+triggers:
+  - trigger: state
+    entity_id: !input sleep
+    not_to:
+      - unknown
+      - unavailable
+
+conditions:
+  - alias: Not yet today
+    condition: template
+    value_template: >-
+      {% set last = this.attributes.last_triggered %}
+      {{ last is none or (last | as_datetime | as_local).date() < now().date() }}
+
+actions:
+  - variables:
+      sleep: !input sleep
+      from: "{{ as_timestamp(state_attr(sleep, 'fell_asleep')) }}"
+      until: "{{ as_timestamp(state_attr(sleep, 'woke_up')) }}"
+      awake: "{{ state_attr(sleep, 'minutes_awake') | int }}"
+      asleep: "{{ ((until - from) / 60) | int - awake }}"
+  - domain: mobile_app
+    type: notify
+    device_id: !input phone
+    title: Last night's sleep
+    message: >-
+      {{ asleep // 60 }} h {{ asleep % 60 }} min asleep, from {{ from | timestamp_custom('%H:%M') }} to
+      {{ until | timestamp_custom('%H:%M') }}{{ ', with %s min awake' % awake if awake else '' }}.
