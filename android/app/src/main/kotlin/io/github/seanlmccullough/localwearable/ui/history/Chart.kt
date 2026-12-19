@@ -64,6 +64,7 @@ internal data class ChartLabel(
 /**
  * Tap or drag to select a mark. Its value replaces [summary], clear of the finger.
  *
+ * @param shaded parts to mark as missing, from 0 to 1 across the chart
  * @param trend the line to draw in a [ChartType.LINE] chart, which turns the marks into faint dots
  */
 @Composable
@@ -78,6 +79,7 @@ internal fun ChartCard(
     note: String? = null,
     tickText: (Int) -> String = { "%,d".format(it) },
     trend: List<List<Mark>>? = null,
+    shaded: List<ClosedFloatingPointRange<Float>> = emptyList(),
 ) {
     val marks = remember(groups) { groups.flatten() }
     var selected by remember(groups) { mutableStateOf<Mark?>(null) }
@@ -116,6 +118,14 @@ internal fun ChartCard(
 
                 fun x(mark: Mark) = plot.left + mark.x * plot.width
 
+                for (part in shaded) {
+                    val width = (part.endInclusive - part.start) * plot.width
+                    drawRect(
+                        colors.outlineVariant.copy(alpha = 0.35f),
+                        Offset(plot.left + part.start * plot.width, plot.top),
+                        Size(width, plot.height),
+                    )
+                }
                 for (tick in axis.ticks) {
                     drawLine(colors.outlineVariant, Offset(plot.left, y(tick)), Offset(plot.right, y(tick)), 1.dp.toPx())
                     val text = measurer.measure(tickText(tick), textStyle)

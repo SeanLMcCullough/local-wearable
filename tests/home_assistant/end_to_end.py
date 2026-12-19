@@ -258,5 +258,11 @@ async def main():
             assert (await state("samantha_ring_heart_rate"))["state"] == "55"
             print("ok  deleting a device deletes that person's data and nobody else's")
 
+            stale = batch("02:00:00:00:00:0C", ("steps", now - 3 * 86400, 900))
+            assert (await upload(sam, stale))[0] == 200
+            await until(lambda: state("samantha_ring_steps_today_2"), "an unworn ring")
+            assert (await state("samantha_ring_steps_today_2"))["state"] == "unknown"
+            print("ok  a ring that hasn't been worn today says unknown, not 0")
+
 
 asyncio.run(main())

@@ -31,7 +31,7 @@ class HistoryTest {
     fun `a day adds up steps by local hour`() {
         val steps = listOf(reading(date, 0, 0, 5), reading(date, 9, 1, 10), reading(date, 9, 59, 20), reading(date, 23, 59, 7))
         val bars = historyOf(Span.DAY, date, true, sydney, emptyList(), steps).stepBars
-        assertEquals(mapOf(0 to 5, 9 to 30, 23 to 7), bars.filter { it.value > 0 }.associate { it.start.hour to it.value })
+        assertEquals(mapOf(0 to 5, 9 to 30, 23 to 7), bars.filter { (it.value ?: 0) > 0 }.associate { it.start.hour to it.value })
     }
 
     @Test
@@ -40,7 +40,7 @@ class HistoryTest {
         val readings = listOf(reading(sunday, 1, 0, 60), reading(sunday, 12, 0, 70), reading(sunday, 23, 30, 90))
         val week = historyOf(Span.WEEK, sunday.plusDays(1), true, sydney, readings, readings)
         assertEquals(LocalDate.of(2026, 3, 31), week.first)
-        assertEquals(listOf(0, 0, 0, 0, 0, 220, 0), week.stepBars.map { it.value })
+        assertEquals(listOf(null, null, null, null, null, 220, null), week.stepBars.map { it.value })
         assertEquals(HeartRateRange(sunday.atStartOfDay(sydney), low = 60, typical = 70, high = 90), week.heartRateRanges[5])
         assertNull(week.heartRateRanges[6])
     }
@@ -53,6 +53,61 @@ class HistoryTest {
         assertEquals(listOf(500, 2000), year.stepBars.takeLast(2).map { it.value })
         assertEquals(listOf(500, 3000), year.heartRateRanges.takeLast(2).map { it?.high })
         assertEquals(364, year.nights.size)
+    }
+
+    /** A reading every 5 minutes, as when the ring is worn. */
+    private fun worn(
+        day: LocalDate,
+        from: Int,
+        until: Int,
+    ) = (from * 12 until until * 12).map { reading(day, it / 12, it % 12 * 5, 60) }
+
+    @Test
+    fun `an hour without steps is zero if the ring was worn, and unknown if not`() {
+        val day = historyOf(Span.DAY, date, false, sydney, worn(date, 8, 12), listOf(reading(date, 9, 0, 50)))
+        assertEquals(listOf(null, 0, 50, 0, 0, null), day.stepBars.subList(7, 13).map { it.value })
+        assertEquals(50, day.stepsPerDay)
+        assertEquals(240, day.wornMinutes)
+        assertEquals(listOf(0f..8 / 24f, 12 / 24f..1f), day.notWorn)
+    }
+
+    @Test
+    fun `a day that isn't over yet is only shaded up to the last reading`() {
+        val today = historyOf(Span.DAY, date, true, sydney, worn(date, 0, 6), emptyList())
+        assertEquals(emptyList(), today.notWorn)
+        assertEquals(0, today.stepsPerDay)
+    }
+
+    @Test
+    fun `nothing is shaded from before there was a ring`() {
+        val first = reading(date, 12, 0, 60)
+        val day = historyOf(Span.DAY, date, true, sydney, worn(date, 12, 15), emptyList(), ringSince = first.at)
+        assertEquals(emptyList(), day.notWorn)
+        assertEquals(
+            emptyList(),
+            historyOf(Span.WEEK, date, true, sydney, worn(date, 0, 15), emptyList(), ringSince = reading(date, 0, 0, 60).at).notWorn,
+        )
+        assertNull(historyOf(Span.DAY, date.minusDays(1), false, sydney, emptyList(), emptyList(), ringSince = first.at).stepsPerDay)
+    }
+
+    @Test
+    fun `today only counts towards the average when there is nothing else`() {
+        val yesterday = date.minusDays(1)
+        val steps = listOf(reading(yesterday, 9, 0, 8000), reading(date, 9, 0, 2000))
+        val both = historyOf(Span.WEEK, date, true, sydney, worn(yesterday, 0, 24) + worn(date, 0, 12), steps)
+        assertEquals(8000, both.stepsPerDay)
+        assertEquals(2000, historyOf(Span.WEEK, date, true, sydney, worn(date, 0, 12), steps.drop(1)).stepsPerDay)
+    }
+
+    @Test
+    fun `averages leave out days when the ring was mostly off`() {
+        val yesterday = date.minusDays(1)
+        val heartRate = worn(yesterday, 7, 22) + worn(date, 8, 9)
+        val steps = listOf(reading(yesterday, 9, 0, 8000), reading(date, 8, 30, 100))
+        val week = historyOf(Span.WEEK, date, true, sydney, heartRate, steps)
+        assertEquals(8000, week.stepsPerDay)
+        assertEquals(listOf(8000, 100), week.stepBars.takeLast(2).map { it.value })
+        assertEquals(5, week.notWorn.size)
     }
 
     @Test

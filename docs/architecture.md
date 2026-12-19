@@ -69,6 +69,10 @@ the ring's announced totals match. The next sync rereads every day since the las
 "Share debug log" exports it with phone details. Never log readings; ring addresses are
 masked. Frames the app can't decode are logged raw.
 
+**Not worn is not zero.** The ring doesn't say whether it is worn, but it reads heart rate every few
+minutes when it is, so over 15 minutes without a reading means it was off. Totals for such times are
+missing, not 0, on the phone and in HA. Averages use days worn for at least 10 hours if there are any.
+
 **Energy is estimated on the phone.** Resting energy comes from the profile. Active energy
 takes, for each minute, the higher of a step-based and a heart-rate-based estimate, because
 walking raises both. Heart rate counts only above 40% of heart rate reserve, and only for two

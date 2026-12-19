@@ -191,6 +191,10 @@ abstract class WearableDao {
     @Transaction
     open suspend fun addMissing(readings: List<Reading>) = readings.forEach { addIfMissing(it.ring, it.metric, it.at, it.value) }
 
+    /** When the first reading of all was taken. */
+    @Query("SELECT MIN(at) FROM reading")
+    abstract suspend fun firstAt(): Long?
+
     @Query("SELECT COUNT(*) FROM reading")
     abstract suspend fun count(): Int
 

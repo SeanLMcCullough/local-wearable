@@ -52,7 +52,9 @@ class ReadingsWidget : AppWidgetProvider() {
             val ring = dao.ring()
             val heartRate = if (ring == null) null else dao.latest(Metric.HEART_RATE)
             val midnight = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
-            val steps = if (ring == null) null else dao.total(Metric.STEPS, midnight)
+            // Nothing since midnight means the ring wasn't worn, not that nobody walked.
+            val wasWorn = heartRate != null && heartRate.at >= midnight
+            val steps = if (ring == null) null else dao.total(Metric.STEPS, midnight).takeIf { it > 0 || wasWorn }
             val nothing = context.getString(R.string.widget_nothing)
             val open =
                 PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)

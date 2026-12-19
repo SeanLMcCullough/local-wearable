@@ -8,9 +8,6 @@ In rough order. Nothing here is promised.
   Home Assistant.
 - **Detailed sleep recording:** an 8 to 10 hour session with more frequent readings and a full report.
   Starts with tests on a real ring. See the [plan](sleep-recording.md).
-- **Not worn is not zero:** work out when the ring was off from missing heart rate readings. Show those
-  times as gaps, leave those days out of averages, and make Home Assistant's daily totals unknown
-  instead of 0 when there is nothing to go on.
 
 ## Later
 
@@ -18,7 +15,7 @@ In rough order. Nothing here is promised.
   groundwork with detailed sleep recording.
 - **Longer baseline:** learn what is usual over 28 days, and point out when several signs change together,
   such as a higher overnight heart rate with worse sleep. It can say "this is unusual for you". It must
-  not say "you are getting sick". Needs about four weeks of data to test, and "not worn" first.
+  not say "you are getting sick". Needs about four weeks of data to test.
 - **Sleep regularity and social jetlag:** how consistent sleep times are, and how far they move between work
   days and free days. Uses start and end times, which are more trustworthy than stages. Needs a week or
   two of nights, and a way to say which days are free.
@@ -34,7 +31,8 @@ In rough order. Nothing here is promised.
 
 ## Needs investigating
 
-- **Ring as a remote control:** the ring offers the standard Bluetooth input service (HID), but we don't know
-  what it sends, or which gesture sends it. Android keeps that service to itself, so the app can't read
+- **Ring as a remote control:** JRing can use the ring as a remote, and the ring offers the standard
+  Bluetooth input service (HID). We don't know what it sends, which gesture sends it, or whether a command
+  has to switch it on first, which would need approval under the ring safety rules. Android keeps that service to itself, so the app can't read
   it. It might work by pairing the ring as an input device, with Android passing on its key presses.
   First find out, without writing to that service, what happens when the ring is paired that way.

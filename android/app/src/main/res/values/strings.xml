@@ -26,6 +26,9 @@
     <string name="value_at">%1$s, %2$s</string>
     <string name="day_range">%1$s: %2$d to %3$d bpm, typically %4$d</string>
     <string name="heart_rate_summary">%1$d to %2$d bpm, typically %3$d</string>
+    <string name="ring_worn">Ring worn for %1$s</string>
+    <string name="not_worn_note">Shaded parts are when the ring wasn\'t worn.</string>
+    <string name="not_worn_today">Nothing from the ring yet today.</string>
     <string name="trend_note">Dots are single readings, and some can be well off. The line follows the middle of every five.</string>
     <string name="range_note">Bars run from each day\'s lowest to highest reading. Dots show the typical one.</string>
     <string name="steps_per_day">%1$,d a day on average</string>

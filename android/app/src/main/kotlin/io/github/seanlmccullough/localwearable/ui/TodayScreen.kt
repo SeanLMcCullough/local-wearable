@@ -142,7 +142,9 @@ private fun Summary(
         today.heartRate?.let { Text(stringResource(R.string.measured_at, formatTime(it.at))) }
         today.heartRateRange?.let { Text(stringResource(R.string.range_today, it.min, it.max)) }
     }
-    MetricCard(R.string.steps, "%,d".format(today.steps))
+    MetricCard(R.string.steps, today.steps?.let { "%,d".format(it) }) {
+        if (today.steps == null) Text(stringResource(R.string.not_worn_today))
+    }
     EnergyCard(today.energy, onAddProfile)
     MetricCard(R.string.blood_oxygen, today.bloodOxygen?.let { stringResource(R.string.percent, it.value) }) {
         today.bloodOxygen?.let { Text(stringResource(R.string.measured_at, formatTime(it.at))) }
@@ -206,8 +208,9 @@ private fun EnergyCard(
         }
         return
     }
-    MetricCard(R.string.energy, energyText(energy.unit, energy.resting + energy.active)) {
-        Text(stringResource(R.string.energy_active, energyText(energy.unit, energy.active)))
+    MetricCard(R.string.energy, energyText(energy.unit, energy.resting + (energy.active ?: 0))) {
+        val active = energy.active?.let { energyText(energy.unit, it) } ?: stringResource(R.string.no_data).lowercase()
+        Text(stringResource(R.string.energy_active, active))
         Text(stringResource(R.string.energy_resting, energyText(energy.unit, energy.resting)))
         Text(stringResource(R.string.energy_estimate), style = MaterialTheme.typography.bodySmall)
     }

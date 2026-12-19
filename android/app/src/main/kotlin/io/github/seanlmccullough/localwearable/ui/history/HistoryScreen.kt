@@ -83,6 +83,7 @@ private fun HistoryScreen(
         style = MaterialTheme.typography.headlineSmall,
         modifier = Modifier.semantics { heading() },
     )
+    if (history.span == Span.DAY && history.wornMinutes > 0) Text(stringResource(R.string.ring_worn, durationText(history.wornMinutes)))
     when (history.span) {
         Span.DAY -> SleepChart(history.nights.single(), history.zone)
         else -> SleepTrendChart(history)
@@ -165,11 +166,12 @@ private fun HeartRateChart(history: History) {
         note =
             when {
                 !hasData -> null
-                history.span == Span.DAY -> stringResource(R.string.trend_note)
-                history.span == Span.YEAR -> stringResource(R.string.range_note_weeks)
-                else -> stringResource(R.string.range_note)
+                history.span == Span.DAY -> withShading(history, R.string.trend_note)
+                history.span == Span.YEAR -> withShading(history, R.string.range_note_weeks)
+                else -> withShading(history, R.string.range_note)
             },
         trend = trend,
+        shaded = history.notWorn,
     )
 }
 
@@ -224,6 +226,7 @@ private fun StepsChart(history: History) {
         title = R.string.steps,
         history = history,
         bars = history.stepBars,
+        perDay = history.stepsPerDay,
         format = { resources.getQuantityString(R.plurals.step_count, it, it) },
         average = { resources.getString(R.string.steps_per_day, it) },
     )
@@ -240,6 +243,7 @@ private fun ActiveEnergyChart(
         title = R.string.active_energy,
         history = history,
         bars = energy.bars,
+        perDay = energy.perDay,
         format = format,
         average = { resources.getString(R.string.energy_per_day, format(it)) },
         note = R.string.active_energy_note,
@@ -251,6 +255,7 @@ private fun BarChart(
     title: Int,
     history: History,
     bars: List<Bar>,
+    perDay: Int?,
     format: (Int) -> String,
     average: (Int) -> String,
     note: Int? = null,
@@ -262,31 +267,46 @@ private fun BarChart(
             listOf(
                 bars.mapIndexed { i, bar ->
                     val time = if (history.span == Span.DAY) bar.start.format(hour) else barName(history.span, bar.start, resources)
-                    Mark((i + 0.5f) / bars.size, bar.value, resources.getString(R.string.value_at, format(bar.value), time))
+                    val text = bar.value?.let(format) ?: resources.getString(R.string.no_data)
+                    Mark((i + 0.5f) / bars.size, bar.value ?: 0, resources.getString(R.string.value_at, text, time))
                 },
             )
         }
-    val total = bars.sumOf { it.value }
+    val highest = bars.maxOf { it.value ?: 0 }
     ChartCard(
         title = stringResource(title),
         summary =
             when {
-                total == 0 -> stringResource(R.string.no_data)
-                history.span == Span.DAY -> format(total)
-                else -> average(total / bars.count { it.value > 0 })
+                perDay == null -> stringResource(R.string.no_data)
+                history.span == Span.DAY -> format(perDay)
+                else -> average(perDay)
             },
         type = ChartType.BARS,
         groups = groups,
-        axis = if (total == 0) null else Axis.fromZero(bars.maxOf { it.value }),
+        axis = if (perDay == null) null else Axis.fromZero(highest),
         slots = bars.size,
         labels = timeLabels(history),
         note =
-            listOfNotNull(note, R.string.weekly_average_note.takeIf { history.span == Span.YEAR })
-                .takeIf { total > 0 && it.isNotEmpty() }
-                ?.map { stringResource(it) }
-                ?.joinToString(" "),
+            if (perDay == null) {
+                null
+            } else {
+                withShading(history, note, R.string.weekly_average_note.takeIf { history.span == Span.YEAR })
+            },
+        shaded = history.notWorn,
     )
 }
+
+/** Joins up [notes], and explains the shading if there is any. */
+@Composable
+private fun withShading(
+    history: History,
+    vararg notes: Int?,
+): String? =
+    (notes.toList() + R.string.not_worn_note.takeIf { history.notWorn.isNotEmpty() })
+        .filterNotNull()
+        .takeIf { it.isNotEmpty() }
+        ?.map { stringResource(it) }
+        ?.joinToString(" ")
 
 /** What to call a bar that covers a day or a week. */
 private fun barName(

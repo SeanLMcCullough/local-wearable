@@ -38,12 +38,14 @@ class Statistic:
     unit: str
     unit_class: str | None = None
     is_total: bool = False
+    zero_if: str | None = None
+    """A metric whose readings show that an hour without any of this one was really zero."""
 
 
 STATISTICS = {
     HEART_RATE: Statistic("heart rate", "bpm"),
     BLOOD_OXYGEN: Statistic("blood oxygen", PERCENTAGE, unit_class="unitless"),
-    STEPS: Statistic("steps", "steps", is_total=True),
+    STEPS: Statistic("steps", "steps", is_total=True, zero_if=HEART_RATE),
     ACTIVE_ENERGY: Statistic(
         "active energy", UnitOfEnergy.KILO_JOULE, unit_class="energy", is_total=True
     ),
@@ -57,7 +59,8 @@ class Snapshot:
     wearable: Wearable
     heart_rate: Reading | None
     blood_oxygen: Reading | None
-    steps_today: int
+    steps_today: int | None
+    """None if the ring hasn't been worn yet today, which is different from 0."""
     active_energy_today: int | None
     """In kJ. None unless the person sends energy estimates."""
     metrics: tuple[str, ...]
@@ -104,6 +107,11 @@ class Hub:
                 last_sync,
             )
             changed = await self.hass.async_add_executor_job(self.store.add, wearable.id, readings)
+            if HEART_RATE in changed and wearable.id in self.snapshots:
+                # Knowing when the ring was worn can turn missing hours of steps into zeros.
+                if STEPS in self.snapshots[wearable.id].metrics:
+                    since = changed[HEART_RATE]
+                    changed[STEPS] = min(since, changed.get(STEPS, since))
             for metric, since in changed.items():
                 await self._async_import_statistics(wearable, metric, since)
             await self._async_publish(wearable)
@@ -127,13 +135,18 @@ class Hub:
         midnight = int(dt_util.start_of_local_day().timestamp())
 
         def read() -> Snapshot:
+
+            def today(metric: str) -> int | None:
+                known = self.store.has_any(wearable.id, (HEART_RATE, STEPS, metric), midnight)
+                return self.store.total(wearable.id, metric, midnight) if known else None
+
             sends_energy = self.store.latest(wearable.id, ACTIVE_ENERGY) is not None
             return Snapshot(
                 wearable,
                 self.store.latest(wearable.id, HEART_RATE),
                 self.store.latest(wearable.id, BLOOD_OXYGEN),
-                self.store.total(wearable.id, STEPS, midnight),
-                self.store.total(wearable.id, ACTIVE_ENERGY, midnight) if sends_energy else None,
+                today(STEPS),
+                today(ACTIVE_ENERGY) if sends_energy else None,
                 tuple(m for m in STATISTICS if self.store.latest(wearable.id, m)),
             )
 
@@ -144,7 +157,9 @@ class Hub:
         statistic = STATISTICS.get(metric)
         if statistic is None:
             return
-        hours = await self.hass.async_add_executor_job(self.store.hours, wearable.id, metric, since)
+        hours = await self.hass.async_add_executor_job(
+            self.store.hours, wearable.id, metric, since, statistic.zero_if
+        )
         metadata = StatisticMetaData(
             mean_type=StatisticMeanType.NONE
             if statistic.is_total

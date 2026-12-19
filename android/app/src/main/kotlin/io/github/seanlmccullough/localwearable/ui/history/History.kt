@@ -1,6 +1,8 @@
 package io.github.seanlmccullough.localwearable.ui.history
 
+import io.github.seanlmccullough.localwearable.data.LONGEST_PAUSE
 import io.github.seanlmccullough.localwearable.data.Reading
+import io.github.seanlmccullough.localwearable.data.WornTime
 import io.github.seanlmccullough.localwearable.energy.EnergyUnit
 import io.github.seanlmccullough.localwearable.overview.Night
 import io.github.seanlmccullough.localwearable.overview.nightIn
@@ -26,16 +28,21 @@ enum class Span(
     YEAR(364, 7),
 }
 
-/** When one covers several days, [value] is the average for the days that have any. */
+/**
+ * When one covers several days, [value] is a day's average. It is null if the ring wasn't worn, which
+ * is different from 0.
+ */
 data class Bar(
     val start: ZonedDateTime,
-    val value: Int,
+    val value: Int?,
 )
 
 /** Energy above resting, in [unit]. */
 data class EnergyBars(
     val unit: EnergyUnit,
     val bars: List<Bar>,
+    /** The average day, or the total if there is only one. */
+    val perDay: Int? = null,
 )
 
 /** Heart rate over one bar. */
@@ -59,6 +66,11 @@ data class History(
     val activeEnergy: EnergyBars? = null,
     /** One for each day, oldest first, or null for days without sleep. */
     val nights: List<Night?> = emptyList(),
+    /** The average day, or the total if there is only one. Null if the ring wasn't worn. */
+    val stepsPerDay: Int? = null,
+    private val worn: WornTime = WornTime(emptyList()),
+    /** The first reading there has ever been. Before it, there was no ring to wear. */
+    private val ringSince: Long = 0,
 ) {
     private val start = first.atStartOfDay(zone).toEpochSecond()
     private val end = last.plusDays(1).atStartOfDay(zone).toEpochSecond()
@@ -69,6 +81,33 @@ data class History(
             val until = stepBars.getOrNull(i + 1)?.start?.toEpochSecond() ?: end
             val values = heartRate.between(bar.start.toEpochSecond(), until).map { it.value }.sorted()
             if (values.isEmpty()) null else HeartRateRange(bar.start, values.first(), values[values.size / 2], values.last())
+        }
+
+    val wornMinutes: Int = (worn.seconds(start, end) / 60).toInt()
+
+    /** Parts of the chart where the ring wasn't worn, from 0 to 1. Leaves out what hasn't been synced yet. */
+    val notWorn: List<ClosedFloatingPointRange<Float>> =
+        worn.run {
+            val knownUntil = if (isLatest) spans.lastOrNull()?.until ?: start else end
+            val from = maxOf(start, ringSince)
+            when {
+                knownUntil <= from -> {
+                    emptyList()
+                }
+
+                span == Span.DAY -> {
+                    gaps(from, knownUntil).map { position(Instant.ofEpochSecond(it.from))..position(Instant.ofEpochSecond(it.until)) }
+                }
+
+                else -> {
+                    val width = 1f / stepBars.size
+                    stepBars.mapIndexedNotNull { i, bar ->
+                        val isKnown =
+                            bar.start.toEpochSecond() < knownUntil && (stepBars.getOrNull(i + 1)?.start?.toEpochSecond() ?: end) > from
+                        if (bar.value == null && isKnown) i * width..(i + 1) * width else null
+                    }
+                }
+            }
         }
 
     /** Where [at] falls between the ends of the chart, from 0 to 1. */
@@ -85,6 +124,7 @@ fun historyOf(
     /** The unit to show, and kcal for each minute. */
     active: Pair<EnergyUnit, Map<Long, Double>>? = null,
     sleep: List<Reading> = emptyList(),
+    ringSince: Long = 0,
 ): History {
     val first = last.minusDays(span.days - 1)
     val starts =
@@ -95,37 +135,78 @@ fun historyOf(
         }
     val ends = starts.drop(1) + last.plusDays(1).atStartOfDay(zone)
 
-    /** Adds up each bar, or averages it over the days that have anything. */
-    fun bars(total: (from: Long, until: Long) -> Double): List<Pair<ZonedDateTime, Double>> =
-        starts.zip(ends) { start, end ->
-            if (span.daysPerBar == null || span.daysPerBar == 1L) return@zip start to total(start.toEpochSecond(), end.toEpochSecond())
-            val daily =
-                days(start.toLocalDate(), end.toLocalDate().minusDays(1))
-                    .map { total(it.atStartOfDay(zone).toEpochSecond(), it.plusDays(1).atStartOfDay(zone).toEpochSecond()) }
-                    .filter { it > 0 }
-            start to if (daily.isEmpty()) 0.0 else daily.average()
-        }
-    val stepBars =
-        bars {
-            from,
-            until,
-            ->
-            steps.between(from, until).sumOf { it.value }.toDouble()
-        }.map { (start, count) -> Bar(start, count.roundToInt()) }
+    val worn = WornTime.of(heartRate, steps)
+    val stepTotals = totals(span, starts, ends, worn, isLatest) { from, until -> steps.between(from, until).sumOf { it.value }.toDouble() }
+    val stepBars = starts.zip(stepTotals.bars) { start, count -> Bar(start, count?.roundToInt()) }
     val energy =
         active?.let { (unit, kcalByMinute) ->
             val sorted = TreeMap(kcalByMinute)
-            val energyBars =
-                bars { from, until -> sorted.subMap(from / 60, until / 60).values.sum() }
-                    .map { (start, kcal) -> Bar(start, unit.fromKcal(kcal)) }
-            EnergyBars(unit, energyBars)
+            val energyTotals =
+                totals(span, starts, ends, worn, isLatest) { from, until -> sorted.subMap(from / 60, until / 60).values.sum() }
+            val energyBars = starts.zip(energyTotals.bars) { start, kcal -> Bar(start, kcal?.let(unit::fromKcal)) }
+            EnergyBars(unit, energyBars, energyTotals.perDay?.let(unit::fromKcal))
         }
     val nights =
         days(first, last).map {
             val window = nightWindow(it, zone)
             nightIn(sleep.between(window.first, window.last + 1), window)
         }
-    return History(span, first, last, zone, isLatest, heartRate, stepBars, energy, nights)
+    return History(span, first, last, zone, isLatest, heartRate, stepBars, energy, nights, stepTotals.perDay?.roundToInt(), worn, ringSince)
+}
+
+/** Null where the ring wasn't worn. */
+private class Totals(
+    val bars: List<Double?>,
+    val perDay: Double?,
+)
+
+/** Days worn for less than this, and today, would pull averages down. They only count if there is nothing better. */
+private val FULL_DAY = Duration.ofHours(10).seconds
+
+/** Adds [amount] up over each bar, or averages it over the bar's days if it covers several. */
+private fun totals(
+    span: Span,
+    starts: List<ZonedDateTime>,
+    ends: List<ZonedDateTime>,
+    worn: WornTime,
+    isLatest: Boolean,
+    amount: (from: Long, until: Long) -> Double,
+): Totals {
+    if (span.daysPerBar == null) {
+        val hours =
+            starts.zip(ends) { start, end ->
+                val (from, until) = start.toEpochSecond() to end.toEpochSecond()
+                if (worn.seconds(from, until) > 0) amount(from, until) else null
+            }
+        return Totals(hours, perDay = hours.filterNotNull().takeIf { it.isNotEmpty() }?.sum())
+    }
+
+    class Day(
+        val isFull: Boolean,
+        val amount: Double,
+    )
+
+    fun average(days: List<Day?>): Double? {
+        val known = days.filterNotNull()
+        return known
+            .filter { it.isFull }
+            .ifEmpty { known }
+            .takeIf { it.isNotEmpty() }
+            ?.map { it.amount }
+            ?.average()
+    }
+    val zone = starts.first().zone
+    val last = ends.last().toLocalDate().minusDays(1)
+    val days =
+        days(starts.first().toLocalDate(), last).map {
+            val from = it.atStartOfDay(zone).toEpochSecond()
+            val until = it.plusDays(1).atStartOfDay(zone).toEpochSecond()
+            val seconds = worn.seconds(from, until)
+            // Today isn't over, so it can't be compared with whole days.
+            val isFull = seconds >= FULL_DAY && !(isLatest && it == last)
+            if (seconds > 0) Day(isFull, amount(from, until)) else null
+        }
+    return Totals(days.chunked(span.daysPerBar.toInt()).map(::average), average(days))
 }
 
 private fun days(
@@ -148,9 +229,6 @@ internal fun List<Reading>.between(
     fun firstAt(time: Long) = binarySearch { if (it.at < time) -1 else 1 }.inv()
     return subList(firstAt(from), firstAt(until))
 }
-
-/** The ring reads every 4 to 6 minutes, so a longer pause means readings were missed. */
-private val LONGEST_PAUSE: Duration = Duration.ofMinutes(15)
 
 /** Splits readings where some are missing, so charts don't draw a line across the gap. */
 internal fun splitAtGaps(readings: List<Reading>): List<List<Reading>> {

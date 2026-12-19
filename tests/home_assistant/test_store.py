@@ -58,6 +58,25 @@ def test_late_readings_change_later_running_totals(store):
     ]
 
 
+def test_hours_when_worn_without_steps_are_zero(store):
+    ring = add_wearable(store).id
+    store.add(ring, [steps(HOUR, 10), Reading("heart_rate", HOUR + 3700, 60)])
+    assert [h.total for h in store.hours(ring, "steps", HOUR)] == [10]
+    hours = store.hours(ring, "steps", HOUR, "heart_rate")
+    assert [(h.start - HOUR, h.total, h.running_total) for h in hours] == [
+        (0, 10, 10),
+        (3600, 0, 10),
+    ]
+
+
+def test_knows_whether_there_is_anything_since(store):
+    ring = add_wearable(store).id
+    store.add(ring, [steps(HOUR, 10)])
+    assert store.has_any(ring, ("heart_rate", "steps"), HOUR)
+    assert not store.has_any(ring, ("heart_rate", "steps"), HOUR + 1)
+    assert not store.has_any(ring, ("heart_rate",), HOUR)
+
+
 def test_deleting_removes_only_that_wearable(store):
     first, second = add_wearable(store).id, add_wearable(store, user="other").id
     for ring in (first, second):

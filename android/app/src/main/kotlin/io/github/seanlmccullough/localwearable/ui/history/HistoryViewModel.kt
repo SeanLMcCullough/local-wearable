@@ -46,7 +46,7 @@ class HistoryViewModel(
                 ) { heartRate, steps, sleep, profile ->
                     val active =
                         profile?.let { it.unit to activeByMinute(it, from, until, heartRate, steps, sleep) }
-                    historyOf(span, last, pages == 0L, zone, heartRate, steps, active, sleep)
+                    historyOf(span, last, pages == 0L, zone, heartRate, steps, active, sleep, dao.firstAt() ?: Long.MAX_VALUE)
                 }
             }.flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

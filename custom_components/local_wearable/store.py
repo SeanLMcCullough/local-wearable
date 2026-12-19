@@ -157,8 +157,26 @@ class Store:
                 (wearable_id, metric, since),
             ).fetchone()[0]
 
-    def hours(self, wearable_id: int, metric: str, since: int) -> list[Hour]:
-        """Every hour with readings, from the one containing `since`."""
+    def has_any(self, wearable_id: int, metrics: Iterable[str], since: int) -> bool:
+        wanted = tuple(metrics)
+        marks = ", ".join("?" * len(wanted))
+        with self._lock:
+            return bool(
+                self._db.execute(
+                    f"SELECT EXISTS (SELECT 1 FROM reading "
+                    f"WHERE wearable = ? AND metric IN ({marks}) AND at >= ?)",
+                    (wearable_id, *wanted, since),
+                ).fetchone()[0]
+            )
+
+    def hours(
+        self, wearable_id: int, metric: str, since: int, zero_if: str | None = None
+    ) -> list[Hour]:
+        """Every hour with readings, from the one containing `since`.
+
+        With `zero_if`, hours that only have readings of that metric are included as zero: the
+        ring was worn, but there was nothing to count.
+        """
         first = since - since % HOUR
         with self._lock:
             running = self._db.execute(
@@ -168,9 +186,11 @@ class Store:
             ).fetchone()[0]
             rows = self._db.execute(
                 "SELECT at - at % 3600 AS start, AVG(value) AS mean, MIN(value) AS low, "
-                "MAX(value) AS high, SUM(value) AS total FROM reading "
-                "WHERE wearable = ? AND metric = ? AND at >= ? GROUP BY start ORDER BY start",
-                (wearable_id, metric, first),
+                "MAX(value) AS high, SUM(value) AS total FROM ("
+                "SELECT at, value FROM reading WHERE wearable = ? AND metric = ? AND at >= ? "
+                "UNION ALL SELECT at, 0 FROM reading WHERE wearable = ? AND metric = ? AND at >= ?"
+                ") GROUP BY start ORDER BY start",
+                (wearable_id, metric, first, wearable_id, zero_if, first),
             ).fetchall()
         hours = []
         for row in rows:

@@ -107,11 +107,23 @@ class OverviewTest {
     @Test
     fun `steps are compared at the same time of day, and only with days the ring was worn`() {
         val days = (0L..3L).map { today.minusDays(it) }
-        val steps = days.flatMap { listOf(steps(it, "09:00", 3000), steps(it, "20:00", 9000)) }
-        val worn = days.flatMap { heartRate(it, 55) }
+        val steps = days.flatMap { listOf(steps(it, "09:00", 3000), steps(it, "20:00", 9000)) }.sortedBy { it.at }
+        val worn = days.flatMap { heartRate(it, 55) }.sortedBy { it.at }
         val insight = overviewOf(at(today, "12:00"), brisbane, worn, steps, emptyList()).last()
         assertEquals(Insight(Topic.STEPS, 3000, usual = 3000), insight)
         assertEquals(Comparison.SAME, insight.comparison)
+    }
+
+    @Test
+    fun `days when the ring was mostly off are not used as usual`() {
+        fun wornFor(
+            day: LocalDate,
+            readings: Int,
+        ) = List(readings) { Reading(1, Metric.HEART_RATE, at(day, "07:00").epochSecond + it * 300, 60) }
+        val days = (0L..3L).map { today.minusDays(it) }
+        val steps = days.map { steps(it, "09:00", 3000) }.sortedBy { it.at }
+        val barelyWorn = days.flatMap { wornFor(it, if (it == today) 60 else 6) }.sortedBy { it.at }
+        assertEquals(emptyList(), overviewOf(at(today, "12:00"), brisbane, barelyWorn, steps, emptyList()))
     }
 
     @Test

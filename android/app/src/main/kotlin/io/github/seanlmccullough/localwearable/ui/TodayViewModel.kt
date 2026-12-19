@@ -58,7 +58,8 @@ data class Today(
     val ring: Ring?,
     val heartRate: Reading?,
     val heartRateRange: Range?,
-    val steps: Int,
+    /** Null if the ring hasn't been worn yet today, or hasn't synced since. */
+    val steps: Int?,
     val bloodOxygen: Reading?,
     /** Null without a ring. */
     val sync: SyncStatus?,
@@ -72,7 +73,8 @@ data class Today(
 data class EnergyToday(
     val unit: EnergyUnit,
     val resting: Int,
-    val active: Int,
+    /** Null if the ring hasn't been worn yet today. */
+    val active: Int?,
 )
 
 class TodayViewModel(
@@ -142,8 +144,9 @@ class TodayViewModel(
             if (profile == null) return@combine null
             val estimator = dao.estimator(profile, until = now.epochSecond)
             val resting = estimator.restingPerMinute * (now.epochSecond - midnight) / 60
-            val active = estimator.activeByMinute(heartRate, steps, sleep).values.sum()
-            EnergyToday(profile.unit, profile.unit.fromKcal(resting), profile.unit.fromKcal(active))
+            val wasWorn = heartRate.isNotEmpty() || steps.isNotEmpty()
+            val active = if (wasWorn) estimator.activeByMinute(heartRate, steps, sleep).values.sum() else null
+            EnergyToday(profile.unit, profile.unit.fromKcal(resting), active?.let(profile.unit::fromKcal))
         }
 
     /** Compares the day starting at [midnight] with the days before it. */
@@ -170,7 +173,8 @@ class TodayViewModel(
                     dao.observeTotal(Metric.STEPS, since),
                     tasks,
                 ) { ring, (heartRate, bloodOxygen), range, steps, (sync, measure) ->
-                    Today(ring, heartRate, range, steps, bloodOxygen, sync, measure)
+                    val wasWorn = range != null || steps > 0
+                    Today(ring, heartRate, range, steps.takeIf { wasWorn }, bloodOxygen, sync, measure)
                 }.combine(energySince(since)) { today, energy -> today.copy(energy = energy) }
                     .combine(overviewAt(since)) { today, overview -> today.copy(overview = overview) }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

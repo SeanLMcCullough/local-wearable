@@ -1,6 +1,7 @@
 package io.github.seanlmccullough.localwearable.overview
 
 import io.github.seanlmccullough.localwearable.data.Reading
+import io.github.seanlmccullough.localwearable.data.WornTime
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -49,6 +50,7 @@ data class Insight(
 
 const val DAYS_COMPARED = 14L
 private const val FEWEST_DAYS = 3
+private const val HOUR = 3600L
 private const val FEWEST_NIGHT_READINGS = 12
 
 /** The ring has been seen reporting sleep up to 45 minutes late, so a night is summed up after that. */
@@ -64,6 +66,7 @@ fun overviewOf(
 ): List<Insight> {
     val local = now.atZone(zone)
     val today = local.toLocalDate()
+    val worn = WornTime.of(heartRate, steps)
     val earlier = (1..DAYS_COMPARED).map { today.minusDays(it) }
 
     fun insight(
@@ -89,9 +92,9 @@ fun overviewOf(
         insight(Topic.STEPS) { day ->
             val from = day.atStartOfDay(zone).toEpochSecond()
             val sameTime = day.atTime(local.toLocalTime()).atZone(zone).toEpochSecond()
-            // A day without any readings is one when the ring wasn't worn, not a day of rest.
-            val wasWorn = heartRate.any { it.at in from..sameTime }
-            if (wasWorn) steps.filter { it.at in from..sameTime }.sumOf { it.value } else null
+            // A day when the ring was off for much longer than today would make today look better than it is.
+            val enough = maxOf(HOUR, worn.seconds(today.atStartOfDay(zone).toEpochSecond(), now.epochSecond) * 6 / 10)
+            if (worn.seconds(from, sameTime) >= enough) steps.filter { it.at in from..sameTime }.sumOf { it.value } else null
         }
     // Steps already have their own card, so they only appear here as a comparison.
     return listOfNotNull(slept, atNight, walked?.takeIf { it.usual != null })
