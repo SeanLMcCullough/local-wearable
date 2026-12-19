@@ -16,6 +16,7 @@ pip install -e .[dev]
 | `ringtool history --day 0` | Steps, sleep and heart rate for a day (0 is today) |
 | `ringtool hr` | Live heart rate |
 | `ringtool measure spo2` | One-off measurement (`bp`, `spo2`, `stress`) |
+| `ringtool record mixed --minutes 10` | Record continuously (`hr`, `spo2`, `mixed`), then show how complete it was |
 
 The ring accepts one connection and advertises only briefly. If it isn't found,
 disconnect any phone app, then put the ring in its case and take it out again.

@@ -12,6 +12,7 @@ from bleak.exc import BleakError
 from dotenv import find_dotenv, load_dotenv
 
 from . import protocol
+from .record import record
 from .transport import Ring, open_ring
 
 CAPTURES = Path(__file__).resolve().parents[3] / "docs" / "fixtures" / "private"
@@ -31,6 +32,17 @@ async def ask(ring: Ring, frame: bytes, **collect) -> None:
 async def run(args: argparse.Namespace) -> None:
     address = os.environ.get("RING_ADDRESS") or None
     capture = CAPTURES / f"{datetime.now():%Y%m%d-%H%M%S}-{args.command}.jsonl"
+    if args.command == "record":
+        seconds = args.minutes * 60
+        result = await record(
+            lambda: open_ring(address, args.scan_timeout, capture),
+            args.mode,
+            seconds,
+            args.spo2_every,
+        )
+        print(json.dumps(result.summary(seconds), indent=2))
+        print(f"capture: {capture}", file=sys.stderr)
+        return
     async with open_ring(address, args.scan_timeout, capture) as ring:
         show(await ring.collect())  # status burst sent on subscribe
         match args.command:
@@ -81,6 +93,10 @@ def parser() -> argparse.ArgumentParser:
     measure = commands.add_parser("measure", help="combined measurement")
     measure.add_argument("mode", choices=[m for m in protocol.MEASURE_MODES if m != "off"])
     measure.add_argument("--seconds", type=float, default=90)
+    record_ = commands.add_parser("record", help="record for minutes or hours, then summarise")
+    record_.add_argument("mode", choices=["hr", "spo2", "mixed"])
+    record_.add_argument("--minutes", type=float, default=10)
+    record_.add_argument("--spo2-every", type=float, default=60, help="seconds, for mixed")
     return root
 
 

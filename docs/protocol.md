@@ -80,7 +80,8 @@ Seen on a real ring, but from few samples:
 - **Future blocks.** Step history for today ends with an all-zero block stamped 23:45 that
   evening. Drop blocks that start in the future.
 - **Live measurements.** `23 02` (SpO2) and `23 04` (stress) both gave a result after about
-  20 s, with the same fields filled in: HR, blood pressure, SpO2 and fatigue. Stress, sugar
+  20 s. Until then `24` arrives about once a second with every field zero, so blood oxygen is at best
+  one value per 20 s, not a stream. Both had the same fields filled in: HR, blood pressure, SpO2 and fatigue. Stress, sugar
   and HRV stayed zero in both, so this ring may not support them. Fatigue was 5 every time.
 - The last 7 bytes of `0C` change on every connection.
 - **Sleep.** On two rings, sleep blocks first appeared about three hours into the night, all at
