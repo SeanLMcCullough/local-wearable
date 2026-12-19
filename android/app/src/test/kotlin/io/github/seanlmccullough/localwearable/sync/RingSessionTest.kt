@@ -28,6 +28,7 @@ private class FakeRing(
     private val drift: Duration = Duration.ZERO,
     private val heartRateAt: List<Instant> = listOf(NOW - Duration.ofMinutes(5)),
     private val dropAfterReadings: Int? = null,
+    private val takesSettings: Boolean = true,
 ) : RingLink {
     override val frames = Channel<ByteArray>(Channel.UNLIMITED)
     val sent = mutableListOf<Command>()
@@ -61,7 +62,7 @@ private class FakeRing(
         val data = command.toByteArray()
         val today = data[1].toInt() == 0
         when (data[0].toInt()) {
-            0x01, 0x19 -> reply(data.joinToString("") { "%02x".format(it) })
+            0x01, 0x19 -> if (takesSettings) reply(data.joinToString("") { "%02x".format(it) })
             0x10 -> if (today) reply("10" + time(NOW - Duration.ofMinutes(10)) + "0007") else reply("90")
             0x16 -> if (today) sendHeartRate() else reply("16ff")
         }
@@ -85,7 +86,15 @@ private class FakeRing(
 
 class RingSessionTest {
     private val syncedRing =
-        Ring(ADDRESS, "Ring", clockOffsetSeconds = PLUS_10.totalSeconds, lastSyncedAt = NOW.epochSecond - 900, id = RING_ID)
+        Ring(
+            ADDRESS,
+            "Ring",
+            clockOffsetSeconds = PLUS_10.totalSeconds,
+            lastSyncedAt = NOW.epochSecond - 900,
+            id = RING_ID,
+            heartRateSetTo = 6,
+            heartRateSetAt = NOW.epochSecond - 86_400,
+        )
 
     private suspend fun sync(
         link: RingLink,
@@ -103,10 +112,11 @@ class RingSessionTest {
             val link = FakeRing()
             val result = sync(link, Ring(ADDRESS, "Ring", id = RING_ID))
             assertNull(result.error)
-            assertEquals(List(7) { listOf(0x10, 0x16) }.flatten() + 0x01, link.opcodes)
+            assertEquals(List(7) { listOf(0x10, 0x16) }.flatten() + 0x01 + 0x19, link.opcodes)
             assertEquals(listOf(heartRate(NOW - Duration.ofMinutes(5)), steps), result.readings)
             assertEquals(
-                Ring(ADDRESS, "Ring", "00010056V114", 75, PLUS_10.totalSeconds, NOW.epochSecond, id = RING_ID),
+                Ring(ADDRESS, "Ring", "00010056V114", 75, PLUS_10.totalSeconds, NOW.epochSecond, id = RING_ID)
+                    .copy(heartRateSetTo = 6, heartRateSetAt = NOW.epochSecond),
                 result.ring,
             )
         }
@@ -141,9 +151,9 @@ class RingSessionTest {
     @Test
     fun `a day with more readings than the ring can send still counts as synced`() =
         runTest {
-            val readings = (281 downTo 1).map { NOW - Duration.ofMinutes(it * 2L) }
+            val readings = (281 downTo 1).map { NOW - Duration.ofMinutes(it * 5L) }
             val link = FakeRing(heartRateAt = readings)
-            val result = sync(link)
+            val result = sync(link, syncedRing.copy(heartRateEvery = 5, heartRateSetTo = 5))
             assertNull(result.error)
             assertEquals(NOW.epochSecond, result.ring.lastSyncedAt)
             assertEquals(25, result.readings.count { it.metric == Metric.HEART_RATE })
@@ -173,7 +183,32 @@ class RingSessionTest {
         runTest {
             val link = FakeRing(heartRateAt = listOf(NOW - Duration.ofHours(2)))
             assertNull(sync(link).error)
-            assertEquals(Command.autoLogging(enabled = true, cadenceMinutes = 5), link.sent.last())
+            assertEquals(Command.autoLogging(enabled = true, cadenceMinutes = 6), link.sent.last())
+        }
+
+    @Test
+    fun `sends a changed heart rate setting once`() =
+        runTest {
+            val link = FakeRing()
+            val result = sync(link, syncedRing.copy(heartRateEvery = 10))
+            assertEquals(Command.autoLogging(enabled = true, cadenceMinutes = 10), link.sent.last())
+            assertEquals(10, result.ring.heartRateSetTo)
+            assertEquals(listOf(0x10, 0x16), FakeRing().also { sync(it, result.ring) }.opcodes)
+        }
+
+    @Test
+    fun `sets it again when another app changed it`() =
+        runTest {
+            val everyThree = (20 downTo 1).map { NOW - Duration.ofMinutes(it * 3L) }
+            assertEquals(0x19, FakeRing(heartRateAt = everyThree).also { sync(it) }.opcodes.last())
+        }
+
+    @Test
+    fun `a ring that ignores the setting still syncs`() =
+        runTest {
+            val result = sync(FakeRing(takesSettings = false), syncedRing.copy(heartRateEvery = 10))
+            assertNull(result.error)
+            assertEquals(6, result.ring.heartRateSetTo)
         }
 
     @Test

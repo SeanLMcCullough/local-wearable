@@ -39,6 +39,8 @@ class RingSession(
     private var ringOffset = ring.clockOffsetSeconds?.let(ZoneOffset::ofTotalSeconds) ?: phoneOffset
     private var firmware = ring.firmware
     private var battery = ring.batteryPercent
+    private var heartRateSetTo = ring.heartRateSetTo
+    private var heartRateSetAt = ring.heartRateSetAt
     private val history = HistorySync(daysToRead(), now)
 
     suspend fun run(): SyncResult {
@@ -58,6 +60,8 @@ class RingSession(
                 firmware = firmware,
                 batteryPercent = battery,
                 clockOffsetSeconds = ringOffset.totalSeconds,
+                heartRateSetTo = heartRateSetTo,
+                heartRateSetAt = heartRateSetAt,
                 lastSyncedAt = if (error == null) now.epochSecond else ring.lastSyncedAt,
             ),
             readings(),
@@ -80,10 +84,9 @@ class RingSession(
         val newest = listOfNotNull(lastHeartRate, history.heartRate.maxOfOrNull { it.start }).maxOrNull()
         // Past its daily limit the ring still logs, but can't send the newest readings.
         val isLimited = 0 in history.limitedHeartRateDays
-        if (!isLimited && (newest == null || newest < now - LOGGING_OVERDUE)) {
-            // Sent only when needed, because it also starts a live reading.
-            confirm(Command.autoLogging(enabled = true, cadenceMinutes = CADENCE_MINUTES), opcode = 0x19)
-        }
+        val hasStopped = !isLimited && (newest == null || newest < now - LOGGING_OVERDUE)
+        // Sent only when needed, because it also starts a live reading.
+        if (hasStopped || heartRateSetTo != ring.heartRateEvery || isOffPace(startsSinceSet(), ring.heartRateEvery)) setLogging()
     }
 
     /** Reads the burst the ring sends on connecting, and returns the ring's time. */
@@ -103,22 +106,44 @@ class RingSession(
         return ringTime ?: throw IOException("The ring didn't report its status")
     }
 
+    private fun startsSinceSet(): List<Instant> {
+        val setAt = heartRateSetAt?.let(Instant::ofEpochSecond) ?: return emptyList()
+        return history.heartRate
+            .map { it.start }
+            .filter { it > setAt }
+            .sorted()
+    }
+
+    /** A ring that doesn't take the setting can still be read, so that doesn't fail the sync. */
+    private suspend fun setLogging() {
+        val command = Command.autoLogging(enabled = true, cadenceMinutes = ring.heartRateEvery)
+        if (isConfirmed(command, opcode = 0x19)) {
+            heartRateSetTo = ring.heartRateEvery
+            heartRateSetAt = now.epochSecond
+            log("Heart rate set to every ${ring.heartRateEvery} minutes")
+        } else {
+            log("The ring didn't confirm heart rate every ${ring.heartRateEvery} minutes")
+        }
+    }
+
     private suspend fun setClock() {
-        confirm(Command.timeSync(Instant.now(), RingClock(phoneOffset)), opcode = 0x01)
+        val command = Command.timeSync(Instant.now(), RingClock(phoneOffset))
+        if (!isConfirmed(command, opcode = 0x01)) throw IOException("The ring didn't confirm a setting")
         ringOffset = phoneOffset
     }
 
-    private suspend fun confirm(
+    private suspend fun isConfirmed(
         command: Command,
         opcode: Int,
-    ) {
+    ): Boolean {
         log("Sending $command")
         link.send(command)
-        withTimeoutOrNull(CONFIRM_TIMEOUT) {
+        return withTimeoutOrNull(CONFIRM_TIMEOUT) {
             do {
                 val frame = receive()
             } while (frame != Frame.Accepted(opcode))
-        } ?: throw IOException("The ring didn't confirm a setting")
+            true
+        } ?: false
     }
 
     private suspend fun readHistory() {
@@ -178,7 +203,6 @@ class RingSession(
     }
 
     private companion object {
-        const val CADENCE_MINUTES = 5
         const val OLDEST_DAY = 6
         val WRONG_CLOCK: Duration = Duration.ofMinutes(5)
         val MAX_DRIFT: Duration = Duration.ofSeconds(30)

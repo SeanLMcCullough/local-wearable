@@ -2,7 +2,7 @@ package io.github.seanlmccullough.localwearable.data
 
 import java.time.Duration
 
-/** The ring reads heart rate every 4 to 6 minutes while worn, so a longer pause means it was off. */
+/** The ring reads heart rate at least every 10 minutes or so while worn, so a longer pause means it was off. */
 val LONGEST_PAUSE: Duration = Duration.ofMinutes(15)
 
 /** How long one reading vouches for. */

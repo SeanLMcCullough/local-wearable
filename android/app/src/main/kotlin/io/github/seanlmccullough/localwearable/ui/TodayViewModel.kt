@@ -210,6 +210,14 @@ class TodayViewModel(
         viewModelScope.launch { dao.ring()?.let { dao.setFinish(it.id, finish) } }
     }
 
+    /** Syncs straight away, because that is when the ring gets the setting. */
+    fun setHeartRateEvery(minutes: Int) {
+        viewModelScope.launch {
+            dao.ring()?.let { dao.setHeartRateEvery(it.id, minutes) }
+            sync()
+        }
+    }
+
     /** Also ends Android's pairing, so the ring isn't kept reachable for nothing. */
     @Suppress("DEPRECATION") // The replacement needs Android 13.
     fun removeRing() {

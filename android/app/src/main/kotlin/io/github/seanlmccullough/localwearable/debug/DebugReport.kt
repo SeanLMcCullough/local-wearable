@@ -44,6 +44,11 @@ object DebugReport {
                 appendLine("Ring: none paired")
             } else {
                 appendLine("Ring: firmware ${ring.firmware}, battery ${ring.batteryPercent}%, clock offset ${ring.clockOffsetSeconds} s")
+                appendLine(
+                    "Heart rate: every ${ring.heartRateEvery} min wanted, set to ${ring.heartRateSetTo} at ${ring.heartRateSetAt?.let(
+                        Instant::ofEpochSecond,
+                    )}",
+                )
                 appendLine("Last complete sync: ${ring.lastSyncedAt?.let(Instant::ofEpochSecond)}")
             }
             val location = app.location.settings.value

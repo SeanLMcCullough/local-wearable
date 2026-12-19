@@ -3,7 +3,7 @@ package io.github.seanlmccullough.localwearable.energy
 import io.github.seanlmccullough.localwearable.data.Reading
 
 /**
- * Estimates energy use in kcal. Rough by nature: the ring reads heart rate about every five
+ * Estimates energy use in kcal. Rough by nature: the ring reads heart rate every few
  * minutes, and the formulas describe averages, not individuals.
  *
  * @param restingHeartRate the wearer's own low reading, used to judge what counts as effort
@@ -58,7 +58,8 @@ class EnergyEstimator(
             val isEffort = isEffort(reading) && listOfNotNull(previous, next).any(::isEffort) && reading.at / 60 !in asleep
             if (isEffort) {
                 val kcal = (perMinute(reading.value) - restingPerMinute).coerceAtLeast(0.0)
-                val end = minOf(next?.at ?: Long.MAX_VALUE, reading.at + READING_COVERS)
+                // People can choose up to 10 minutes between readings.
+                val end = next?.at?.coerceAtMost(reading.at + LONGEST_COVER) ?: (reading.at + READING_COVERS)
                 for (minute in reading.at / 60 until end / 60) offer(minute, kcal)
             }
         }
@@ -88,6 +89,7 @@ class EnergyEstimator(
         const val TYPICAL_RESTING_HEART_RATE = 65
         private const val MINUTES_PER_DAY = 1440
         private const val LONGEST_GAP = 15 * 60L
+        private const val LONGEST_COVER = 10 * 60L
 
         /** The ring can take up to six minutes between readings. */
         private const val READING_COVERS = 6 * 60L

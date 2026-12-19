@@ -213,7 +213,7 @@ class Export(
                          The end shows the offset from UTC, so daylight saving changes are clear.
             ring         The ring's model, and a number to tell your rings apart.
 
-            heart_rate.csv      bpm, about every 5 minutes.
+            heart_rate.csv      bpm, every few minutes.
             steps.csv           Steps in the minute that starts at the given time. Minutes
                                 without steps are left out.
             blood_oxygen.csv    Percent, only when you measured it.

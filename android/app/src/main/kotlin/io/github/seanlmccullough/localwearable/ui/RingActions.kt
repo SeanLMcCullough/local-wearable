@@ -41,7 +41,10 @@ fun RingActions(
 ) {
     val today by viewModel.today.collectAsStateWithLifecycle()
     if (canRemove) {
-        today?.ring?.let { RingColour(it, viewModel::choose) }
+        today?.ring?.let {
+            RingColour(it, viewModel::choose)
+            HeartRateSetting(it.heartRateEvery, it.heartRateSetTo, viewModel::setHeartRateEvery)
+        }
         val battery by viewModel.battery.collectAsStateWithLifecycle()
         BatteryChart(battery)
     }

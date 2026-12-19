@@ -24,6 +24,7 @@ import io.github.seanlmccullough.localwearable.energy.Profile
 import io.github.seanlmccullough.localwearable.recording.Recording
 import io.github.seanlmccullough.localwearable.recording.RecordingDao
 import io.github.seanlmccullough.localwearable.recording.RecordingMinute
+import io.github.seanlmccullough.localwearable.sync.RECOMMENDED_HEART_RATE
 import io.github.seanlmccullough.localwearable.ui.ring.RingFinish
 import kotlinx.coroutines.flow.Flow
 
@@ -86,6 +87,12 @@ data class Ring(
     val lastTriedAt: Long? = null,
     /** Why the newest sync failed, or null if it worked. */
     val lastError: String? = null,
+    /** Minutes between heart rate readings, as the person wants it. */
+    @ColumnInfo(defaultValue = "6") val heartRateEvery: Int = RECOMMENDED_HEART_RATE,
+    /** The same, as the ring last accepted it. Null if it never has. */
+    val heartRateSetTo: Int? = null,
+    /** When it accepted that, in UTC epoch seconds. */
+    val heartRateSetAt: Long? = null,
 )
 
 data class MetricSummary(
@@ -328,6 +335,12 @@ abstract class WearableDao {
         finish: RingFinish,
     )
 
+    @Query("UPDATE ring SET heartRateEvery = :minutes WHERE id = :id")
+    abstract suspend fun setHeartRateEvery(
+        id: Long,
+        minutes: Int,
+    )
+
     @Query("UPDATE ring SET lastTriedAt = :at, lastError = :error WHERE id = :id")
     abstract suspend fun setOutcome(
         id: Long,
@@ -393,14 +406,14 @@ abstract class WearableDao {
         // The person may have removed the ring while this was running.
         val current = find(ring.id) ?: return
         save(readings)
-        // Or paired another ring, or chosen a colour.
-        update(ring.copy(isCurrent = current.isCurrent, finish = current.finish))
+        // Or paired another ring, or changed its settings.
+        update(ring.copy(isCurrent = current.isCurrent, finish = current.finish, heartRateEvery = current.heartRateEvery))
     }
 }
 
 @Database(
     entities = [Reading::class, Ring::class, Profile::class, Recording::class, RecordingMinute::class, BatteryLevel::class],
-    version = 10,
+    version = 11,
 )
 @TypeConverters(Converters::class)
 abstract class WearableDatabase : RoomDatabase() {
@@ -422,7 +435,17 @@ abstract class WearableDatabase : RoomDatabase() {
                     RECORDINGS,
                     EXERCISE_IN_HEALTH,
                     BATTERY,
+                    HEART_RATE_SETTING,
                 ).build()
+
+        private val HEART_RATE_SETTING =
+            object : Migration(10, 11) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE ring ADD COLUMN heartRateEvery INTEGER NOT NULL DEFAULT 6")
+                    db.execSQL("ALTER TABLE ring ADD COLUMN heartRateSetTo INTEGER")
+                    db.execSQL("ALTER TABLE ring ADD COLUMN heartRateSetAt INTEGER")
+                }
+            }
 
         private val BATTERY =
             object : Migration(9, 10) {

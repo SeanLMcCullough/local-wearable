@@ -165,6 +165,23 @@
     <string name="remove">Remove</string>
     <string name="remove_ring">Remove ring and its readings</string>
     <string name="remove_ring_title">Remove this ring?</string>
+    <string name="heart_rate_reading">Heart rate readings</string>
+    <plurals name="every_minutes">
+        <item quantity="one">Every minute</item>
+        <item quantity="other">Every %1$d minutes</item>
+    </plurals>
+    <string name="more_detail">More detail</string>
+    <string name="more_battery">Uses more battery</string>
+    <string name="less_detail">Less detail</string>
+    <string name="less_battery">Uses less battery</string>
+    <string name="pace_fast">More detail, but only for part of the day.</string>
+    <string name="pace_recommended">Recommended. The most detail the ring can keep for a whole day.</string>
+    <string name="pace_slow">Follows your day more loosely, and should need charging less often. Short efforts are easier to miss.</string>
+    <string name="pace_warning_title">Heart rate will be missing from about %1$s</string>
+    <string name="pace_warning">The ring can send at most 255 readings for each day. At this pace they run out at about %1$s if you wear it from midnight.\n\nCharts, averages and energy estimates will miss the rest of the day, or more if your phone doesn\'t sync often. Steps and sleep aren\'t affected.\n\nTo follow exercise closely, record it instead. That takes a reading every second, without this limit.</string>
+    <string name="pace_active">Your ring is using this.</string>
+    <string name="pace_waiting">Your ring gets this at its next sync.</string>
+    <string name="use_this_setting">Use this setting</string>
     <string name="battery_title">Battery</string>
     <string name="battery_summary">%1$d%%. %2$s</string>
     <string name="battery_charge_soon">Charge it soon.</string>
@@ -286,7 +303,7 @@
     <string name="past_recordings">Past recordings</string>
     <string name="recorded">%1$s, for %2$s</string>
     <string name="sleep_recording">Detailed sleep recording</string>
-    <string name="sleep_recording_about">For one night, the ring measures heart rate every second instead of every 5 minutes, and blood oxygen at regular times. In the morning you get a report you can keep or share.</string>
+    <string name="sleep_recording_about">For one night, the ring measures heart rate every second instead of every few minutes, and blood oxygen at regular times. In the morning you get a report you can keep or share.</string>
     <string name="sleep_recording_untested">New, and not yet tested through a whole night on a real ring. We don\'t know how much battery it uses. If the ring runs flat or loses the connection, you keep what was recorded until then.</string>
     <string name="length">Length</string>
     <string name="length_until">%1$s, until about %2$s</string>
@@ -359,7 +376,7 @@
     <string name="delete_recording_title">Delete this recording?</string>
     <string name="delete_recording_help">The detailed readings and your notes are deleted from this phone. Your everyday charts keep their summary.</string>
     <string name="exercise">Exercise</string>
-    <string name="exercise_about">Measures your heart rate every second instead of every 5 minutes, so short sessions count too. It stops by itself after 4 hours.</string>
+    <string name="exercise_about">Measures your heart rate every second instead of every few minutes, so short sessions count too. It stops by itself after 4 hours.</string>
     <string name="exercise_untested">New, and not yet tested with a real ring during exercise. Rings read heart rate less well when your hand grips or moves a lot.</string>
     <string name="exercise_tips">Keep your phone with you. You can turn the screen off, and stop from the notification.</string>
     <string name="activity_walk">Walk</string>

@@ -11,6 +11,8 @@ Only fixes until these are done. Tick one only after seeing it on a real ring an
 - [ ] Steps, against a counted 200
 - [ ] Heart rate, against a pulse counted for 60 seconds, at rest and after a walk
 - [ ] Times of falling asleep, getting up in the night and waking, against written notes
+- [ ] Heart rate carries on until midnight at the new pace of every 6 minutes, and the ring follows 6 and 10. See the
+  [daily limit](protocol.md)
 
 **Recordings.** Both finish, and their "not yet tested" notes are removed.
 
