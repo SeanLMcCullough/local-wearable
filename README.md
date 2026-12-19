@@ -22,7 +22,7 @@ by default and never leaves the phone except in an export you ask for.
 |---|---|---|
 | [Install the Android app](#1-install-the-android-app) and connect your ring | Yes | About 5 minutes |
 | [Share with Health Connect](#2-share-with-health-connect), for Google Fit and other health apps | Optional | 2 minutes |
-| [Connect Home Assistant](#3-connect-home-assistant), for dashboards and automations | Optional | About 15 minutes |
+| [Connect Home Assistant](#3-connect-home-assistant), for dashboards and [blueprints](#blueprints) | Optional | About 15 minutes |
 
 You need a [supported ring](#supported-rings) and a phone with Android 12 or newer. There is no iPhone
 app. You don't need an account, or the ring's own app.
@@ -141,13 +141,6 @@ You need Home Assistant 2026.12 or newer, with an address that starts with `http
 - **More than one person?** Each does steps 3 and 4 with their own Home Assistant account, and gets their own
   ring device.
 - **Who can see it?** Everyone who can log in to your Home Assistant.
-- **Automations:** tap one of these to import it into Home Assistant, then choose whose ring it is for:
-  - [When someone gets up](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FSeanLMcCullough%2Flocal-wearable%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flocal_wearable%2Fgetting_up.yaml), run your own actions, such as opening the blinds.
-  - [Send last night's sleep](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FSeanLMcCullough%2Flocal-wearable%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flocal_wearable%2Fsleep_summary.yaml) to a phone each morning.
-  - [Remind someone to charge their ring](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FSeanLMcCullough%2Flocal-wearable%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flocal_wearable%2Fcharge_reminder.yaml) at a time that suits them.
-
-  To build your own, use the **Asleep** sensor. The ring can take hours to confirm that you fell asleep, so
-  don't use it to turn the lights off.
 - **Asking an assistant:** if you use a conversation assistant in Home Assistant, such as a local one with
   Ollama, it can look up averages and totals for you. It sees only the sensors you expose under **Settings**,
   **Voice assistants**, **Expose**, and none are exposed until you do. If your assistant runs in a cloud,
@@ -156,6 +149,20 @@ You need Home Assistant 2026.12 or newer, with an address that starts with `http
   app keeps it encrypted on your phone.
 - **Energy estimates** are sent only if you turn that on, on the same page of the app. Your profile never is.
 - **To delete the data,** delete the ring's device. Readings are kept in `local_wearable.db`.
+
+### Blueprints
+
+Blueprints are ready-made automations. Tap **Import**, then create an automation from the blueprint and choose
+whose ring it is for. They need version 0.22 or newer of the integration.
+
+| Blueprint | What it does | |
+|---|---|---|
+| When someone gets up | Runs your own actions once each morning, such as opening the blinds | [Import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FSeanLMcCullough%2Flocal-wearable%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flocal_wearable%2Fgetting_up.yaml) |
+| Send last night's sleep | Sends how long someone slept to a phone each morning | [Import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FSeanLMcCullough%2Flocal-wearable%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flocal_wearable%2Fsleep_summary.yaml) |
+| Remind someone to charge their ring | Sends a reminder at a time you choose, if the battery is getting low | [Import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FSeanLMcCullough%2Flocal-wearable%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flocal_wearable%2Fcharge_reminder.yaml) |
+
+To build your own, use the **Asleep** sensor. The ring can take hours to confirm that you fell asleep, so don't
+use it to turn the lights off.
 
 ## More
 
