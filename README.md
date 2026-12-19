@@ -77,6 +77,8 @@ have the current rules.
 ### Nice extras
 
 - **Home screen widget:** hold a finger on your home screen, tap **Widgets**, and search for Local Wearable.
+- **Exercise tracking:** heart rate every second during a walk, run, ride or workout, with how hard you worked
+  and the energy used. New, and not yet tested with a real ring.
 - **Detailed sleep recording:** heart rate every second and regular blood oxygen for one night, with a report you
   can keep or share. New, and not yet tested through a whole night. It isn't a medical test, and can't detect or
   rule out sleep apnoea.

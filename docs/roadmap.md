@@ -6,12 +6,12 @@ In rough order. Nothing here is promised.
 
 - **Sleep:** confirm what the ring's stage codes mean, then share sleep with Health Connect and
   Home Assistant.
-- **Detailed sleep recording:** try it on a real ring. See [what needs testing](sleep-recording.md).
+- **Recordings on a real ring:** exercise tracking and detailed sleep recording are only tested with a
+  simulated one. See [what needs testing](sleep-recording.md).
 
 ## Later
 
-- **Sessions:** the same frequent readings for exercise or any set period, with a stop button. Shares its
-  groundwork with detailed sleep recording.
+- **Exercise in Health Connect:** share tracked exercise as sessions. Heart rate from them already goes there.
 - **Longer baseline:** learn what is usual over 28 days, and point out when several signs change together,
   such as a higher overnight heart rate with worse sleep. It can say "this is unusual for you". It must
   not say "you are getting sick". Needs about four weeks of data to test.

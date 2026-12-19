@@ -234,7 +234,7 @@
     <string name="goal_10000">10,000</string>
     <string name="goal_12000">12,000</string>
     <string name="recordings">Recordings</string>
-    <string name="recordings_intro">Measure a whole night closely, and get a report in the morning.</string>
+    <string name="recordings_intro">Track your exercise, or record a whole night in detail.</string>
     <string name="open_recordings">Open recordings</string>
     <string name="back_to_today">‹ Today</string>
     <string name="back_to_recordings">‹ Recordings</string>
@@ -315,6 +315,34 @@
     <string name="delete_recording">Delete recording</string>
     <string name="delete_recording_title">Delete this recording?</string>
     <string name="delete_recording_help">The detailed readings and your notes are deleted from this phone. Your everyday charts keep their summary.</string>
+    <string name="exercise">Exercise</string>
+    <string name="exercise_short">Heart rate every second while you exercise, with a summary afterwards.</string>
+    <string name="choose_exercise">Choose exercise</string>
+    <string name="exercise_about">Measures your heart rate every second instead of every 5 minutes, so short sessions count too. It stops by itself after 4 hours.</string>
+    <string name="exercise_untested">New, and not yet tested with a real ring during exercise. Rings read heart rate less well when your hand grips or moves a lot.</string>
+    <string name="exercise_tips">Keep your phone with you. You can turn the screen off, and stop from the notification.</string>
+    <string name="activity_walk">Walk</string>
+    <string name="activity_run">Run</string>
+    <string name="activity_ride">Ride</string>
+    <string name="activity_weights">Weights</string>
+    <string name="activity_other">Other</string>
+    <string name="summary">Summary</string>
+    <string name="exercise_heart_rate">Average %1$d bpm, highest %2$d</string>
+    <string name="exercise_steps">%1$,d steps</string>
+    <string name="steps_later">Steps appear after the next sync.</string>
+    <string name="exercise_energy">%1$s above resting</string>
+    <string name="exercise_energy_note">A rough estimate, worked out the same way as on the Day tab. Easy exercise without steps can show little or nothing.</string>
+    <string name="exercise_patchy">Only %1$d%% of minutes have a heart rate, so treat this with care.</string>
+    <string name="exercise_chart_note">The line shows the middle of every 10 seconds. Shaded parts are missing.</string>
+    <string name="exercise_note_help">How it felt, where you went, or anything else.</string>
+    <string name="efforts">How hard you worked</string>
+    <string name="efforts_note">Compared with a maximum heart rate estimated from your age, which can be off by 10 bpm or more.</string>
+    <string name="effort_resting" formatted="false">Resting, below 50%</string>
+    <string name="effort_light" formatted="false">Light, 50 to 59%</string>
+    <string name="effort_moderate" formatted="false">Moderate, 60 to 69%</string>
+    <string name="effort_brisk" formatted="false">Brisk, 70 to 79%</string>
+    <string name="effort_hard" formatted="false">Hard, 80 to 89%</string>
+    <string name="effort_maximum" formatted="false">Near maximum, 90% and above</string>
     <string name="recording_channel">Recordings</string>
     <string name="recording_sleep">Recording your sleep</string>
     <string name="recording_exercise">Recording your exercise</string>

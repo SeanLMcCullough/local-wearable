@@ -73,11 +73,13 @@ fun sleepReport(
 /** A blood oxygen reading pauses heart rate for up to 45 seconds, so only longer silences are gaps. */
 private const val SHORTEST_GAP = 90L
 
-private fun gaps(
+/** Silences longer than [shortest] seconds. */
+internal fun gaps(
     times: List<Long>,
     from: Long,
     until: Long,
-): List<TimeSpan> = (listOf(from) + times + until).zipWithNext(::TimeSpan).filter { it.until - it.from > SHORTEST_GAP }
+    shortest: Long = SHORTEST_GAP,
+): List<TimeSpan> = (listOf(from) + times + until).zipWithNext(::TimeSpan).filter { it.until - it.from > shortest }
 
 private fun oxygenSummary(oxygen: List<Sample>): OxygenSummary? {
     if (oxygen.isEmpty()) return null

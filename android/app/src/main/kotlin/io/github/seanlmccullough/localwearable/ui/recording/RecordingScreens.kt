@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.seanlmccullough.localwearable.R
 import io.github.seanlmccullough.localwearable.data.Ring
+import io.github.seanlmccullough.localwearable.recording.Activity
 import io.github.seanlmccullough.localwearable.recording.Recording
 import io.github.seanlmccullough.localwearable.recording.RecordingKind
 import io.github.seanlmccullough.localwearable.ui.durationText
@@ -61,6 +62,8 @@ sealed interface RecordingPage {
 
     data object NewSleep : RecordingPage
 
+    data object NewExercise : RecordingPage
+
     data class Report(
         val id: Long,
     ) : RecordingPage
@@ -72,6 +75,7 @@ sealed interface RecordingPage {
                 null -> -1
                 List -> -2
                 NewSleep -> -3
+                NewExercise -> -4
                 is Report -> page.id
             }
 
@@ -80,6 +84,7 @@ sealed interface RecordingPage {
                 -1L -> null
                 -2L -> List
                 -3L -> NewSleep
+                -4L -> NewExercise
                 else -> Report(saved)
             }
     }
@@ -110,9 +115,24 @@ internal fun RecordingRoute(
             when (page) {
                 RecordingPage.List -> RecordingList(viewModel, onOpen)
                 RecordingPage.NewSleep -> NewSleep(viewModel, ring, onStarted = { onOpen(null) })
-                is RecordingPage.Report -> SleepReportScreen(page.id, viewModel, onDeleted = { onOpen(RecordingPage.List) })
+                RecordingPage.NewExercise -> NewExercise(viewModel, onStarted = { onOpen(null) })
+                is RecordingPage.Report -> Report(page.id, viewModel, onDeleted = { onOpen(RecordingPage.List) })
             }
         }
+    }
+}
+
+@Composable
+private fun Report(
+    id: Long,
+    viewModel: RecordingViewModel,
+    onDeleted: () -> Unit,
+) {
+    val all by viewModel.all.collectAsStateWithLifecycle()
+    when (all.find { it.id == id }?.kind) {
+        null -> Text(stringResource(R.string.loading))
+        RecordingKind.SLEEP -> SleepReportScreen(id, viewModel, onDeleted)
+        RecordingKind.EXERCISE -> ExerciseReportScreen(id, viewModel, onDeleted)
     }
 }
 
@@ -134,6 +154,15 @@ private fun RecordingList(
             Text(stringResource(R.string.sleep_recording), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.sleep_recording_short))
             Button({ onOpen(RecordingPage.NewSleep) }, enabled = all.size == finished.size) { Text(stringResource(R.string.set_up)) }
+        }
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.exercise), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.exercise_short))
+            Button({ onOpen(RecordingPage.NewExercise) }, enabled = all.size == finished.size) {
+                Text(stringResource(R.string.choose_exercise))
+            }
         }
     }
     if (finished.isEmpty()) return
@@ -158,7 +187,8 @@ private fun PastRecording(
 ) {
     val length = (((recording.endedAt ?: recording.plannedUntil) - recording.startedAt) / 60).toInt()
     Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen).padding(16.dp)) {
-        Text(stringResource(R.string.sleep_recording), style = MaterialTheme.typography.titleMedium)
+        val title = if (recording.kind == RecordingKind.SLEEP) R.string.sleep_recording else Activity.of(recording.activity).title
+        Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.recorded, formatTime(recording.startedAt), durationText(length)))
     }
 }

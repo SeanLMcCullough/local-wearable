@@ -75,7 +75,7 @@ internal fun SleepReportScreen(
     } else {
         SleepChart(night, ZoneId.systemDefault(), span)
     }
-    Note(recording, viewModel::setNote)
+    Note(recording, R.string.note_help, viewModel::setNote)
     if (earlier.isNotEmpty()) Earlier(earlier)
     Sharing({ viewModel.sharePdf(checkNotNull(loaded)) }, { viewModel.shareCsv(recording) })
     DeleteRecording {
@@ -213,7 +213,7 @@ internal fun RecordedHeartRate(
     )
 }
 
-private fun mark(
+internal fun mark(
     sample: Sample,
     span: TimeSpan,
     text: String,
@@ -256,6 +256,7 @@ internal fun hourLabels(span: TimeSpan): List<ChartLabel> {
 @Composable
 internal fun Note(
     recording: Recording,
+    hint: Int,
     onChange: (Long, String) -> Unit,
 ) {
     var note by rememberSaveable(recording.id) { mutableStateOf(recording.note) }
@@ -266,7 +267,7 @@ internal fun Note(
             onChange(recording.id, note)
         },
         label = { Text(stringResource(R.string.note)) },
-        supportingText = { Text(stringResource(R.string.note_help)) },
+        supportingText = { Text(stringResource(hint)) },
         modifier = Modifier.fillMaxWidth(),
     )
 }
