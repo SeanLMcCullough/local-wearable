@@ -4,8 +4,8 @@ In rough order. Nothing here is promised.
 
 ## Next
 
-- **Sleep:** confirm what the ring's stage codes mean, then share sleep with Health Connect and
-  Home Assistant.
+- **Sleep:** confirm what the ring's stage codes mean, then share sleep stages with Health
+  Connect and Home Assistant. Home Assistant already gets the hours asleep.
 - **Recordings on a real ring:** exercise tracking and detailed sleep recording are only tested with a
   simulated one. See [what needs testing](sleep-recording.md).
 
@@ -14,13 +14,10 @@ In rough order. Nothing here is promised.
 - **Exercise in Health Connect:** share tracked exercise as sessions. Heart rate from them already goes there.
 - **Battery forecast:** when to charge so that little is missed, such as while the wearer usually sits still.
   The ring's level is coarse: it can read 100% for ten hours. Needs several full discharges first.
-- **Home Assistant sleep sensor:** asleep or awake, for automations. The ring confirms sleep up to three
-  hours after it starts, and later blocks can be 45 minutes late, so it suits "has been asleep" and
-  morning routines, not turning lights off as someone nods off. A live version would need a session.
-- **Compare with other factors:** room temperature, light, noise and so on, outside this project. Readings are
-  already in Home Assistant's statistics. Sleep needs to join them.
-- **Ask about your readings:** a function that lets a local assistant in Home Assistant look up averages
-  and totals. Perhaps later an optional "Ask" screen in the app. See the [spike](local-ai.md).
+- **Compare with other factors:** room temperature, light, noise and so on, outside this project. Readings and
+  sleep are already in Home Assistant's statistics.
+- **Ask about your readings in the app:** perhaps an optional "Ask" screen. Home Assistant assistants can
+  already look readings up. See the [spike](local-ai.md).
 
 ## Needs investigating
 

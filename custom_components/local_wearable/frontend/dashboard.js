@@ -50,6 +50,15 @@ const totals = (wearables, metric, period, days) =>
     stat_types: ["change"],
   });
 
+/** One bar for each night, on the day it ended. */
+const sleep = (wearables, days) =>
+  graph(wearables, "sleep", {
+    period: "day",
+    days_to_show: days,
+    chart_type: "bar",
+    stat_types: ["mean"],
+  });
+
 const bloodOxygen = (wearables) =>
   graph(wearables, "blood_oxygen", {
     period: "day",
@@ -65,17 +74,24 @@ function chartSection(icon, ...titledGraphs) {
   return section(...shown.flatMap(([title, card], i) => [heading(title, i ? undefined : icon), card]));
 }
 
-const nowSection = ({ entities, statistics }, title) =>
-  section(
-    heading(title, "mdi:ring"),
-    timedTile(entities.heart_rate, "Heart rate", "red"),
-    statistics.blood_oxygen && timedTile(entities.blood_oxygen, "Blood oxygen", "blue"),
+function nowSection({ entities, statistics }, title) {
+  const halves = [
     tile(entities.steps_today, "Steps today", { color: "green" }),
     statistics.active_energy &&
       tile(entities.active_energy_today, "Active energy today", { color: "orange" }),
+    statistics.sleep && tile(entities.sleep_last_night, "Sleep last night", { color: "indigo" }),
     tile(entities.battery, "Ring battery"),
-    tile(entities.last_sync, "Last sync"),
+  ].filter(Boolean);
+  // Fills its row, so it never sits beside a gap.
+  const columns = halves.length % 2 === 0 ? "full" : 6;
+  return section(
+    heading(title, "mdi:ring"),
+    timedTile(entities.heart_rate, "Heart rate", "red"),
+    statistics.blood_oxygen && timedTile(entities.blood_oxygen, "Blood oxygen", "blue"),
+    ...halves,
+    tile(entities.last_sync, "Last sync", { grid_options: { columns } }),
   );
+}
 
 const view = (title, path, icon, sections) => ({
   title,
@@ -130,6 +146,11 @@ async function generate(hass, everyone) {
           ["Heart rate, last 30 days", heartRate(wearables, "day", 30)],
         ),
         chartSection(
+          "mdi:sleep",
+          ["Sleep, last 7 nights", sleep(wearables, 7)],
+          ["Sleep, last 30 nights", sleep(wearables, 30)],
+        ),
+        chartSection(
           "mdi:walk",
           ["Steps, last 7 days", totals(wearables, "steps", "day", 7)],
           ["Steps, last 30 days", totals(wearables, "steps", "day", 30)],
@@ -165,12 +186,12 @@ function offer(type, name, description, everyone) {
 offer(
   "local-wearable",
   "Local Wearable",
-  "Your own heart rate, steps, energy and blood oxygen. Each person sees only their own ring.",
+  "Your own heart rate, steps, sleep, energy and blood oxygen. Each person sees only their own ring.",
   false,
 );
 offer(
   "local-wearable-household",
   "Local Wearable household",
-  "Everyone's heart rate, steps, energy and blood oxygen side by side, for anyone who opens it.",
+  "Everyone's heart rate, steps, sleep, energy and blood oxygen side by side, for anyone who opens it.",
   true,
 );

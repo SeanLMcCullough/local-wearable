@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+from datetime import datetime, time, timedelta
 
 from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.models import (
@@ -12,7 +13,7 @@ from homeassistant.components.recorder.models import (
     StatisticMetaData,
 )
 from homeassistant.components.recorder.statistics import async_add_external_statistics
-from homeassistant.const import PERCENTAGE, UnitOfEnergy
+from homeassistant.const import PERCENTAGE, UnitOfEnergy, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
@@ -25,8 +26,11 @@ from .const import (
     HEART_RATE,
     SIGNAL_NEW_WEARABLE,
     SIGNAL_UPDATE,
+    SLEEP,
+    SLEEP_STAGE,
     STEPS,
 )
+from .sleep import HOUR, Night, is_asleep, is_over, longest_sleep, night_window
 from .store import Reading, Store, Wearable
 
 
@@ -49,6 +53,7 @@ STATISTICS = {
     ACTIVE_ENERGY: Statistic(
         "active energy", UnitOfEnergy.KILO_JOULE, unit_class="energy", is_total=True
     ),
+    SLEEP: Statistic("sleep", UnitOfTime.HOURS, unit_class="duration"),
 }
 
 
@@ -63,6 +68,10 @@ class Snapshot:
     """None if the ring hasn't been worn yet today, which is different from 0."""
     active_energy_today: int | None
     """In kJ. None unless the person sends energy estimates."""
+    last_night: Night | None
+    """The night that ended today, once it is over."""
+    is_asleep: bool | None
+    """None if nobody can tell."""
     metrics: tuple[str, ...]
     """Those with long-term statistics so far."""
 
@@ -80,8 +89,14 @@ class Hub:
         for wearable in await self.hass.async_add_executor_job(self.store.wearables):
             self.snapshots[wearable.id] = await self._async_snapshot(wearable)
 
+    async def async_import_all_sleep(self) -> None:
+        """For nights uploaded before this integration charted sleep."""
+        for snapshot in list(self.snapshots.values()):
+            async with self._ingest_lock:
+                await self._async_import_sleep(snapshot.wearable, 0)
+
     async def async_refresh(self) -> None:
-        """Start a new day for daily totals."""
+        """Keep up with the clock: a new day, or a ring that stopped syncing."""
         for snapshot in list(self.snapshots.values()):
             await self._async_publish(snapshot.wearable)
 
@@ -114,6 +129,8 @@ class Hub:
                     changed[STEPS] = min(since, changed.get(STEPS, since))
             for metric, since in changed.items():
                 await self._async_import_statistics(wearable, metric, since)
+            if SLEEP_STAGE in changed:
+                await self._async_import_sleep(wearable, changed[SLEEP_STAGE])
             await self._async_publish(wearable)
 
     async def async_delete(self, wearable_id: int) -> None:
@@ -133,6 +150,8 @@ class Hub:
 
     async def _async_snapshot(self, wearable: Wearable) -> Snapshot:
         midnight = int(dt_util.start_of_local_day().timestamp())
+        now = int(dt_util.utcnow().timestamp())
+        window = night_window(dt_util.now().date(), dt_util.get_default_time_zone())
 
         def read() -> Snapshot:
 
@@ -141,13 +160,19 @@ class Hub:
                 return self.store.total(wearable.id, metric, midnight) if known else None
 
             sends_energy = self.store.latest(wearable.id, ACTIVE_ENERGY) is not None
+            night = longest_sleep(self.store.readings(wearable.id, SLEEP_STAGE, *window))
+            last_asleep = self.store.last_asleep(wearable.id)
+            steps_since = self.store.total(wearable.id, STEPS, last_asleep) if last_asleep else 0
+            metrics = [metric for metric in STATISTICS if self.store.latest(wearable.id, metric)]
             return Snapshot(
                 wearable,
                 self.store.latest(wearable.id, HEART_RATE),
                 self.store.latest(wearable.id, BLOOD_OXYGEN),
                 today(STEPS),
                 today(ACTIVE_ENERGY) if sends_energy else None,
-                tuple(m for m in STATISTICS if self.store.latest(wearable.id, m)),
+                night if night and is_over(night, wearable.last_sync) else None,
+                is_asleep(last_asleep, steps_since, wearable.last_sync, now),
+                (*metrics, SLEEP) if last_asleep else tuple(metrics),
             )
 
         return await self.hass.async_add_executor_job(read)
@@ -159,17 +184,6 @@ class Hub:
             return
         hours = await self.hass.async_add_executor_job(
             self.store.hours, wearable.id, metric, since, statistic.zero_if
-        )
-        metadata = StatisticMetaData(
-            mean_type=StatisticMeanType.NONE
-            if statistic.is_total
-            else StatisticMeanType.ARITHMETIC,
-            has_sum=statistic.is_total,
-            name=f"{wearable.owner} {statistic.name}",
-            source=DOMAIN,
-            statistic_id=statistic_id(wearable, metric),
-            unit_class=statistic.unit_class,
-            unit_of_measurement=statistic.unit,
         )
         if statistic.is_total:
             data = [
@@ -190,7 +204,49 @@ class Hub:
                 )
                 for hour in hours
             ]
-        async_add_external_statistics(self.hass, metadata, data)
+        async_add_external_statistics(self.hass, _metadata(wearable, metric), data)
+
+    async def _async_import_sleep(self, wearable: Wearable, since: int) -> None:
+        """Chart each night from `since` as one value at the start of the day it ends on.
+
+        A fixed time, because filing it under waking up would leave old values behind whenever
+        the ring reports more sleep. Stored as a mean, so weeks and months show an average night.
+        """
+        zone = dt_util.get_default_time_zone()
+        now = dt_util.utcnow()
+
+        def nights() -> list[StatisticData]:
+            readings = self.store.readings(wearable.id, SLEEP_STAGE, since, int(now.timestamp()))
+            data = []
+            # A night can start on the day before the one it belongs to.
+            days = {datetime.fromtimestamp(reading.at, zone).date() for reading in readings}
+            for day in sorted(days | {day + timedelta(days=1) for day in days}):
+                night = longest_sleep(
+                    self.store.readings(wearable.id, SLEEP_STAGE, *night_window(day, zone))
+                )
+                midnight = int(datetime.combine(day, time(), zone).timestamp())
+                # Statistics need whole UTC hours, and some time zones are half an hour off.
+                start = dt_util.utc_from_timestamp(-(-midnight // HOUR) * HOUR)
+                if night and start <= now:
+                    hours = night.minutes_asleep / 60
+                    data.append(StatisticData(start=start, mean=hours, min=hours, max=hours))
+            return data
+
+        if data := await self.hass.async_add_executor_job(nights):
+            async_add_external_statistics(self.hass, _metadata(wearable, SLEEP), data)
+
+
+def _metadata(wearable: Wearable, metric: str) -> StatisticMetaData:
+    statistic = STATISTICS[metric]
+    return StatisticMetaData(
+        mean_type=StatisticMeanType.NONE if statistic.is_total else StatisticMeanType.ARITHMETIC,
+        has_sum=statistic.is_total,
+        name=f"{wearable.owner} {statistic.name}",
+        source=DOMAIN,
+        statistic_id=statistic_id(wearable, metric),
+        unit_class=statistic.unit_class,
+        unit_of_measurement=statistic.unit,
+    )
 
 
 def loaded_hub(hass: HomeAssistant) -> Hub | None:

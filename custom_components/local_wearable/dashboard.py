@@ -20,6 +20,7 @@ from .hub import Snapshot, loaded_hub, statistic_id
 ENTITIES = (
     "heart_rate",
     "steps_today",
+    "sleep_last_night",
     "active_energy_today",
     "blood_oxygen",
     "battery",

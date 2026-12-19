@@ -134,13 +134,19 @@ You need Home Assistant 2026.12 or newer, with an address that starts with `http
    Wearable**, which shows each person their own ring, or **Local Wearable household**, which shows everyone
    side by side.
 
-<img src="docs/images/home-assistant.png" width="640" alt="Home Assistant dashboard with current readings and charts of heart rate and steps">
+<img src="docs/images/home-assistant.png" width="640" alt="Home Assistant dashboard with current readings and charts of heart rate, steps and energy">
 
 (Made-up data.) Good to know:
 
 - **More than one person?** Each does steps 3 and 4 with their own Home Assistant account, and gets their own
   ring device.
 - **Who can see it?** Everyone who can log in to your Home Assistant.
+- **Automations:** **Asleep** turns off when you get up, which suits morning routines. The ring can take
+  hours to confirm that you fell asleep, so don't use it to turn the lights off.
+- **Asking an assistant:** if you use a conversation assistant in Home Assistant, such as a local one with
+  Ollama, it can look up averages and totals for you. It sees only the sensors you expose under **Settings**,
+  **Voice assistants**, **Expose**, and none are exposed until you do. If your assistant runs in a cloud,
+  the answers go there too.
 - **The token** can do anything your account can. A separate account without administrator rights is safest. The
   app keeps it encrypted on your phone.
 - **Energy estimates** are sent only if you turn that on, on the same page of the app. Your profile never is.

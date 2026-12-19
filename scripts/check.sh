@@ -14,7 +14,7 @@ trap 'rm -rf "$logs"' EXIT
 secrets() { gitleaks git --config .gitleaks.toml --redact --no-banner .; }
 python() {
     "$venv/ruff" check . && "$venv/ruff" format --check . &&
-        "$venv/pytest" -q bench/tests tests/home_assistant/test_store.py
+        "$venv/pytest" -q bench/tests tests/home_assistant
 }
 android() { cd android && ./gradlew check --console=plain; }
 

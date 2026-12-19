@@ -159,7 +159,7 @@ async def main():
             mine = await ws.call("local_wearable/wearables")
             assert [w["owner"] for w in mine] == ["Alex"], mine
             assert mine[0]["entities"]["heart_rate"] == "sensor.alex_ring_heart_rate"
-            assert set(mine[0]["statistics"]) == {"heart_rate", "steps", "blood_oxygen"}
+            assert set(mine[0]["statistics"]) == {"heart_rate", "steps", "blood_oxygen", "sleep"}
             async with http.ws_connect(f"{URL}/api/websocket") as raw_sam:
                 await raw_sam.receive_json()
                 await raw_sam.send_json({"type": "auth", "access_token": sam})
@@ -226,6 +226,86 @@ async def main():
             await until(yesterday_is_charted, "energy statistics")
             assert "active_energy" in (await ws.call("local_wearable/wearables"))[0]["statistics"]
             print("ok  energy counts from midnight, and new estimates replace old ones")
+
+            # Yesterday evening, which is over whenever this runs, and belongs to today.
+            evening = today - 4 * 3600
+            night = [
+                ("sleep_stage", evening + i * 60, 40) for i in range(150) if i not in range(60, 75)
+            ]
+            assert (await upload(alex, batch(RING_A, *night)))[0] == 200
+
+            async def slept():
+                return (await state("alex_ring_sleep_last_night"))["state"] not in ("unknown", "0")
+
+            await until(slept, "last night's sleep")
+            slept_for = await state("alex_ring_sleep_last_night")
+            assert float(slept_for["state"]) == 2.25, slept_for
+            assert slept_for["attributes"]["unit_of_measurement"] == "h", slept_for
+            assert slept_for["attributes"]["minutes_awake"] == 15, slept_for
+            woke_up = dt.datetime.fromisoformat(slept_for["attributes"]["woke_up"])
+            assert woke_up.timestamp() == evening + 150 * 60
+
+            async def night_is_charted():
+                return (await statistics("sleep")).get(today, {}).get("mean") == 2.25
+
+            await until(night_is_charted, "sleep statistics")
+            print("ok  a night counts on the day it ends, without the time spent awake")
+
+            async def sam_is(expected):
+                status, body = await request(
+                    "GET", "/api/states/binary_sensor.samantha_ring_asleep", alex
+                )
+                return status == 200 and body["state"] == expected
+
+            await until(lambda: sam_is("unknown"), "an unknown without any sleep")
+            dozing = [("sleep_stage", now - 3000 + i * 60, 40) for i in range(30)]
+            await upload(sam, batch(RING_B, *dozing))
+            await until(lambda: sam_is("on"), "falling asleep")
+            await upload(sam, batch(RING_B, ("steps", now - 600, 90)))
+            await until(lambda: sam_is("off"), "getting up")
+            print("ok  knows who is asleep, and notices getting up")
+
+            _, flow = await request(
+                "POST", "/api/config/config_entries/flow", alex, json={"handler": "mcp_server"}
+            )
+            path = f"/api/config/config_entries/flow/{flow['flow_id']}"
+            choice = {
+                "all_llm_apis": False, "llm_hass_api": ["assist"],
+                "require_admin": False, "read_only": False,
+            }  # fmt: skip
+            _, flow = await request("POST", path, alex, json=choice)
+            assert flow["type"] == "create_entry", flow
+
+            async def assistant(method, **params):
+                call = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+                headers = {
+                    "Authorization": f"Bearer {alex}",
+                    "Accept": "application/json, text/event-stream",
+                }
+                async with http.post(f"{URL}/api/mcp", json=call, headers=headers) as response:
+                    assert response.status == 200, await response.text()
+                    return (await response.json())["result"]
+
+            async def lookup():
+                tools = (await assistant("tools/list"))["tools"]
+                return next((t for t in tools if t["name"].startswith("local_wearable__")), None)
+
+            assert await lookup() is None, "readings were shared without anyone choosing to"
+            await ws.call(
+                "homeassistant/expose_entity",
+                assistants=["conversation"],
+                entity_ids=["sensor.alex_ring_sleep_last_night"],
+                should_expose=True,
+            )
+            tool = await lookup()
+            options = tool["inputSchema"]["properties"]
+            assert options["person"]["enum"] == ["Alex"], options
+            assert options["reading"]["enum"] == ["sleep"], options
+            question = {"person": "Alex", "reading": "sleep", "period": "today"}
+            reply = await assistant("tools/call", name=tool["name"], arguments=question)
+            assert not reply.get("isError"), reply
+            assert '"total": 2.2' in reply["content"][0]["text"], reply
+            print("ok  an assistant can look up what was shared with it, and nothing else")
 
             for bad in (
                 {},

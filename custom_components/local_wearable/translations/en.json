@@ -8,9 +8,13 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "asleep": { "name": "Asleep" }
+    },
     "sensor": {
       "heart_rate": { "name": "Heart rate" },
       "steps_today": { "name": "Steps today" },
+      "sleep_last_night": { "name": "Sleep last night" },
       "active_energy_today": { "name": "Active energy today" },
       "blood_oxygen": { "name": "Blood oxygen" },
       "last_sync": { "name": "Last sync" }

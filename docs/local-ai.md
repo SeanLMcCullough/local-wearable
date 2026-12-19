@@ -35,7 +35,8 @@ Gemma declined to say and suggested a doctor.
 
 ## Decisions
 
-1. Start with a Home Assistant function that looks up statistics, and show which calculation was used.
+1. Start with a Home Assistant function that looks up statistics. Done in version 0.22 (`llm.py`), with the
+   sums in `lookup.py`. Not yet tried with a model.
 2. Consider an optional "Ask" screen in the app only after timing it on real phones.
 3. No generated summaries. The overview's fixed sentences are instant and can't invent a reading.
 4. No diagnosis, and fixed wording, never generated, for urgent symptoms.

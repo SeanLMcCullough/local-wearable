@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 HOUR = 3600
+EVER = 1 << 62
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS wearable (
@@ -149,23 +150,43 @@ class Store:
             ).fetchone()
         return Reading(**row) if row else None
 
-    def total(self, wearable_id: int, metric: str, since: int) -> int:
+    def last_asleep(self, wearable_id: int) -> int | None:
+        """The newest minute asleep. The ring marks being awake with 0."""
+        with self._lock:
+            return self._db.execute(
+                "SELECT MAX(at) FROM reading "
+                "WHERE wearable = ? AND metric = 'sleep_stage' AND value != 0",
+                (wearable_id,),
+            ).fetchone()[0]
+
+    def readings(self, wearable_id: int, metric: str, since: int, until: int) -> list[Reading]:
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT metric, at, value FROM reading "
+                "WHERE wearable = ? AND metric = ? AND at >= ? AND at < ? ORDER BY at",
+                (wearable_id, metric, since, until),
+            ).fetchall()
+        return [Reading(**row) for row in rows]
+
+    def total(self, wearable_id: int, metric: str, since: int, until: int = EVER) -> int:
         with self._lock:
             return self._db.execute(
                 "SELECT COALESCE(SUM(value), 0) FROM reading "
-                "WHERE wearable = ? AND metric = ? AND at >= ?",
-                (wearable_id, metric, since),
+                "WHERE wearable = ? AND metric = ? AND at >= ? AND at < ?",
+                (wearable_id, metric, since, until),
             ).fetchone()[0]
 
-    def has_any(self, wearable_id: int, metrics: Iterable[str], since: int) -> bool:
+    def has_any(
+        self, wearable_id: int, metrics: Iterable[str], since: int, until: int = EVER
+    ) -> bool:
         wanted = tuple(metrics)
         marks = ", ".join("?" * len(wanted))
         with self._lock:
             return bool(
                 self._db.execute(
                     f"SELECT EXISTS (SELECT 1 FROM reading "
-                    f"WHERE wearable = ? AND metric IN ({marks}) AND at >= ?)",
-                    (wearable_id, *wanted, since),
+                    f"WHERE wearable = ? AND metric IN ({marks}) AND at >= ? AND at < ?)",
+                    (wearable_id, *wanted, since, until),
                 ).fetchone()[0]
             )
 

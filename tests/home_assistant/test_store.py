@@ -1,30 +1,7 @@
 """Tests for the integration's storage, which needs no Home Assistant."""
 
-import importlib.util
-import sys
-from pathlib import Path
-
-import pytest
-
-PATH = Path(__file__).resolve().parents[2] / "custom_components" / "local_wearable" / "store.py"
-spec = importlib.util.spec_from_file_location("local_wearable_store", PATH)
-store_module = importlib.util.module_from_spec(spec)
-sys.modules[spec.name] = store_module
-spec.loader.exec_module(store_module)
-Reading, Store = store_module.Reading, store_module.Store
-
-HOUR = 1_800_000_000 - 1_800_000_000 % 3600
-
-
-@pytest.fixture
-def store(tmp_path):
-    store = Store(tmp_path / "test.db")
-    yield store
-    store.close()
-
-
-def add_wearable(store, user="user", address="02:00:00:00:00:01", owner="Alex"):
-    return store.save_wearable(user, address, owner, str.lower, "V1", 75, HOUR)
+from conftest import HOUR, add_wearable
+from integration.store import Reading
 
 
 def steps(at, value):

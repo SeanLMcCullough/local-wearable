@@ -1,8 +1,12 @@
 {
   "entity": {
+    "binary_sensor": {
+      "asleep": { "default": "mdi:eye", "state": { "on": "mdi:sleep" } }
+    },
     "sensor": {
       "heart_rate": { "default": "mdi:heart-pulse" },
       "steps_today": { "default": "mdi:walk" },
+      "sleep_last_night": { "default": "mdi:bed-clock" },
       "active_energy_today": { "default": "mdi:fire" },
       "blood_oxygen": { "default": "mdi:water-percent" },
       "last_sync": { "default": "mdi:sync" }

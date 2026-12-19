@@ -19,7 +19,7 @@ from .hub import Hub
 from .store import Store
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
 type LocalWearableConfigEntry = ConfigEntry[Hub]
 
@@ -37,10 +37,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: LocalWearableConfigEntry
     await hub.async_load()
     entry.runtime_data = hub
 
-    async def new_day(_now: datetime) -> None:
+    async def refresh(_now: datetime) -> None:
         await hub.async_refresh()
 
-    entry.async_on_unload(async_track_time_change(hass, new_day, hour=0, minute=0, second=0))
+    # Includes midnight, when the daily totals start again.
+    every_10_minutes = async_track_time_change(hass, refresh, minute=range(0, 60, 10), second=0)
+    entry.async_on_unload(every_10_minutes)
+    entry.async_create_background_task(hass, hub.async_import_all_sleep(), f"{DOMAIN} sleep")
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
