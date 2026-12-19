@@ -138,6 +138,9 @@ class HistoryTest {
         assertEquals(listOf(0, 1000, 2000, 3000, 4000), Axis.fromZero(3900).ticks)
         assertEquals(listOf(50, 60, 70, 80, 90), Axis.around(58, 90).ticks)
         assertEquals(listOf(0, 120, 240, 360, 480), Axis.hours(445).ticks)
+        assertEquals(listOf(85, 90, 95, 100), Axis.percent(93).ticks)
+        assertEquals(listOf(80, 85, 90, 95, 100), Axis.percent(82).ticks)
+        assertEquals(listOf(65, 75, 85, 95, 100), Axis.percent(66).ticks)
         for (low in 30..120) {
             for (high in low..220) {
                 val ticks = Axis.around(low, high).ticks

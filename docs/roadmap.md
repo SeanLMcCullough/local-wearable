@@ -6,8 +6,7 @@ In rough order. Nothing here is promised.
 
 - **Sleep:** confirm what the ring's stage codes mean, then share sleep with Health Connect and
   Home Assistant.
-- **Detailed sleep recording:** an 8 to 10 hour session with more frequent readings and a full report.
-  Starts with tests on a real ring. See the [plan](sleep-recording.md).
+- **Detailed sleep recording:** try it on a real ring. See [what needs testing](sleep-recording.md).
 
 ## Later
 

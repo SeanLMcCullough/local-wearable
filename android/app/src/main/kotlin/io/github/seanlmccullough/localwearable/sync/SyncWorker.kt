@@ -31,6 +31,7 @@ class SyncWorker(
         val lastHeartRate = app.dao.latestAt(ring.id, Metric.HEART_RATE)?.let(Instant::ofEpochSecond)
         val result = RingSession(link, ring, lastHeartRate, Instant.now(), ZoneId.systemDefault(), app.log::add).run()
         app.dao.save(result.ring, result.readings)
+        if (result.error == null) app.recordings.mergeFinished(Instant.now().epochSecond, result.ring.batteryPercent)
         return result.error
     }
 

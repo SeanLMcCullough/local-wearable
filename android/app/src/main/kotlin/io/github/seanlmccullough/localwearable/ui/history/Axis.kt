@@ -19,6 +19,21 @@ internal data class Axis(
         /** For amounts, where bar lengths only compare fairly from zero. */
         fun fromZero(highest: Int): Axis = covering(0, max(highest, INTERVALS))
 
+        /** For blood oxygen: up to 100%, and down far enough to show [lowest]. */
+        fun percent(lowest: Int): Axis =
+            Axis(
+                (
+                    minOf(lowest, 85) / 5 * 5..100 step
+                        if (lowest <
+                            70
+                        ) {
+                            10
+                        } else {
+                            5
+                        }
+                ).toList().let { if (it.last() < 100) it + 100 else it },
+            )
+
         /** For lengths of time in minutes, with ticks on whole hours. */
         fun hours(longest: Int): Axis {
             val step = ceil(longest / 60.0 / INTERVALS).toInt().coerceAtLeast(1) * 60

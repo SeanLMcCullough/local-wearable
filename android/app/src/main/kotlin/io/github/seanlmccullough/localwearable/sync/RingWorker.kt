@@ -39,6 +39,8 @@ abstract class RingWorker(
     ) = Unit
 
     override suspend fun doWork(): Result {
+        // A recording keeps the ring to itself. Whatever the ring logs meanwhile is collected afterwards.
+        if (app.recordings.resume()) return Result.success()
         val error =
             try {
                 // The ring accepts one connection, so tasks take turns.

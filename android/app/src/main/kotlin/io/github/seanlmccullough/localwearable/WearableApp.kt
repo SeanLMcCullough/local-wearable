@@ -2,7 +2,6 @@ package io.github.seanlmccullough.localwearable
 
 import android.app.Application
 import io.github.seanlmccullough.localwearable.alerts.Alerts
-import io.github.seanlmccullough.localwearable.ble.RingConnector
 import io.github.seanlmccullough.localwearable.data.WearableDatabase
 import io.github.seanlmccullough.localwearable.debug.EventLog
 import io.github.seanlmccullough.localwearable.health.HealthConnect
@@ -10,12 +9,15 @@ import io.github.seanlmccullough.localwearable.homeassistant.EnergyUpload
 import io.github.seanlmccullough.localwearable.homeassistant.HomeAssistantClient
 import io.github.seanlmccullough.localwearable.homeassistant.LoginStore
 import io.github.seanlmccullough.localwearable.location.LocationHistory
+import io.github.seanlmccullough.localwearable.recording.Recordings
 import io.github.seanlmccullough.localwearable.updates.UpdateCheck
 
 class WearableApp : Application() {
-    val dao by lazy { WearableDatabase.open(this).dao() }
+    private val database by lazy { WearableDatabase.open(this) }
+    val dao by lazy { database.dao() }
+    val recordings by lazy { Recordings(this, database.recordings(), dao, log::add) }
     val log by lazy { EventLog(filesDir) }
-    val connector by lazy { RingConnector(this, log::add) }
+    val connector by lazy { ringConnections(this, log::add) }
     val health by lazy { HealthConnect(this) }
     val location by lazy { LocationHistory(this, log::add) }
     val alerts by lazy { Alerts(this, dao) }

@@ -21,6 +21,9 @@ import androidx.room.Upsert
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.seanlmccullough.localwearable.energy.Profile
+import io.github.seanlmccullough.localwearable.recording.Recording
+import io.github.seanlmccullough.localwearable.recording.RecordingDao
+import io.github.seanlmccullough.localwearable.recording.RecordingMinute
 import io.github.seanlmccullough.localwearable.ui.ring.RingFinish
 import kotlinx.coroutines.flow.Flow
 
@@ -316,9 +319,17 @@ abstract class WearableDao {
         error: String?,
     )
 
+    @Query("DELETE FROM recording_minute WHERE recording IN (SELECT id FROM recording WHERE ring = :ring)")
+    protected abstract suspend fun deleteRecordingMinutes(ring: Long)
+
+    @Query("DELETE FROM recording WHERE ring = :ring")
+    protected abstract suspend fun deleteRecordings(ring: Long)
+
     /** Forgets a ring along with everything read from it. */
     @Transaction
     open suspend fun remove(ring: Ring) {
+        deleteRecordingMinutes(ring.id)
+        deleteRecordings(ring.id)
         deleteReadings(ring.id)
         delete(ring)
     }
@@ -348,17 +359,38 @@ abstract class WearableDao {
     }
 }
 
-@Database(entities = [Reading::class, Ring::class, Profile::class], version = 7)
+@Database(
+    entities = [Reading::class, Ring::class, Profile::class, Recording::class, RecordingMinute::class],
+    version = 8,
+)
 @TypeConverters(Converters::class)
 abstract class WearableDatabase : RoomDatabase() {
     abstract fun dao(): WearableDao
+
+    abstract fun recordings(): RecordingDao
 
     companion object {
         fun open(context: Context): WearableDatabase =
             Room
                 .databaseBuilder(context, WearableDatabase::class.java, "wearable.db")
-                .addMigrations(NUMERIC_KEYS, UPLOAD_QUEUE, PROFILE, FINISH, SYNC_OUTCOME, HEALTH_QUEUE)
+                .addMigrations(NUMERIC_KEYS, UPLOAD_QUEUE, PROFILE, FINISH, SYNC_OUTCOME, HEALTH_QUEUE, RECORDINGS)
                 .build()
+
+        private val RECORDINGS =
+            object : Migration(7, 8) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE recording (ring INTEGER NOT NULL, kind TEXT NOT NULL, startedAt INTEGER NOT NULL, " +
+                            "plannedUntil INTEGER NOT NULL, oxygenEvery INTEGER NOT NULL, endedAt INTEGER, activity TEXT, " +
+                            "batteryAtStart INTEGER, batteryAtEnd INTEGER, drops INTEGER NOT NULL, missedOxygen INTEGER NOT NULL, " +
+                            "note TEXT NOT NULL, isMerged INTEGER NOT NULL, id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL)",
+                    )
+                    db.execSQL(
+                        "CREATE TABLE recording_minute (recording INTEGER NOT NULL, metric INTEGER NOT NULL, " +
+                            "minute INTEGER NOT NULL, `values` BLOB NOT NULL, PRIMARY KEY(recording, metric, minute))",
+                    )
+                }
+            }
 
         private val HEALTH_QUEUE =
             object : Migration(6, 7) {

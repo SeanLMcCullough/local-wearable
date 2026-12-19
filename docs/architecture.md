@@ -54,6 +54,11 @@ encrypted with AES-GCM using a key held in the Android Keystore, stored outside 
 masked in logs, sent only over HTTPS, and never sent on to a redirect. Connecting replaces
 it and disconnecting deletes it.
 
+**Recordings hold the ring.** A foreground service keeps one connection open for a whole session, and every
+other use of the ring waits. Progress is saved every ten seconds, and Android restarts the service if it has
+to end it. Debug builds have a simulated ring for the address `02:00:00:00:00:01`, because emulators have
+no Bluetooth.
+
 **Short connections.** The ring logs by itself. The app connects every 15 to 30 minutes
 to sync, and stays connected only for live measurements.
 

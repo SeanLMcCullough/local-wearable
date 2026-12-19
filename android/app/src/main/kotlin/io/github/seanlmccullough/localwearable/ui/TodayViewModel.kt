@@ -67,6 +67,8 @@ data class Today(
     /** Null without a profile. */
     val energy: EnergyToday? = null,
     val overview: List<Insight> = emptyList(),
+    /** While this is so, the ring can't be used for anything else. */
+    val isRecording: Boolean = false,
 )
 
 /** Energy used since midnight, in [unit]. */
@@ -81,6 +83,7 @@ class TodayViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
     private val dao = (application as WearableApp).dao
+    private val recordings = (application as WearableApp).recordings
 
     private val everyMinute =
         flow {
@@ -177,11 +180,13 @@ class TodayViewModel(
                     Today(ring, heartRate, range, steps.takeIf { wasWorn }, bloodOxygen, sync, measure)
                 }.combine(energySince(since)) { today, energy -> today.copy(energy = energy) }
                     .combine(overviewAt(since)) { today, overview -> today.copy(overview = overview) }
+                    .combine(recordings.dao.observeRunning()) { today, running -> today.copy(isRecording = running != null) }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
         // Restoring a backup on a new phone brings back the ring, but not the schedule.
         viewModelScope.launch { if (dao.ring() != null) SyncWorker.schedule(application) }
+        viewModelScope.launch { recordings.resume() }
     }
 
     fun pair(

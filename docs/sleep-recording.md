@@ -1,7 +1,10 @@
-# Detailed sleep recording: plan
+# Detailed sleep recording
 
-An optional session of 8 to 10 hours that takes far more readings than usual, then shows a full report
+An optional session of 1 to 10 hours that takes far more readings than usual, then shows a full report
 of the night.
+
+**Status:** stages 2 and 3 are built and tested with a simulated ring. Stage 1 still needs a real one, so
+the app says it is untested. The fake ring assumes the worst: that blood oxygen pauses heart rate.
 
 ## What it can honestly be
 
@@ -51,12 +54,13 @@ Stop here if the battery can't last the night or the connection can't hold.
 - Checks first: battery level, phone charging, ring close by.
 - Runs as a foreground service, with a notification that shows time left and a stop button. Reconnects by
   itself. Ordinary syncs wait, because the ring accepts one connection.
-- Blood oxygen at a steady rhythm. Taking extra readings when heart rate jumps sounds better, but each takes
+- Blood oxygen at a steady rhythm, every 1, 2 or 5 minutes. Taking extra readings when heart rate jumps sounds better, but each takes
   20 seconds, so it would often catch the recovery and not the dip. It would also make restless
   nights look worse simply by measuring them more. Try it as an addition, marked as such, never in place of
   the steady rhythm.
-- Session readings are stored apart from everyday ones. An hour of heart rate every second is 3,600 readings,
-  against 12 now, and backups are limited to 25 MB.
+- Session readings are stored apart from everyday ones, as one row per minute with a byte for each second. A
+  night takes well under 100 KB, and backups are limited to 25 MB. Afterwards everyday charts get a
+  summary, but only where the ring didn't log by itself.
 
 ## Stage 3: the report
 

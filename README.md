@@ -77,6 +77,9 @@ have the current rules.
 ### Nice extras
 
 - **Home screen widget:** hold a finger on your home screen, tap **Widgets**, and search for Local Wearable.
+- **Detailed sleep recording:** heart rate every second and regular blood oxygen for one night, with a report you
+  can keep or share. New, and not yet tested through a whole night. It isn't a medical test, and can't detect or
+  rule out sleep apnoea.
 - **Notifications:** for a low battery, a full one, your step goal, or a ring that hasn't synced. All are off
   until you turn them on in **Settings**, then **Notifications**.
 - **Moving to a new phone:** export on the old one, connect your ring on the new one, then import the file, all

@@ -27,6 +27,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import io.github.seanlmccullough.localwearable.R
+import io.github.seanlmccullough.localwearable.data.TimeSpan
 import io.github.seanlmccullough.localwearable.overview.Night
 import io.github.seanlmccullough.localwearable.overview.Stage
 import io.github.seanlmccullough.localwearable.overview.StageRun
@@ -36,11 +37,16 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** The night as blocks, with a row for each stage, so nothing depends on telling colours apart. */
+/**
+ * The night as blocks, with a row for each stage, so nothing depends on telling colours apart.
+ *
+ * @param span what the chart covers, to line it up with others. The night itself if null
+ */
 @Composable
 internal fun SleepChart(
     night: Night?,
     zone: ZoneId,
+    span: TimeSpan? = null,
 ) {
     val time = remember(zone) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(zone) }
 
@@ -58,6 +64,7 @@ internal fun SleepChart(
                 selected?.let { stringResource(R.string.sleep_run, stringResource(it.stage.title), clock(it.from), clock(it.until)) }
             Text(chosen ?: summary, style = MaterialTheme.typography.bodyLarge)
 
+            val (start, end) = span ?: TimeSpan(night.from, night.until)
             val rows = Stage.entries.filter { it != Stage.OTHER || night.minutes(it) > 0 }
             val names = rows.map { stringResource(it.title) }
             val totals = rows.map { stringResource(R.string.sleep_total, stringResource(it.title), durationText(night.minutes(it))) }
@@ -72,20 +79,21 @@ internal fun SleepChart(
                     .pointerInput(night) {
                         detectTapGestures { touch ->
                             val left = LABELS.toPx()
-                            val at = night.from + ((touch.x - left) / (size.width - left) * (night.until - night.from)).toLong()
+                            val at = start + ((touch.x - left) / (size.width - RIGHT.toPx() - left) * (end - start)).toLong()
                             selected = night.runs.firstOrNull { at in it.from until it.until }
                         }
                     },
             ) {
                 val left = LABELS.toPx()
-                val width = size.width - left
+                val right = size.width - RIGHT.toPx()
+                val width = right - left
                 val row = 36.dp.toPx()
 
-                fun x(at: Long) = left + (at - night.from).toFloat() / (night.until - night.from) * width
+                fun x(at: Long) = left + (at - start).toFloat() / (end - start) * width
                 rows.forEachIndexed { i, stage ->
                     val text = measurer.measure(names[i], textStyle)
                     drawText(text, topLeft = Offset(0f, i * row + (row - text.size.height) / 2))
-                    drawLine(colors.outlineVariant, Offset(left, (i + 1) * row), Offset(size.width, (i + 1) * row), 1.dp.toPx())
+                    drawLine(colors.outlineVariant, Offset(left, (i + 1) * row), Offset(right, (i + 1) * row), 1.dp.toPx())
                     for (run in night.runs.filter { it.stage == stage }) {
                         val isFaded = selected != null && selected != run
                         drawRoundRect(
@@ -96,11 +104,11 @@ internal fun SleepChart(
                         )
                     }
                 }
-                val first = measurer.measure(clock(night.from), textStyle)
-                val last = measurer.measure(clock(night.until), textStyle)
+                val first = measurer.measure(clock(start), textStyle)
+                val last = measurer.measure(clock(end), textStyle)
                 val below = rows.size * row + 6.dp.toPx()
                 drawText(first, topLeft = Offset(left, below))
-                drawText(last, topLeft = Offset(size.width - last.size.width, below))
+                drawText(last, topLeft = Offset(right - last.size.width, below))
             }
             Text(totals.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
             Text(stringResource(R.string.sleep_note), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
@@ -108,7 +116,9 @@ internal fun SleepChart(
     }
 }
 
-private val LABELS = 48.dp
+/** The same as in [ChartCard], so that charts of one period line up. */
+private val LABELS = 44.dp
+private val RIGHT = 4.dp
 
 private val Stage.title: Int
     get() =

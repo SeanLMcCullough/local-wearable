@@ -58,6 +58,7 @@ fun TodayRoute(
     viewModel: TodayViewModel,
     onAddProfile: () -> Unit,
     onOpen: (Topic) -> Unit,
+    recordings: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val today by viewModel.today.collectAsStateWithLifecycle()
@@ -67,6 +68,7 @@ fun TodayRoute(
         onMeasure = viewModel::measure,
         onAddProfile = onAddProfile,
         onOpen = onOpen,
+        recordings = recordings,
         ringActions = {
             RingActions(viewModel, R.string.find_ring)
             ShareLogButton(viewModel)
@@ -82,6 +84,7 @@ fun TodayScreen(
     onMeasure: () -> Unit,
     onAddProfile: () -> Unit,
     onOpen: (Topic) -> Unit,
+    recordings: @Composable () -> Unit,
     ringActions: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -92,7 +95,7 @@ fun TodayScreen(
         when {
             today == null -> Unit
             today.ring == null -> Welcome(ringActions)
-            else -> Summary(today, today.ring, onSync, onMeasure, onAddProfile, onOpen)
+            else -> Summary(today, today.ring, onSync, onMeasure, onAddProfile, onOpen, recordings)
         }
     }
 }
@@ -122,6 +125,7 @@ private fun Summary(
     onMeasure: () -> Unit,
     onAddProfile: () -> Unit,
     onOpen: (Topic) -> Unit,
+    recordings: @Composable () -> Unit,
 ) {
     val isSyncing = today.sync?.isSyncing == true
     val busy = isSyncing || today.measure.running
@@ -129,15 +133,9 @@ private fun Summary(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { today.sync?.let { SyncTimes(it) } }
         RingIllustration(ring.shownFinish, ring.size, RingPose.LYING, 88.dp)
     }
-    if (today.sync?.isLate == true) LateNotice(today.sync)
-    val label = @Composable { Text(stringResource(if (isSyncing) R.string.syncing else R.string.sync_now)) }
-    // Stands out only when pressing it might help.
-    if (today.sync?.isLate == true || ring.lastSyncedAt == null) {
-        Button(onSync, Modifier.fillMaxWidth(), enabled = !busy) { label() }
-    } else {
-        OutlinedButton(onSync, Modifier.fillMaxWidth(), enabled = !busy) { label() }
-    }
+    if (today.isRecording) recordings() else SyncButton(today, isSyncing, busy, onSync)
     OverviewCard(today.overview, onOpen)
+    if (!today.isRecording) recordings()
     MetricCard(R.string.heart_rate, today.heartRate?.let { stringResource(R.string.bpm, it.value) }) {
         today.heartRate?.let { Text(stringResource(R.string.measured_at, formatTime(it.at))) }
         today.heartRateRange?.let { Text(stringResource(R.string.range_today, it.min, it.max)) }
@@ -150,11 +148,28 @@ private fun Summary(
         today.bloodOxygen?.let { Text(stringResource(R.string.measured_at, formatTime(it.at))) }
         today.measure.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (today.measure.running) Text(stringResource(R.string.keep_still))
-        OutlinedButton(onClick = onMeasure, enabled = !busy) {
+        OutlinedButton(onClick = onMeasure, enabled = !busy && !today.isRecording) {
             Text(stringResource(if (today.measure.running) R.string.measuring else R.string.measure_now))
         }
     }
     MetricCard(R.string.battery, ring.batteryPercent?.let { stringResource(R.string.percent, it) })
+}
+
+@Composable
+private fun SyncButton(
+    today: Today,
+    isSyncing: Boolean,
+    busy: Boolean,
+    onSync: () -> Unit,
+) {
+    if (today.sync?.isLate == true) LateNotice(today.sync)
+    val label = @Composable { Text(stringResource(if (isSyncing) R.string.syncing else R.string.sync_now)) }
+    // Stands out only when pressing it might help.
+    if (today.sync?.isLate == true || today.sync?.lastSyncedAt == null) {
+        Button(onSync, Modifier.fillMaxWidth(), enabled = !busy) { label() }
+    } else {
+        OutlinedButton(onSync, Modifier.fillMaxWidth(), enabled = !busy) { label() }
+    }
 }
 
 @Composable
@@ -264,6 +279,6 @@ private fun TodayPreview() {
     val heartRate = Reading(ring.id, Metric.HEART_RATE, 1_767_286_800, 72)
     MaterialTheme {
         TodayScreen(Today(ring, heartRate, Range(58, 104), 4321, null, null, Task(), EnergyToday(EnergyUnit.KILOJOULES, 5400, 1200)), {
-        }, {}, {}, {}, {})
+        }, {}, {}, {}, {}, {})
     }
 }

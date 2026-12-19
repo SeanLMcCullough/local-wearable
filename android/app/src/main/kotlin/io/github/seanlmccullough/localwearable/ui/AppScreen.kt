@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -23,6 +24,10 @@ import io.github.seanlmccullough.localwearable.overview.Topic
 import io.github.seanlmccullough.localwearable.ui.history.HistoryRoute
 import io.github.seanlmccullough.localwearable.ui.history.Span
 import io.github.seanlmccullough.localwearable.ui.history.TrendsRoute
+import io.github.seanlmccullough.localwearable.ui.recording.RecordingCard
+import io.github.seanlmccullough.localwearable.ui.recording.RecordingPage
+import io.github.seanlmccullough.localwearable.ui.recording.RecordingRoute
+import io.github.seanlmccullough.localwearable.ui.recording.RecordingViewModel
 import io.github.seanlmccullough.localwearable.ui.settings.SettingsPage
 import io.github.seanlmccullough.localwearable.ui.settings.SettingsRoute
 
@@ -41,12 +46,17 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
     val today by viewModel.today.collectAsStateWithLifecycle()
     var page by rememberSaveable { mutableStateOf(Page.TODAY) }
     var settingsPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+    val recordings: RecordingViewModel = viewModel()
+    var savedRecordingPage by rememberSaveable { mutableLongStateOf(RecordingPage.toSaved(null)) }
+    val recordingPage = RecordingPage.fromSaved(savedRecordingPage)
+    val openRecording = { page: RecordingPage? -> savedRecordingPage = RecordingPage.toSaved(page) }
     // Without a ring there are no tabs, so only the welcome screen makes sense.
     val hasNoRing = today?.let { it.ring == null } == true
     LaunchedEffect(hasNoRing) {
         if (hasNoRing) {
             page = Page.TODAY
             settingsPage = null
+            openRecording(null)
         }
     }
     Scaffold(
@@ -59,6 +69,7 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
                             onClick = {
                                 page = it
                                 settingsPage = null
+                                openRecording(null)
                             },
                             text = { Text(stringResource(it.title)) },
                             unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -71,6 +82,10 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
         val modifier = Modifier.padding(insets)
         when (if (hasNoRing) Page.TODAY else page) {
             Page.TODAY -> {
+                if (recordingPage != null && !hasNoRing) {
+                    RecordingRoute(recordingPage, openRecording, today?.ring, recordings, modifier)
+                    return@Scaffold
+                }
                 TodayRoute(
                     viewModel,
                     onAddProfile = {
@@ -78,8 +93,9 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
                         settingsPage = SettingsPage.PROFILE
                     },
                     // A night is best seen minute by minute, and the rest against other days.
+                    recordings = { RecordingCard(recordings, openRecording) },
                     onOpen = { page = if (it == Topic.SLEEP) Page.DAY else Page.TRENDS },
-                    modifier,
+                    modifier = modifier,
                 )
             }
 

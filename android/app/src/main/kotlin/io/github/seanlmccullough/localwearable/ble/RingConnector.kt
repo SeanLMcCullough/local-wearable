@@ -9,6 +9,7 @@ import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
+import io.github.seanlmccullough.localwearable.sync.RingConnections
 import io.github.seanlmccullough.localwearable.sync.RingLink
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -22,9 +23,9 @@ import kotlin.time.Duration.Companion.seconds
 class RingConnector(
     private val context: Context,
     private val log: (String) -> Unit,
-) {
+) : RingConnections {
     /** Retries, because the ring often drops a connection while it is being set up. */
-    suspend fun connect(address: String): RingLink {
+    override suspend fun connect(address: String): RingLink {
         val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
         if (adapter?.isEnabled != true) throw IOException("Bluetooth is off")
         var lastError = IOException("The ring didn't answer")

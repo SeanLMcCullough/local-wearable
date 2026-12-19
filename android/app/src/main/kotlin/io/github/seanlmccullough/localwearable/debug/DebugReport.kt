@@ -9,12 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
-import androidx.core.content.FileProvider
 import io.github.seanlmccullough.localwearable.WearableApp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -24,26 +19,8 @@ import java.time.format.DateTimeFormatter
 object DebugReport {
     private val FILE_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss'Z'").withZone(ZoneOffset.UTC)
 
-    suspend fun shareIntent(app: WearableApp): Intent {
-        val file =
-            withContext(Dispatchers.IO) {
-                File(app.cacheDir, "shared").run {
-                    mkdirs()
-                    // Recent files stay, because another app may still be uploading one.
-                    val yesterday = Instant.now() - Duration.ofDays(1)
-                    listFiles()?.filter { it.lastModified() < yesterday.toEpochMilli() }?.forEach { it.delete() }
-                    File(this, "local-wearable-log-${FILE_TIME.format(Instant.now())}.txt").apply { writeText(build(app)) }
-                }
-            }
-        val uri = FileProvider.getUriForFile(app, "${app.packageName}.files", file)
-        val send =
-            Intent(Intent.ACTION_SEND)
-                .setType("text/plain")
-                .putExtra(Intent.EXTRA_STREAM, uri)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        send.clipData = android.content.ClipData.newRawUri(null, uri)
-        return Intent.createChooser(send, null)
-    }
+    suspend fun shareIntent(app: WearableApp): Intent =
+        app.shareFile("local-wearable-log-${FILE_TIME.format(Instant.now())}.txt", "text/plain") { it.write(build(app).toByteArray()) }
 
     private suspend fun build(app: WearableApp): String {
         val ring = app.dao.ring()
@@ -75,6 +52,16 @@ object DebugReport {
             appendLine("Stored readings:")
             app.dao.summary().forEach {
                 appendLine("${it.metric}: ${it.count}, ${Instant.ofEpochSecond(it.earliest)} to ${Instant.ofEpochSecond(it.latest)}")
+            }
+            appendLine()
+            appendLine("Recordings:")
+            app.recordings.dao.recent().forEach {
+                val ended = it.endedAt?.let(Instant::ofEpochSecond) ?: "still going"
+                appendLine(
+                    "${it.kind} ${Instant.ofEpochSecond(it.startedAt)} to $ended, planned ${Instant.ofEpochSecond(it.plannedUntil)}, " +
+                        "${app.recordings.dao.minuteCount(it.id)} minutes of data, oxygen every ${it.oxygenEvery} s, " +
+                        "${it.missedOxygen} missed, ${it.drops} drops, battery ${it.batteryAtStart} to ${it.batteryAtEnd}",
+                )
             }
             appendLine()
             appendLine("Recent app exits:")
