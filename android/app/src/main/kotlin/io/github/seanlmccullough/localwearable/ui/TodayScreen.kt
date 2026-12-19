@@ -38,6 +38,7 @@ import io.github.seanlmccullough.localwearable.data.Range
 import io.github.seanlmccullough.localwearable.data.Reading
 import io.github.seanlmccullough.localwearable.data.Ring
 import io.github.seanlmccullough.localwearable.energy.EnergyUnit
+import io.github.seanlmccullough.localwearable.overview.Topic
 import io.github.seanlmccullough.localwearable.sync.SyncStatus
 import io.github.seanlmccullough.localwearable.ui.ring.RingFinish
 import io.github.seanlmccullough.localwearable.ui.ring.RingIllustration
@@ -56,6 +57,7 @@ import java.time.format.FormatStyle
 fun TodayRoute(
     viewModel: TodayViewModel,
     onAddProfile: () -> Unit,
+    onOpen: (Topic) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val today by viewModel.today.collectAsStateWithLifecycle()
@@ -64,6 +66,7 @@ fun TodayRoute(
         onSync = viewModel::sync,
         onMeasure = viewModel::measure,
         onAddProfile = onAddProfile,
+        onOpen = onOpen,
         ringActions = {
             RingActions(viewModel, R.string.find_ring)
             ShareLogButton(viewModel)
@@ -78,6 +81,7 @@ fun TodayScreen(
     onSync: () -> Unit,
     onMeasure: () -> Unit,
     onAddProfile: () -> Unit,
+    onOpen: (Topic) -> Unit,
     ringActions: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -88,7 +92,7 @@ fun TodayScreen(
         when {
             today == null -> Unit
             today.ring == null -> Welcome(ringActions)
-            else -> Summary(today, today.ring, onSync, onMeasure, onAddProfile)
+            else -> Summary(today, today.ring, onSync, onMeasure, onAddProfile, onOpen)
         }
     }
 }
@@ -117,6 +121,7 @@ private fun Summary(
     onSync: () -> Unit,
     onMeasure: () -> Unit,
     onAddProfile: () -> Unit,
+    onOpen: (Topic) -> Unit,
 ) {
     val isSyncing = today.sync?.isSyncing == true
     val busy = isSyncing || today.measure.running
@@ -132,6 +137,7 @@ private fun Summary(
     } else {
         OutlinedButton(onSync, Modifier.fillMaxWidth(), enabled = !busy) { label() }
     }
+    OverviewCard(today.overview, onOpen)
     MetricCard(R.string.heart_rate, today.heartRate?.let { stringResource(R.string.bpm, it.value) }) {
         today.heartRate?.let { Text(stringResource(R.string.measured_at, formatTime(it.at))) }
         today.heartRateRange?.let { Text(stringResource(R.string.range_today, it.min, it.max)) }
@@ -255,6 +261,6 @@ private fun TodayPreview() {
     val heartRate = Reading(ring.id, Metric.HEART_RATE, 1_767_286_800, 72)
     MaterialTheme {
         TodayScreen(Today(ring, heartRate, Range(58, 104), 4321, null, null, Task(), EnergyToday(EnergyUnit.KILOJOULES, 5400, 1200)), {
-        }, {}, {}, {})
+        }, {}, {}, {}, {})
     }
 }

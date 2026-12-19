@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.seanlmccullough.localwearable.WearableApp
 import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.energy.estimator
+import io.github.seanlmccullough.localwearable.overview.nightWindow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,11 +38,12 @@ class HistoryViewModel(
                 combine(
                     dao.observeReadings(Metric.HEART_RATE, from, until),
                     dao.observeReadings(Metric.STEPS, from, until),
+                    dao.observeReadings(Metric.SLEEP_STAGE, nightWindow(last.minusDays(span.days - 1), zone).first, until),
                     dao.observeProfile(),
-                ) { heartRate, steps, profile ->
+                ) { heartRate, steps, sleep, profile ->
                     val active =
-                        profile?.let { it.unit to dao.estimator(it, until).activeByMinute(heartRate, steps) }
-                    historyOf(span, last, pages == 0L, zone, heartRate, steps, active)
+                        profile?.let { it.unit to dao.estimator(it, until).activeByMinute(heartRate, steps, sleep) }
+                    historyOf(span, last, pages == 0L, zone, heartRate, steps, active, sleep)
                 }
             }.flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

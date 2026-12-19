@@ -49,6 +49,12 @@ class EnergyEstimatorTest {
     }
 
     @Test
+    fun `a fast heart rate while asleep is not exercise`() {
+        val asleep = List(60) { Reading(1, Metric.SLEEP_STAGE, START + it * 60, 40) }
+        assertEquals(0.0, estimator().activeByMinute(heartRate(140, 140, 140), emptyList(), asleep).values.sum())
+    }
+
+    @Test
     fun `steps during exercise are not counted twice`() {
         val workout = heartRate(140, 140, 140)
         assertEquals(active(workout), active(workout, steps = List(16) { steps(it, 100) }), 0.01)

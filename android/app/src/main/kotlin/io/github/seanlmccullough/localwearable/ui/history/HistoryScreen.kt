@@ -29,6 +29,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.seanlmccullough.localwearable.R
 import io.github.seanlmccullough.localwearable.ui.amountText
+import io.github.seanlmccullough.localwearable.ui.durationText
 import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -64,6 +65,10 @@ fun HistoryScreen(
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() },
         )
+        when (history.span) {
+            Span.DAY -> SleepChart(history.nights.single(), history.zone)
+            Span.WEEK -> SleepWeekChart(history)
+        }
         HeartRateChart(history)
         StepsChart(history)
         history.activeEnergy?.let { ActiveEnergyChart(history, it) }
@@ -110,6 +115,12 @@ private fun HeartRateChart(history: History) {
                 }
             }
         }
+    val trend =
+        remember(history) {
+            splitAtGaps(history.heartRate).map { run ->
+                smoothed(run).map { Mark(history.position(Instant.ofEpochSecond(it.at)), it.value, description = "") }
+            }
+        }
     val values = history.heartRate.map { it.value }.sorted()
     val hasData = values.isNotEmpty()
     ChartCard(
@@ -125,7 +136,33 @@ private fun HeartRateChart(history: History) {
         axis = if (hasData) Axis.around(values.first(), values.last()) else null,
         slots = history.stepBars.size,
         labels = timeLabels(history),
-        note = if (history.span == Span.WEEK && hasData) stringResource(R.string.range_note) else null,
+        note = if (hasData) stringResource(if (history.span == Span.WEEK) R.string.range_note else R.string.trend_note) else null,
+        trend = trend.takeIf { history.span == Span.DAY },
+    )
+}
+
+/** Time asleep on each day, in minutes. */
+@Composable
+private fun SleepWeekChart(history: History) {
+    val nights = history.nights.map { it?.minutesAsleep ?: 0 }
+    val texts = history.stepBars.mapIndexed { i, day -> stringResource(R.string.value_at, durationText(nights[i]), weekday(day.start)) }
+    val groups = remember(history, texts) { listOf(nights.mapIndexed { i, slept -> Mark((i + 0.5f) / nights.size, slept, texts[i]) }) }
+    val slept = nights.filter { it > 0 }
+    ChartCard(
+        title = stringResource(R.string.sleep),
+        summary =
+            if (slept.isEmpty()) {
+                stringResource(R.string.no_data)
+            } else {
+                stringResource(R.string.sleep_per_night, durationText(slept.average().toInt()))
+            },
+        type = ChartType.BARS,
+        groups = groups,
+        axis = slept.maxOrNull()?.let(Axis::hours),
+        slots = nights.size,
+        labels = timeLabels(history),
+        note = if (slept.isEmpty()) null else stringResource(R.string.sleep_hours_note),
+        tickText = { (it / 60).toString() },
     )
 }
 

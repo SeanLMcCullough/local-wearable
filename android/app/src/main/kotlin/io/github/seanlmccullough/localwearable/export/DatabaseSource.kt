@@ -34,6 +34,7 @@ class DatabaseSource(
         val profile = dao.profile() ?: return null
         val heartRate = dao.readings(Metric.HEART_RATE, from, until)
         val steps = dao.readings(Metric.STEPS, from, until)
-        return dao.estimator(profile, until).activeByMinute(heartRate, steps)
+        val sleep = dao.readings(Metric.SLEEP_STAGE, from, until)
+        return dao.estimator(profile, until).activeByMinute(heartRate, steps, sleep)
     }
 }

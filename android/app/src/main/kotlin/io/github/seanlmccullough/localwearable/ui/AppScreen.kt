@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.seanlmccullough.localwearable.R
+import io.github.seanlmccullough.localwearable.overview.Topic
 import io.github.seanlmccullough.localwearable.ui.history.HistoryRoute
 import io.github.seanlmccullough.localwearable.ui.history.Span
 import io.github.seanlmccullough.localwearable.ui.settings.SettingsPage
@@ -75,6 +76,8 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
                         page = Page.SETTINGS
                         settingsPage = SettingsPage.PROFILE
                     },
+                    // A night is best seen minute by minute, and the rest against other days.
+                    onOpen = { page = if (it == Topic.SLEEP) Page.DAY else Page.WEEK },
                     modifier,
                 )
             }

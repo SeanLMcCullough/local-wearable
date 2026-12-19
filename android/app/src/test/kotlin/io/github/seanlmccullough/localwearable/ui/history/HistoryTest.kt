@@ -53,10 +53,18 @@ class HistoryTest {
     }
 
     @Test
+    fun `a trend ignores lone odd readings but follows lasting changes`() {
+        fun trend(vararg bpm: Int) = smoothed(bpm.mapIndexed { i, value -> reading(date, 8, i * 5, value) }).map { it.value }
+        assertEquals(listOf(54, 54, 54, 54, 54), trend(54, 54, 108, 54, 54))
+        assertEquals(listOf(60, 60, 60, 90, 90, 90), trend(60, 60, 60, 90, 90, 90))
+    }
+
+    @Test
     fun `axes use round numbers and cover the data`() {
         assertEquals(listOf(0, 1, 2, 3, 4), Axis.fromZero(1).ticks)
         assertEquals(listOf(0, 1000, 2000, 3000, 4000), Axis.fromZero(3900).ticks)
         assertEquals(listOf(50, 60, 70, 80, 90), Axis.around(58, 90).ticks)
+        assertEquals(listOf(0, 120, 240, 360, 480), Axis.hours(445).ticks)
         for (low in 30..120) {
             for (high in low..220) {
                 val ticks = Axis.around(low, high).ticks

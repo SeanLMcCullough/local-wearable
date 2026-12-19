@@ -38,7 +38,10 @@ class EnergyEstimator(
     fun activeByMinute(
         heartRate: List<Reading>,
         steps: List<Reading>,
+        sleep: List<Reading> = emptyList(),
     ): Map<Long, Double> {
+        // The ring can misread a calm heart as a fast one, which would look like exercise.
+        val asleep = sleep.filter { it.value != 0 }.mapTo(HashSet()) { it.at / 60 }
         val byMinute = mutableMapOf<Long, Double>()
 
         fun offer(
@@ -52,7 +55,7 @@ class EnergyEstimator(
             val previous = heartRate.getOrNull(i - 1)?.takeIf { reading.at - it.at <= LONGEST_GAP }
             val next = heartRate.getOrNull(i + 1)?.takeIf { it.at - reading.at <= LONGEST_GAP }
             // One high reading by itself is more likely a misread than a workout.
-            val isEffort = isEffort(reading) && listOfNotNull(previous, next).any(::isEffort)
+            val isEffort = isEffort(reading) && listOfNotNull(previous, next).any(::isEffort) && reading.at / 60 !in asleep
             if (isEffort) {
                 val kcal = (perMinute(reading.value) - restingPerMinute).coerceAtLeast(0.0)
                 val end = minOf(next?.at ?: Long.MAX_VALUE, reading.at + READING_COVERS)

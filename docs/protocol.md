@@ -52,6 +52,8 @@ the offset in whole hours; part-hour zones are untested.
 | `3A` | write | Keepalive; the ring disconnects after about 20 s idle |
 | `48` | write | App identifier, ASCII, up to 18 bytes |
 | `4B` | both | Bind: action, state, 1. Action `05` unbonds: never send |
+| `51` | notify | Probably live steps: a u32 that rises about twice a second while walking |
+| `52` | notify | Unknown, seen once |
 | `F6` | notify | Firmware info |
 
 A refused request is answered with its opcode plus `0x80` (`90`, `96`).
@@ -81,4 +83,14 @@ Seen on a real ring, but from few samples:
   20 s, with the same fields filled in: HR, blood pressure, SpO2 and fatigue. Stress, sugar
   and HRV stayed zero in both, so this ring may not support them. Fatigue was 5 every time.
 - The last 7 bytes of `0C` change on every connection.
+- **Sleep.** On two rings, sleep blocks first appeared about three hours into the night, all at
+  once, then one for each quarter hour. Every block held a single stage, so the resolution is 15
+  minutes. Only `28` and `63` were seen, never `00`. Blocks were missing where the wearer got up, so
+  treat a gap as awake. Heart rate did not differ between the two stages, so what they mean is still
+  unconfirmed.
+- **Heart rate is noisy.** Readings five minutes apart often differ by 20 bpm or more at rest,
+  in the raw frames. Some are about double their neighbours, which suggests beats counted twice.
+  How often varies between wearers. Use medians, not single readings.
+- **No charging signal.** The battery level rose across several connections while charging, with
+  no new kinds of frame. It also stayed at 100% for ten hours of wear, so it is coarse.
 - `01` and `19` are echoed back. Enabling auto-logging started a live HR reading.

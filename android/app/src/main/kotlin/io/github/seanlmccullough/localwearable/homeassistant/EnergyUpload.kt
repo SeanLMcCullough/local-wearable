@@ -106,7 +106,8 @@ class EnergyUpload(
         val heartRate = dao.readings(Metric.HEART_RATE, from, until).filter { it.ring == ring.id }
         val steps = dao.readings(Metric.STEPS, from, until).filter { it.ring == ring.id }
         if (heartRate.isEmpty() && steps.isEmpty()) return emptyList()
-        val active = dao.estimator(profile, until).activeByMinute(heartRate, steps)
+        val sleep = dao.readings(Metric.SLEEP_STAGE, from, until).filter { it.ring == ring.id }
+        val active = dao.estimator(profile, until).activeByMinute(heartRate, steps, sleep)
         return energyUse(active, (heartRate + steps).map { it.at / 60 })
     }
 
@@ -114,7 +115,7 @@ class EnergyUpload(
         const val IS_ON = "isOn"
         const val SENT_FOR = "sentFor"
         const val DAYS_AT_ONCE = 10
-        val SOURCES = setOf(Metric.HEART_RATE, Metric.STEPS)
+        val SOURCES = setOf(Metric.HEART_RATE, Metric.STEPS, Metric.SLEEP_STAGE)
     }
 }
 

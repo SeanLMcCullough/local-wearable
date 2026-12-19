@@ -2,6 +2,9 @@ package io.github.seanlmccullough.localwearable.ui.history
 
 import io.github.seanlmccullough.localwearable.data.Reading
 import io.github.seanlmccullough.localwearable.energy.EnergyUnit
+import io.github.seanlmccullough.localwearable.overview.Night
+import io.github.seanlmccullough.localwearable.overview.nightIn
+import io.github.seanlmccullough.localwearable.overview.nightWindow
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -44,6 +47,8 @@ data class History(
     val stepBars: List<Bar>,
     /** Null without a profile. */
     val activeEnergy: EnergyBars? = null,
+    /** One for each day, or null for days without sleep. */
+    val nights: List<Night?> = emptyList(),
 ) {
     private val start = first.atStartOfDay(zone).toEpochSecond()
     private val end = last.plusDays(1).atStartOfDay(zone).toEpochSecond()
@@ -69,6 +74,7 @@ fun historyOf(
     steps: List<Reading>,
     /** The unit to show, and kcal for each minute. */
     active: Pair<EnergyUnit, Map<Long, Double>>? = null,
+    sleep: List<Reading> = emptyList(),
 ): History {
     val first = last.minusDays(span.days - 1)
     val starts =
@@ -87,7 +93,8 @@ fun historyOf(
                 }
             EnergyBars(unit, energyBars)
         }
-    return History(span, first, last, zone, isLatest, heartRate, bars, energy)
+    val nights = days(first, last).map { nightIn(sleep, nightWindow(it, zone)) }
+    return History(span, first, last, zone, isLatest, heartRate, bars, energy, nights)
 }
 
 private fun days(
@@ -119,3 +126,13 @@ internal fun splitAtGaps(readings: List<Reading>): List<List<Reading>> {
     }
     return runs
 }
+
+/**
+ * Replaces each reading with the middle of the five around it. Single readings from the ring can be
+ * far off, and unlike an average, the middle ignores them.
+ */
+internal fun smoothed(run: List<Reading>): List<Reading> =
+    run.mapIndexed { i, reading ->
+        val around = run.subList((i - 2).coerceAtLeast(0), (i + 3).coerceAtMost(run.size)).map { it.value }.sorted()
+        reading.copy(value = around[around.size / 2])
+    }

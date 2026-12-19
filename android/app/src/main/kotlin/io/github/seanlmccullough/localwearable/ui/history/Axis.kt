@@ -19,6 +19,12 @@ internal data class Axis(
         /** For amounts, where bar lengths only compare fairly from zero. */
         fun fromZero(highest: Int): Axis = covering(0, max(highest, INTERVALS))
 
+        /** For lengths of time in minutes, with ticks on whole hours. */
+        fun hours(longest: Int): Axis {
+            val step = ceil(longest / 60.0 / INTERVALS).toInt().coerceAtLeast(1) * 60
+            return Axis((0..ceil(longest / step.toDouble()).toInt()).map { it * step })
+        }
+
         fun around(
             lowest: Int,
             highest: Int,

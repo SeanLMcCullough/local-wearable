@@ -61,7 +61,11 @@ internal data class ChartLabel(
     val text: String,
 )
 
-/** Tap or drag to select a mark. Its value replaces [summary], clear of the finger. */
+/**
+ * Tap or drag to select a mark. Its value replaces [summary], clear of the finger.
+ *
+ * @param trend the line to draw in a [ChartType.LINE] chart, which turns the marks into faint dots
+ */
 @Composable
 internal fun ChartCard(
     title: String,
@@ -72,6 +76,8 @@ internal fun ChartCard(
     slots: Int,
     labels: List<ChartLabel>,
     note: String? = null,
+    tickText: (Int) -> String = { "%,d".format(it) },
+    trend: List<List<Mark>>? = null,
 ) {
     val marks = remember(groups) { groups.flatten() }
     var selected by remember(groups) { mutableStateOf<Mark?>(null) }
@@ -112,7 +118,7 @@ internal fun ChartCard(
 
                 for (tick in axis.ticks) {
                     drawLine(colors.outlineVariant, Offset(plot.left, y(tick)), Offset(plot.right, y(tick)), 1.dp.toPx())
-                    val text = measurer.measure("%,d".format(tick), textStyle)
+                    val text = measurer.measure(tickText(tick), textStyle)
                     drawText(text, topLeft = Offset(plot.left - 8.dp.toPx() - text.size.width, y(tick) - text.size.height / 2f))
                 }
                 for (label in labels) {
@@ -125,7 +131,16 @@ internal fun ChartCard(
                 when (type) {
                     ChartType.LINE -> {
                         selected?.let { drawLine(colors.outline, Offset(x(it), plot.top), Offset(x(it), plot.bottom), 1.dp.toPx()) }
-                        for (group in groups) drawRun(group.map { Offset(x(it), y(it.value)) }, colors.primary)
+                        if (trend != null) {
+                            for (mark in marks) {
+                                drawCircle(
+                                    colors.primary.copy(alpha = 0.35f),
+                                    1.5.dp.toPx(),
+                                    Offset(x(mark), y(mark.value)),
+                                )
+                            }
+                        }
+                        for (group in trend ?: groups) drawRun(group.map { Offset(x(it), y(it.value)) }, colors.primary)
                         selected?.let { drawDot(Offset(x(it), y(it.value)), colors.primary, surface) }
                     }
 

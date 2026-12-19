@@ -17,6 +17,9 @@ import io.github.seanlmccullough.localwearable.debug.DebugReport
 import io.github.seanlmccullough.localwearable.energy.EnergyUnit
 import io.github.seanlmccullough.localwearable.energy.estimator
 import io.github.seanlmccullough.localwearable.health.HealthWorker
+import io.github.seanlmccullough.localwearable.overview.DAYS_COMPARED
+import io.github.seanlmccullough.localwearable.overview.Insight
+import io.github.seanlmccullough.localwearable.overview.overviewOf
 import io.github.seanlmccullough.localwearable.sync.MeasureWorker
 import io.github.seanlmccullough.localwearable.sync.RingWorker
 import io.github.seanlmccullough.localwearable.sync.SyncStatus
@@ -24,17 +27,22 @@ import io.github.seanlmccullough.localwearable.sync.SyncWorker
 import io.github.seanlmccullough.localwearable.sync.syncStatus
 import io.github.seanlmccullough.localwearable.ui.ring.RingFinish
 import io.github.seanlmccullough.localwearable.widget.ReadingsWidget
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.IOException
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -57,6 +65,7 @@ data class Today(
     val measure: Task,
     /** Null without a profile. */
     val energy: EnergyToday? = null,
+    val overview: List<Insight> = emptyList(),
 )
 
 /** Energy used since midnight, in [unit]. */
@@ -127,14 +136,27 @@ class TodayViewModel(
             dao.observeProfile(),
             dao.observeReadings(Metric.HEART_RATE, midnight, Long.MAX_VALUE),
             dao.observeReadings(Metric.STEPS, midnight, Long.MAX_VALUE),
+            dao.observeReadings(Metric.SLEEP_STAGE, midnight, Long.MAX_VALUE),
             everyMinute,
-        ) { profile, heartRate, steps, now ->
+        ) { profile, heartRate, steps, sleep, now ->
             if (profile == null) return@combine null
             val estimator = dao.estimator(profile, until = now.epochSecond)
             val resting = estimator.restingPerMinute * (now.epochSecond - midnight) / 60
-            val active = estimator.activeByMinute(heartRate, steps).values.sum()
+            val active = estimator.activeByMinute(heartRate, steps, sleep).values.sum()
             EnergyToday(profile.unit, profile.unit.fromKcal(resting), profile.unit.fromKcal(active))
         }
+
+    /** Compares the day starting at [midnight] with the days before it. */
+    private fun overviewAt(midnight: Long): Flow<List<Insight>> {
+        val from = midnight - Duration.ofDays(DAYS_COMPARED + 1).seconds
+        return combine(
+            dao.observeReadings(Metric.HEART_RATE, from, Long.MAX_VALUE),
+            dao.observeReadings(Metric.STEPS, from, Long.MAX_VALUE),
+            dao.observeReadings(Metric.SLEEP_STAGE, from, Long.MAX_VALUE),
+            everyMinute.distinctUntilChangedBy { it.epochSecond / 600 },
+        ) { heartRate, steps, sleep, now -> overviewOf(now, ZoneId.systemDefault(), heartRate, steps, sleep) }
+            .flowOn(Dispatchers.Default)
+    }
 
     /** Null until the first read from storage. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -150,6 +172,7 @@ class TodayViewModel(
                 ) { ring, (heartRate, bloodOxygen), range, steps, (sync, measure) ->
                     Today(ring, heartRate, range, steps, bloodOxygen, sync, measure)
                 }.combine(energySince(since)) { today, energy -> today.copy(energy = energy) }
+                    .combine(overviewAt(since)) { today, overview -> today.copy(overview = overview) }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
