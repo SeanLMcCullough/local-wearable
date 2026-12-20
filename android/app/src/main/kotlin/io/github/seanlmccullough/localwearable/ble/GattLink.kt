@@ -40,11 +40,11 @@ class GattLink private constructor(
         completions.receive()
         log("Connected, discovering services")
         started(gatt.discoverServices())
-        val service = gatt.getService(UUID.fromString(RingGatt.SERVICE)) ?: throw IOException("Not a supported ring")
+        val service = gatt.getService(UUID.fromString(RingGatt.SERVICE)) ?: throw IOException("Not a compatible ring")
         writeCharacteristic = service.characteristic(RingGatt.WRITE)
         val notify = service.characteristic(RingGatt.NOTIFY)
         if (!gatt.setCharacteristicNotification(notify, true)) throw IOException("Couldn't listen to the ring")
-        val config = notify.getDescriptor(CLIENT_CONFIG) ?: throw IOException("Not a supported ring")
+        val config = notify.getDescriptor(CLIENT_CONFIG) ?: throw IOException("Not a compatible ring")
         started(write(config, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE))
         log("Listening for data")
     }
@@ -157,7 +157,7 @@ class GattLink private constructor(
         private val CLIENT_CONFIG: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
 
         private fun android.bluetooth.BluetoothGattService.characteristic(uuid: String) =
-            getCharacteristic(UUID.fromString(uuid)) ?: throw IOException("Not a supported ring")
+            getCharacteristic(UUID.fromString(uuid)) ?: throw IOException("Not a compatible ring")
 
         suspend fun open(
             context: Context,

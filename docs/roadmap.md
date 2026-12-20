@@ -2,7 +2,7 @@
 
 Ideas under consideration, in no particular order. Suggestions are welcome as [issues](https://github.com/SeanLMcCullough/local-wearable/issues).
 
-- **More rings:** support other rings that share the Anko ring's protocol.
+- **More rings:** work with other rings that share the Anko ring's protocol.
 - **Compare many rings:** add any number of rings and manage each one, for testing a whole batch side by side.
 - **Smarter charging:** suggest a time to charge when little is missed.
 - **Sleep stages:** share light and deep sleep with Health Connect and Home Assistant.

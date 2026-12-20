@@ -4,7 +4,7 @@
 
 **A free, open source app for the Anko smart ring sold by Kmart and Target in Australia, and an alternative to the JRing app.** It shows your heart rate, sleep, steps and blood oxygen on your Android phone, with no account and no cloud. It can also share them with Health Connect and [Home Assistant](#use-a-smart-ring-with-home-assistant).
 
-**[Download](https://github.com/SeanLMcCullough/local-wearable/releases/latest)** · [Install](#1-install-the-android-app) · [Supported rings](#supported-rings) · [Questions](#questions) · [Report a problem](#report-a-problem)
+**[Download](https://github.com/SeanLMcCullough/local-wearable/releases/latest)** · [Install](#1-install-the-android-app) · [Compatible rings](#compatible-rings) · [Questions](#questions) · [Report a problem](#report-a-problem)
 
 This is an unofficial, independent project, not made or endorsed by Kmart, Target, Anko or the makers of JRing.
 
@@ -53,7 +53,7 @@ The included integration turns an inexpensive smart ring into a health sensor fo
 
 ## Set it up
 
-You need a [supported ring](#supported-rings) and a phone with Android 12 or newer.
+You need a [compatible ring](#compatible-rings) and a phone with Android 12 or newer.
 
 | Step | | Time |
 |---|---|---|
@@ -141,7 +141,7 @@ Ready-made automations. Import one, then choose whose ring it's for.
 
 To build your own, use the **Asleep** sensor. It can take hours to notice that you fell asleep, so don't use it to turn the lights off.
 
-## Supported rings
+## Compatible rings
 
 <img src="docs/images/rings/silver-medium-lying.png" width="150" alt="Silver ring"> <img src="docs/images/rings/black-medium-lying.png" width="150" alt="Black ring"> <img src="docs/images/rings/rose-gold-medium-lying.png" width="150" alt="Rose gold ring">
 

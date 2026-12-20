@@ -1,6 +1,6 @@
 # Security
 
-Please report security problems privately, through [**Report a vulnerability**](https://github.com/SeanLMcCullough/local-wearable/security/advisories/new), not in a public issue. Only the newest release is supported.
+Please report security problems privately, through [**Report a vulnerability**](https://github.com/SeanLMcCullough/local-wearable/security/advisories/new), not in a public issue. Fixes go into the newest release only.
 
 Remove access tokens, ring MAC addresses and health readings from anything you share. The app's debug log already masks them.
 
