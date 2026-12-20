@@ -33,7 +33,7 @@ class SyncWorker(
             withLink(ring) { link ->
                 val result = session(ring, link, app.dao.latestComparedAt(ring.id, Metric.HEART_RATE)).run()
                 app.dao.saveExtra(result.ring, result.readings.ownReadings(ring.since, pauses = emptyList()))
-                result.error
+                result.error ?: if (result.isPastLimit) PAST_LIMIT else null
             }
         app.dao.setOutcome(ring.id, Instant.now().epochSecond, error)
         app.log.add("Second ring: ${error ?: "ok"}")
@@ -70,6 +70,8 @@ class SyncWorker(
     companion object {
         const val PERIODIC = "sync"
         const val NOW = "sync-now"
+        private const val PAST_LIMIT =
+            "The second ring has logged more heart rate today than it can send. New readings appear after midnight."
         private val INTERVAL = Duration.ofMinutes(15) // the shortest Android allows
 
         /** Safe to call often. The first background sync waits one interval, because pairing also syncs. */

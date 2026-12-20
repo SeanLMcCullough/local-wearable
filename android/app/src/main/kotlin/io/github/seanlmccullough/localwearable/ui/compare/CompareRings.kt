@@ -68,8 +68,10 @@ internal fun CompareRings(viewModel: CompareViewModel = viewModel()) {
         return
     }
     val span by viewModel.span.collectAsStateWithLifecycle()
+    val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
     val comparison by viewModel.comparison.collectAsStateWithLifecycle()
     Choice(listOf(ComparedSpan.NIGHT to R.string.last_night, ComparedSpan.LAST_DAY to R.string.last_24_hours), span, viewModel::show)
+    ring.lastError?.takeUnless { isSyncing }?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     comparison?.let {
         HeartRates(it)
         Agreement(it)
@@ -248,7 +250,6 @@ private fun SecondRing(
             )
             Text(listOfNotNull(synced, battery).joinToString(" · "))
             Text(stringResource(R.string.compared_since, formatTime(ring.since ?: 0)), style = MaterialTheme.typography.bodySmall)
-            ring.lastError?.takeUnless { isSyncing }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(viewModel::sync, Modifier.weight(1f), enabled = !isSyncing) {
                     Text(stringResource(if (isSyncing) R.string.syncing else R.string.sync_now))

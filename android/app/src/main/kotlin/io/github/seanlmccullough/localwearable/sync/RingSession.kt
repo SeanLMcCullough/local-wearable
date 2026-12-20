@@ -24,6 +24,8 @@ data class SyncResult(
     val ring: Ring,
     val readings: List<Reading>,
     val error: String?,
+    /** The ring has more heart rate today than it can send, so new readings only appear after midnight. */
+    val isPastLimit: Boolean = false,
 )
 
 /** One sync over an open link. Does no storage, so it can be tested with a fake ring. */
@@ -66,6 +68,7 @@ class RingSession(
             ),
             readings(),
             error,
+            isPastLimit = 0 in history.limitedHeartRateDays,
         )
     }
 

@@ -71,7 +71,7 @@ A heart rate read is complete when every announced segment and block has arrived
 
 **At most 255 segments a day.** The ring counts the segments it sends in one byte, so with 256 or more it sends only the number left over, starting from midnight. Seen on two rings. On one, 281 were announced and 25 sent, and the same on every retry. The rest of that day can't be read with `16`.
 
-**What makes a segment.** Every block starts on an even minute, and its 12 values probably cover 2 minutes. Blocks 2 minutes apart share a segment: one had 106. Longer gaps start a new one. Logging every 5 minutes gives gaps of 4 and 6, so every reading is its own segment, and the limit comes at about 10 pm. Every 6 minutes stays below the limit. Every 2 minutes should too, as one long segment.
+**What makes a segment.** Every block starts on an even minute, and its 12 values probably cover 2 minutes. Blocks 2 minutes apart share a segment: one had 106. Longer gaps start a new one. Logging every 5 minutes gives gaps of 4 and 6, so every reading is its own segment, and the limit comes at about 10 pm. Every 6 minutes stays below the limit, and a real ring kept to it, averaging 6 minutes over a day. Every 2 minutes should too, as one long segment.
 
 It isn't known whether the block count [7] wraps too. Wait for a second of silence before treating a day as read.
 

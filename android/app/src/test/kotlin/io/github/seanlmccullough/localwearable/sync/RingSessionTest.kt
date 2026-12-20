@@ -164,6 +164,7 @@ class RingSessionTest {
             val result = sync(link, syncedRing.copy(heartRateEvery = 5, heartRateSetTo = 5))
             assertNull(result.error)
             assertEquals(NOW.epochSecond, result.ring.lastSyncedAt)
+            assertEquals(true, result.isPastLimit)
             assertEquals(25, result.readings.count { it.metric == Metric.HEART_RATE })
             assertEquals(listOf(0x10, 0x16), link.opcodes)
         }
