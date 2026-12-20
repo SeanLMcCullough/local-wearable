@@ -7,17 +7,17 @@
     <string name="pair_step_3">Tap Find ring and allow nearby devices. Hold your ring against the phone and choose the one marked Very close.</string>
     <string name="pair_step_4">The first sync starts by itself and takes about half a minute.</string>
 
-    <string name="ha_step_1">If you use HACS, tap Open in HACS and download Local Wearable. Otherwise, get home-assistant-integration.zip from the downloads page and unzip it into your Home Assistant configuration folder. Then restart Home Assistant.</string>
+    <string name="ha_step_1">Tap Open in Marketplace (formerly HACS) and install Local Wearable. Or get home-assistant-integration.zip from the downloads page and unzip it into your Home Assistant configuration folder. Then restart Home Assistant.</string>
     <string name="ha_step_2">In Home Assistant, open Settings, then Devices &amp; services. Tap Add integration and choose Local Wearable.</string>
     <string name="ha_step_3">Enter the address you use to open Home Assistant. It must start with https://</string>
     <string name="ha_step_4">Open your Home Assistant profile and choose Security. Under Long-lived access tokens, create one and copy it.</string>
     <string name="ha_step_5">Paste the token here and tap Connect.</string>
     <string name="ha_token_note">The token is encrypted on this phone and sent only to this address. It can do anything your Home Assistant account can, so a separate account without administrator rights is safest.</string>
-    <string name="open_hacs">Open in HACS</string>
+    <string name="open_marketplace">Open in Marketplace</string>
     <string name="open_downloads">Open downloads</string>
     <string name="open_token_page">Open my profile</string>
     <string name="downloads_url" translatable="false">https://github.com/SeanLMcCullough/local-wearable/releases/latest</string>
-    <string name="hacs_url" translatable="false">https://my.home-assistant.io/redirect/hacs_repository/?owner=SeanLMcCullough&amp;repository=local-wearable&amp;category=integration</string>
+    <string name="marketplace_url" translatable="false">https://my.home-assistant.io/redirect/marketplace_repository/?owner=SeanLMcCullough&amp;repository=local-wearable&amp;category=integration</string>
 
     <string name="help_sync_title">How syncing works</string>
     <string name="help_sync_body">The ring records by itself and keeps about a week of readings, so it doesn\'t need the phone nearby all day.\n\nThe app collects them about every 15 minutes when the ring is in range, even when the app is closed. The Today tab shows when the next one is due. Android may run it a little later to save battery.\n\nMissing one now and then is normal, and the next sync catches up. The app tells you if several are missed in a row, so you don\'t need to keep tapping Sync.\n\nIf you force stop the app, syncing stops until you open it again.</string>
@@ -53,5 +53,5 @@
     <string name="help_data_body">Readings and your profile are stored on this phone. There is no account and nothing is sent to the ring\'s maker.\n\nIf you turn on Updates, the app asks GitHub for the newest version number once a day. No readings are sent.\n\nIf Google backup is on and your phone has a screen lock, Android also backs them up to your Google account, encrypted so Google can\'t read them. Your Home Assistant token is never backed up, so you need to connect again on a new phone.\n\nIf you connect Health Connect or Home Assistant, readings are copied there. Your profile never is. Energy estimates go to Home Assistant only if you turn that on.\n\nLocation history is off unless you turn it on. Its points stay on this phone, are never backed up or uploaded, and leave only in an export you choose to include them in.</string>
 
     <string name="help_problem_title">Reporting a problem</string>
-    <string name="help_problem_body">Tap Share debug log at the bottom of this page. The log lists connections, syncs and errors. It leaves out your readings and any locations, and hides the ring\'s address and your token.</string>
+    <string name="help_problem_body">Tap Share debug log at the bottom of this page. The log lists connections, syncs and errors. It leaves out your readings and any locations, and hides the ring\'s address and your token.\n\nThen open an issue at github.com/SeanLMcCullough/local-wearable/issues and attach the log. Issues are public, so check screenshots for health data first.</string>
 </resources>

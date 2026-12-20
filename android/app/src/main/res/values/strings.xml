@@ -179,7 +179,7 @@
     <string name="pace_recommended">Recommended. A good balance, and it lasts the whole day.</string>
     <string name="pace_slow">Follows your day more loosely, and should need charging less often. Short efforts are easier to miss.</string>
     <string name="pace_battery_title">Expect to charge much more often</string>
-    <string name="pace_battery">The ring measures three times as often as at 6 minutes. It should keep the whole day, because it stores readings this close together as one run. We haven\'t confirmed that for a full day yet.\n\nTo follow exercise closely, record it instead. That takes a reading every second.</string>
+    <string name="pace_battery">The ring measures three times as often as at 6 minutes.\n\nTo follow exercise closely, record it instead. That takes a reading every second.</string>
     <string name="pace_warning_title">Heart rate will be missing from about %1$s</string>
     <string name="pace_warning">The ring can send at most 255 separate readings for each day. At this pace they run out at about %1$s if you wear it from midnight.\n\nCharts, averages and energy estimates will miss the rest of the day, or more if your phone doesn\'t sync often. Steps and sleep aren\'t affected.</string>
     <string name="pace_active">Your ring is using this.</string>
@@ -307,7 +307,7 @@
     <string name="recorded">%1$s, for %2$s</string>
     <string name="sleep_recording">Detailed sleep recording</string>
     <string name="sleep_recording_about">For one night, the ring measures heart rate every second instead of every few minutes, and blood oxygen at regular times. In the morning you get a report you can keep or share.</string>
-    <string name="sleep_recording_untested">New, and not yet tested through a whole night on a real ring. We don\'t know how much battery it uses. If the ring runs flat or loses the connection, you keep what was recorded until then.</string>
+    <string name="sleep_recording_battery">Charge the ring first, because a whole night can use about half its battery. If it runs flat or loses the connection, you keep what was recorded until then.</string>
     <string name="length">Length</string>
     <string name="length_until">%1$s, until about %2$s</string>
     <string name="every_minute">1 min</string>
@@ -386,7 +386,7 @@
     <string name="delete_recording_help">The detailed readings and your notes are deleted from this phone. Your everyday charts keep their summary.</string>
     <string name="exercise">Exercise</string>
     <string name="exercise_about">Measures your heart rate every second instead of every few minutes, so short sessions count too. It stops by itself after 4 hours.</string>
-    <string name="exercise_untested">New, and not yet tested with a real ring during exercise. Rings read heart rate less well when your hand grips or moves a lot.</string>
+    <string name="exercise_grip">Rings read heart rate less well when your hand grips or moves a lot.</string>
     <string name="exercise_tips">Keep your phone with you. You can turn the screen off, and stop from the notification.</string>
     <string name="activity_walk">Walk</string>
     <string name="activity_run">Run</string>

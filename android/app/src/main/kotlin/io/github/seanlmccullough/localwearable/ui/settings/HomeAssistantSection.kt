@@ -102,12 +102,12 @@ private fun ConnectForm(
     // Not saveable, because Android writes saved state outside the app's storage.
     val token = remember { TextFieldState() }
     val links = LocalUriHandler.current
-    val hacs = stringResource(R.string.hacs_url)
+    val hacs = stringResource(R.string.marketplace_url)
     val downloads = stringResource(R.string.downloads_url)
     Text(stringResource(R.string.home_assistant_help))
     Step(1, R.string.ha_step_1) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton({ links.openUri(hacs) }) { Text(stringResource(R.string.open_hacs)) }
+            OutlinedButton({ links.openUri(hacs) }) { Text(stringResource(R.string.open_marketplace)) }
             TextButton({ links.openUri(downloads) }) { Text(stringResource(R.string.open_downloads)) }
         }
     }

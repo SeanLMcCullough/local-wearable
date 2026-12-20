@@ -1,0 +1,40 @@
+name: Report another ring
+description: You tried a ring other than the Anko, whether or not it worked.
+labels: [ring]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Leave out the ring's MAC address and your health readings.
+  - type: input
+    id: name
+    attributes:
+      label: Brand and model
+      description: A link to the listing helps.
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: App named in the manual
+      placeholder: JRing
+    validations:
+      required: true
+  - type: input
+    id: bluetooth
+    attributes:
+      label: Bluetooth name
+      placeholder: SMART_RING
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware
+      description: In the debug log, after "Ring". Open Settings, Help, and tap Share debug log.
+  - type: textarea
+    id: works
+    attributes:
+      label: What worked, and what didn't?
+      placeholder: Connecting, heart rate, steps, sleep, blood oxygen
+    validations:
+      required: true

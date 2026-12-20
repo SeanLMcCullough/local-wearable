@@ -197,7 +197,7 @@ private fun NewSleep(
 
     PageTitle(stringResource(R.string.sleep_recording))
     Text(stringResource(R.string.sleep_recording_about))
-    Text(stringResource(R.string.sleep_recording_untested), color = MaterialTheme.colorScheme.error)
+    Text(stringResource(R.string.sleep_recording_battery))
 
     Text(stringResource(R.string.length), style = MaterialTheme.typography.titleMedium)
     Text(stringResource(R.string.length_until, lengthText, clockText(now + length * 60L)))

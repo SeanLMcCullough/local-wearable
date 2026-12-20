@@ -1,0 +1,47 @@
+name: Report a problem
+description: Something in the app or the Home Assistant integration doesn't work.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Issues are public. Leave out health readings, access tokens, your Home Assistant address and the ring's MAC
+        address, including in screenshots.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: In the app, under Settings, Updates.
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: Pixel 9, Android 17
+    validations:
+      required: true
+  - type: input
+    id: ring
+    attributes:
+      label: Ring
+      placeholder: Anko, medium, black
+  - type: input
+    id: home-assistant
+    attributes:
+      label: Home Assistant version
+      description: Only if the problem involves Home Assistant.
+  - type: textarea
+    id: log
+    attributes:
+      label: Debug log
+      description: >-
+        In the app, open Settings, Help, and tap Share debug log. It leaves out readings and hides the ring's address
+        and your token. It does list your phone model and when syncs ran, so read it before attaching it.

@@ -45,7 +45,7 @@ internal fun NewExercise(
     var activity by rememberSaveable { mutableStateOf(Activity.WALK) }
     PageTitle(stringResource(R.string.exercise))
     Text(stringResource(R.string.exercise_about))
-    Text(stringResource(R.string.exercise_untested), color = MaterialTheme.colorScheme.error)
+    Text(stringResource(R.string.exercise_grip))
     Choice(Activity.entries.map { it to it.title }, activity) { activity = it }
     Text(stringResource(R.string.exercise_tips), style = MaterialTheme.typography.bodyMedium)
     StartButton {
