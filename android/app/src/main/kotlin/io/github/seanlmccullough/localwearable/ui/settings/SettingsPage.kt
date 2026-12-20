@@ -9,6 +9,7 @@ enum class SettingsPage(
 ) {
     RING(R.string.ring, Group.YOU),
     PROFILE(R.string.profile, Group.YOU),
+    COMPARE(R.string.compare_rings, Group.YOU),
     ALERTS(R.string.alerts, Group.YOU),
     HEALTH_CONNECT(R.string.health_connect, Group.SHARE),
     HOME_ASSISTANT(R.string.home_assistant, Group.SHARE),

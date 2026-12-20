@@ -18,8 +18,8 @@ import java.io.IOException
 import java.util.TimeZone
 import kotlin.random.Random
 
-/** Never a real ring: we use this address in all our made-up data. */
-private const val SIMULATED = "02:00:00:00:00:01"
+/** Never a real ring: these addresses are only used in made-up data. */
+private val SIMULATED = setOf("02:00:00:00:00:01", "02:00:00:00:00:02")
 
 /** Only in debug builds: an emulator has no Bluetooth, so this stands in for a ring. */
 internal fun ringConnections(
@@ -31,7 +31,7 @@ internal fun ringConnections(
     val away = File(context.filesDir, "simulated-ring-away")
     return RingConnections { address ->
         when {
-            address != SIMULATED -> real.connect(address)
+            address !in SIMULATED -> real.connect(address)
             away.exists() -> throw IOException("The ring is out of range")
             else -> SimulatedRing(away::exists)
         }

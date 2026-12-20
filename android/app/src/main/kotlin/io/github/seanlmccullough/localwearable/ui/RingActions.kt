@@ -47,6 +47,8 @@ fun RingActions(
         }
         val battery by viewModel.battery.collectAsStateWithLifecycle()
         BatteryChart(battery)
+        val pausedSince = today?.pausedSince
+        if (pausedSince == null) PauseRing(viewModel::pauseRing) else PausedCard(pausedSince, viewModel::resumeRing)
     }
     var problem by rememberSaveable { mutableStateOf<Int?>(null) }
     val pair = rememberPairing(onPaired = viewModel::pair, onProblem = { problem = it })

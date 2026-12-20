@@ -70,6 +70,7 @@ fun TodayRoute(
         today = today,
         onSync = viewModel::sync,
         onMeasure = viewModel::measure,
+        onResume = viewModel::resumeRing,
         onAddProfile = onAddProfile,
         onOpenDay = onOpenDay,
         onOpenTrends = onOpenTrends,
@@ -87,6 +88,7 @@ fun TodayScreen(
     today: Today?,
     onSync: () -> Unit,
     onMeasure: () -> Unit,
+    onResume: () -> Unit,
     onAddProfile: () -> Unit,
     onOpenDay: () -> Unit,
     onOpenTrends: () -> Unit,
@@ -101,7 +103,7 @@ fun TodayScreen(
         when {
             today == null -> Unit
             today.ring == null -> Welcome(ringActions)
-            else -> Summary(today, today.ring, onSync, onMeasure, onAddProfile, onOpenDay, onOpenTrends, recordings)
+            else -> Summary(today, today.ring, onSync, onMeasure, onResume, onAddProfile, onOpenDay, onOpenTrends, recordings)
         }
     }
 }
@@ -129,14 +131,19 @@ private fun Summary(
     ring: Ring,
     onSync: () -> Unit,
     onMeasure: () -> Unit,
+    onResume: () -> Unit,
     onAddProfile: () -> Unit,
     onOpenDay: () -> Unit,
     onOpenTrends: () -> Unit,
     recordings: @Composable () -> Unit,
 ) {
-    val isBusy = today.sync?.isSyncing == true || today.measure.running || today.isRecording
+    val isBusy = today.sync?.isSyncing == true || today.measure.running || today.isRecording || today.pausedSince != null
     Header(today, ring, onSync.takeUnless { isBusy })
-    if (today.sync?.isLate == true && !today.isRecording) LateNotice(today.sync)
+    if (today.pausedSince != null) {
+        PausedCard(today.pausedSince, onResume)
+    } else if (today.sync?.isLate == true && !today.isRecording) {
+        LateNotice(today.sync)
+    }
     if (today.isRecording) recordings()
     var open by rememberSaveable { mutableStateOf<Detail?>(null) }
     val toggle = { detail: Detail -> open = detail.takeIf { it != open } }
@@ -144,7 +151,7 @@ private fun Summary(
     TodayTiles(today, onAddProfile, open, toggle, panel)
     // Steps are compared on their own tile.
     OverviewCard(today.overview.filter { it.topic != Topic.STEPS }, open, toggle, panel)
-    if (!today.isRecording) recordings()
+    if (!today.isRecording && today.pausedSince == null) recordings()
 }
 
 /** The ring, how full it is, and when it was last read. */
@@ -165,7 +172,7 @@ private fun Header(
             )
             val battery = ring.batteryPercent?.let { stringResource(R.string.ring_battery, it) }
             val next =
-                status?.takeUnless { it.isSyncing || today.isRecording }?.let {
+                status?.takeUnless { it.isSyncing || today.isRecording || today.pausedSince != null }?.let {
                     it.nextAt?.let { at -> stringResource(R.string.next_sync, formatTime(at)) } ?: stringResource(R.string.next_sync_due)
                 }
             Text(listOfNotNull(battery, next).joinToString(" · "), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
@@ -247,6 +254,7 @@ private fun TodayPreview() {
             ),
             {
             },
+            {},
             {},
             {},
             {},

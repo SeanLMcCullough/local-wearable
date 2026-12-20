@@ -27,6 +27,7 @@ This is an unofficial, independent project, not made or endorsed by Kmart, Targe
 - **Exercise tracking** with heart rate every second, and how hard you worked.
 - **Detailed sleep recording** of one night, with a report to keep or share as a PDF.
 - **Trends** over a week, month or year, and a note when a night is unusual for you.
+- **Two rings at once,** to compare them, and a way to pause a ring while someone borrows it.
 - **Notifications** for a low battery or a step goal, and a **home screen widget**.
 - **Sharing** with Health Connect, Home Assistant, and any spreadsheet through CSV export.
 
@@ -171,7 +172,7 @@ Similar rings are sold under many names for the same JRing app, and some share t
 
 **Go by the app, not the model name.** Model numbers such as R06, R12 and SR16 are reused for different electronics. A ring made for QRing, SmartHealth, Da Rings, LuckRing or RWfit almost certainly won't work.
 
-To try one, turn on **Show other Bluetooth devices** when choosing your ring, then [tell us how it went](https://github.com/SeanLMcCullough/local-wearable/issues/new?template=ring.yml).
+The app lists rings with the same maker ID by itself. If yours isn't there, turn on **Show other Bluetooth devices**. Then [tell us how it went](https://github.com/SeanLMcCullough/local-wearable/issues/new?template=ring.yml).
 
 ## Questions
 
@@ -194,6 +195,10 @@ No.
 **Does it need the internet?**
 
 Only to download it. The phone and ring talk over Bluetooth.
+
+**What does "free and open source" mean for me?**
+
+You can use, share and change the app at no cost. In return, it comes as it is. There is no official support, and no guarantee that it works, is accurate, or will be kept up to date. You use it at your own risk. [Reported problems](#report-a-problem) are looked at when someone has time.
 
 **How accurate is it?**
 

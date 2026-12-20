@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.seanlmccullough.localwearable.R
 import io.github.seanlmccullough.localwearable.data.Ring
+import io.github.seanlmccullough.localwearable.ui.compare.CompareRings
 import io.github.seanlmccullough.localwearable.ui.ring.RingFinish
 import io.github.seanlmccullough.localwearable.ui.ring.RingSize
 import io.github.seanlmccullough.localwearable.ui.ring.shownFinish
@@ -56,6 +57,7 @@ fun SettingsRoute(
     val health by viewModel.health.collectAsStateWithLifecycle()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val homeAssistant by viewModel.homeAssistant.collectAsStateWithLifecycle()
+    val hasSecondRing by viewModel.hasSecondRing.collectAsStateWithLifecycle()
     val isSharingEnergy by viewModel.isSharingEnergy.collectAsStateWithLifecycle()
     // Permissions can change in Android's own settings, so they are checked again on every visit.
     LifecycleResumeEffect(Unit) {
@@ -91,6 +93,10 @@ fun SettingsRoute(
                                     R.string.status_added
                                 },
                             )
+                        }
+
+                        SettingsPage.COMPARE -> {
+                            onOrOff(hasSecondRing)
                         }
 
                         SettingsPage.ALERTS -> {
@@ -138,6 +144,10 @@ fun SettingsRoute(
 
                 SettingsPage.PROFILE -> {
                     profile?.let { ProfileForm(it.profile, viewModel::save) }
+                }
+
+                SettingsPage.COMPARE -> {
+                    CompareRings()
                 }
 
                 SettingsPage.ALERTS -> {

@@ -51,6 +51,17 @@ object DebugReport {
                 )
                 appendLine("Last complete sync: ${ring.lastSyncedAt?.let(Instant::ofEpochSecond)}")
             }
+            app.dao.extraRing()?.let {
+                appendLine(
+                    "Second ring: firmware ${it.firmware}, battery ${it.batteryPercent}%, added ${it.since?.let(
+                        Instant::ofEpochSecond,
+                    )}, " +
+                        "last complete sync ${it.lastSyncedAt?.let(Instant::ofEpochSecond)}, last error ${it.lastError}",
+                )
+            }
+            ring?.let { app.dao.pauses(it.id) }?.forEach {
+                appendLine("Paused: ${Instant.ofEpochSecond(it.startedAt)} to ${it.endedAt?.let(Instant::ofEpochSecond) ?: "now"}")
+            }
             val location = app.location.settings.value
             appendLine("Location history: ${if (location.isOn) "on" else "off"}, permission ${app.location.hasPermission()}")
             appendLine()

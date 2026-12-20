@@ -180,7 +180,8 @@ class RingSession(
         }
 
     private fun daysToRead(): IntRange {
-        val lastSync = ring.lastSyncedAt?.let(Instant::ofEpochSecond) ?: return 0..OLDEST_DAY
+        // Nothing from before a borrowed ring was added is kept, so it isn't worth reading.
+        val lastSync = (ring.lastSyncedAt ?: ring.since)?.let(Instant::ofEpochSecond) ?: return 0..OLDEST_DAY
         val days = ChronoUnit.DAYS.between(lastSync.atZone(zone).toLocalDate(), now.atZone(zone).toLocalDate())
         return 0..days.coerceIn(0, OLDEST_DAY.toLong()).toInt()
     }

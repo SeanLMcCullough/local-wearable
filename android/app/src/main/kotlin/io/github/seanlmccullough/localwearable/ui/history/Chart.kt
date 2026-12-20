@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -49,6 +50,12 @@ internal data class Mark(
     val high: Int = value,
 )
 
+/** Single readings, and the line through them. */
+internal data class SecondLine(
+    val groups: List<List<Mark>>,
+    val trend: List<List<Mark>>,
+)
+
 internal enum class ChartType {
     /** Joins up each group, but not one group to the next. */
     LINE,
@@ -70,6 +77,7 @@ internal data class ChartLabel(
  * @param shaded parts to mark as missing, from 0 to 1 across the chart
  * @param bands parts to tint, such as sleep
  * @param bars small bars at the foot of a line chart, compared only with each other
+ * @param second another line on the same axis, dashed so that it doesn't depend on colour
  * @param trend the line to draw in a [ChartType.LINE] chart, which turns the marks into faint dots
  */
 @Composable
@@ -87,10 +95,11 @@ internal fun ChartCard(
     shaded: List<ClosedFloatingPointRange<Float>> = emptyList(),
     bands: List<ClosedFloatingPointRange<Float>> = emptyList(),
     bars: List<Mark> = emptyList(),
+    second: SecondLine? = null,
     footer: @Composable () -> Unit = {},
 ) {
-    val marks = remember(groups) { groups.flatten() }
-    var selected by remember(groups) { mutableStateOf<Mark?>(null) }
+    val marks = remember(groups, second) { (groups + second?.groups.orEmpty()).flatten() }
+    var selected by remember(groups, second) { mutableStateOf<Mark?>(null) }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
@@ -166,8 +175,15 @@ internal fun ChartCard(
                 when (type) {
                     ChartType.LINE -> {
                         selected?.let { drawLine(colors.outline, Offset(x(it), plot.top), Offset(x(it), plot.bottom), 1.dp.toPx()) }
+                        if (second != null) {
+                            for (mark in second.groups.flatten()) {
+                                drawCircle(colors.tertiary.copy(alpha = 0.35f), 1.5.dp.toPx(), Offset(x(mark), y(mark.value)))
+                            }
+                            val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
+                            for (group in second.trend) drawRun(group.map { Offset(x(it), y(it.value)) }, colors.tertiary, dash)
+                        }
                         if (trend != null) {
-                            for (mark in marks) {
+                            for (mark in groups.flatten()) {
                                 drawCircle(
                                     colors.primary.copy(alpha = 0.35f),
                                     1.5.dp.toPx(),
@@ -223,6 +239,7 @@ private fun fade(
 private fun DrawScope.drawRun(
     points: List<Offset>,
     color: Color,
+    dash: PathEffect? = null,
 ) {
     if (points.size == 1) {
         drawCircle(color, 2.dp.toPx(), points.single())
@@ -230,7 +247,7 @@ private fun DrawScope.drawRun(
     }
     val path = Path()
     points.forEachIndexed { i, point -> if (i == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y) }
-    drawPath(path, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawPath(path, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = dash))
 }
 
 private fun DrawScope.drawDot(

@@ -7,6 +7,7 @@ import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.os.SystemClock
+import io.github.seanlmccullough.localwearable.R
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -18,8 +19,10 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 
-/** Rings don't advertise their data service, so they can only be recognised by name. */
 private const val RING_NAME_PREFIX = "Anko"
+
+/** What rings of this family send as their maker, whatever name they are sold under. The letters JY. */
+private const val RING_MAKER_ID = 0x594A
 
 /**
  * Rings in range, closest first, for as long as it is collected. Needs the scan permission.
@@ -42,8 +45,12 @@ fun nearbyRings(
                     callbackType: Int,
                     result: ScanResult,
                 ) {
-                    val name = result.scanRecord?.deviceName ?: return
-                    if (name.isBlank() || !(anyName || name.startsWith(RING_NAME_PREFIX))) return
+                    val record = result.scanRecord ?: return
+                    val isRing = record.getManufacturerSpecificData(RING_MAKER_ID) != null
+                    val name =
+                        record.deviceName?.takeIf { it.isNotBlank() }
+                            ?: if (isRing) context.getString(R.string.unnamed_ring) else return
+                    if (!(anyName || isRing || name.startsWith(RING_NAME_PREFIX))) return
                     val now = SystemClock.elapsedRealtime()
                     rings.add(result.device.address, name, result.rssi, now)
                     trySend(rings.closestFirst(now))

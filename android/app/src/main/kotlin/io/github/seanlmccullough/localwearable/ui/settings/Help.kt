@@ -37,6 +37,7 @@ private enum class Topic(
     HOME_ASSISTANT(R.string.help_ha_title, R.string.help_ha_body),
     EXPORT(R.string.help_export_title, R.string.help_export_body),
     DATA(R.string.help_data_title, R.string.help_data_body),
+    SUPPORT(R.string.help_support_title, R.string.help_support_body),
     PROBLEM(R.string.help_problem_title, R.string.help_problem_body),
 }
 

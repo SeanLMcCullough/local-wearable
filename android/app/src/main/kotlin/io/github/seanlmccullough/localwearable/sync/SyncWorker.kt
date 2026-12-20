@@ -8,6 +8,7 @@ import androidx.work.WorkerParameters
 import io.github.seanlmccullough.localwearable.data.BatteryLevel
 import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.data.Ring
+import io.github.seanlmccullough.localwearable.data.ownReadings
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import java.time.Duration
@@ -22,16 +23,34 @@ class SyncWorker(
     override suspend fun doWork(): Result =
         coroutineScope {
             launch { app.location.record() }
-            super.doWork()
+            super.doWork().also { syncExtra() }
         }
+
+    /** The ring worn for comparison. It failing says nothing about the main one. */
+    private suspend fun syncExtra() {
+        val ring = app.dao.extraRing() ?: return
+        val error =
+            withLink(ring) { link ->
+                val result = session(ring, link, app.dao.latestComparedAt(ring.id, Metric.HEART_RATE)).run()
+                app.dao.saveExtra(result.ring, result.readings.ownReadings(ring.since, pauses = emptyList()))
+                result.error
+            }
+        app.dao.setOutcome(ring.id, Instant.now().epochSecond, error)
+        app.log.add("Second ring: ${error ?: "ok"}")
+    }
+
+    private fun session(
+        ring: Ring,
+        link: RingLink,
+        lastHeartRate: Long?,
+    ) = RingSession(link, ring, lastHeartRate?.let(Instant::ofEpochSecond), Instant.now(), ZoneId.systemDefault(), app.log::add)
 
     override suspend fun work(
         ring: Ring,
         link: RingLink,
     ): String? {
-        val lastHeartRate = app.dao.latestAt(ring.id, Metric.HEART_RATE)?.let(Instant::ofEpochSecond)
-        val result = RingSession(link, ring, lastHeartRate, Instant.now(), ZoneId.systemDefault(), app.log::add).run()
-        app.dao.save(result.ring, result.readings)
+        val result = session(ring, link, app.dao.latestAt(ring.id, Metric.HEART_RATE)).run()
+        app.dao.save(result.ring, result.readings.ownReadings(ring.since, app.dao.pauses(ring.id)))
         if (result.error == null) {
             val now = Instant.now().epochSecond
             result.ring.batteryPercent?.let { app.dao.add(BatteryLevel(ring.id, now, it)) }

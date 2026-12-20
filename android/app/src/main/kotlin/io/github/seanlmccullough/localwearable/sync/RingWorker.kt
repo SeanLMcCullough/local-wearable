@@ -41,14 +41,12 @@ abstract class RingWorker(
     override suspend fun doWork(): Result {
         // A recording keeps the ring to itself. Whatever the ring logs meanwhile is collected afterwards.
         if (app.recordings.resume()) return Result.success()
+        // Someone else is wearing it.
+        if (app.dao.ring()?.let { app.dao.isPaused(it.id) } == true) return Result.success()
         val error =
-            try {
-                // The ring accepts one connection, so tasks take turns.
-                oneAtATime.withLock { connectAndWork() }
-            } catch (e: IOException) {
-                e.message
-            } catch (_: SecurityException) {
-                "Allow nearby devices for this app in Android settings"
+            app.dao.ring()?.let { ring ->
+                app.log.add("$title started, ${if (MANUAL in tags) "manual" else "background"}")
+                withLink(ring) { work(ring, it) }
             }
         app.dao.ring()?.let { onFinished(it, error) }
         app.log.add("$title finished: ${error ?: "ok"}")
@@ -59,11 +57,20 @@ abstract class RingWorker(
         return if (error == null) Result.success() else Result.failure(workDataOf(ERROR to error))
     }
 
-    private suspend fun connectAndWork(): String? {
-        val ring = app.dao.ring() ?: return null
+    /** Connects to [ring] for as long as [block] takes. Returns what went wrong, or null. */
+    protected suspend fun withLink(
+        ring: Ring,
+        block: suspend (RingLink) -> String?,
+    ): String? {
         app.log.mask(ring.address)
-        app.log.add("$title started, ${if (MANUAL in tags) "manual" else "background"}")
-        return app.connector.connect(ring.address).use { work(ring, it) }
+        return try {
+            // A ring accepts one connection, so tasks take turns.
+            oneAtATime.withLock { app.connector.connect(ring.address).use { block(it) } }
+        } catch (e: IOException) {
+            e.message ?: "The ring disconnected"
+        } catch (_: SecurityException) {
+            "Allow nearby devices for this app in Android settings"
+        }
     }
 
     companion object {

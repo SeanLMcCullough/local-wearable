@@ -70,6 +70,8 @@ data class Today(
     val overview: List<Insight> = emptyList(),
     /** While this is so, the ring can't be used for anything else. */
     val isRecording: Boolean = false,
+    /** When the person paused the ring, in UTC epoch seconds. Null if they haven't. */
+    val pausedSince: Long? = null,
 )
 
 /** Energy used since midnight, in [unit]. */
@@ -182,6 +184,7 @@ class TodayViewModel(
                 }.combine(energySince(since)) { today, energy -> today.copy(energy = energy) }
                     .combine(overviewAt(since)) { today, overview -> today.copy(overview = overview) }
                     .combine(recordings.dao.observeRunning()) { today, running -> today.copy(isRecording = running != null) }
+                    .combine(dao.observePausedSince()) { today, since -> today.copy(pausedSince = since) }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val battery =
@@ -214,6 +217,18 @@ class TodayViewModel(
     fun setHeartRateEvery(minutes: Int) {
         viewModelScope.launch {
             dao.ring()?.let { dao.setHeartRateEvery(it.id, minutes) }
+            sync()
+        }
+    }
+
+    /** From now on, what the ring logs is someone else's. */
+    fun pauseRing() {
+        viewModelScope.launch { dao.ring()?.let { dao.pause(it.id, Instant.now().epochSecond) } }
+    }
+
+    fun resumeRing() {
+        viewModelScope.launch {
+            dao.ring()?.let { dao.resume(it.id, Instant.now().epochSecond) }
             sync()
         }
     }

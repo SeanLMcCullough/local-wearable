@@ -52,6 +52,9 @@
     <string name="help_data_title">Where your data is kept</string>
     <string name="help_data_body">Readings and your profile are stored on this phone. There is no account and nothing is sent to the ring\'s maker.\n\nIf you turn on Updates, the app asks GitHub for the newest version number once a day. No readings are sent.\n\nIf Google backup is on and your phone has a screen lock, Android also backs them up to your Google account, encrypted so Google can\'t read them. Your Home Assistant token is never backed up, so you need to connect again on a new phone.\n\nIf you connect Health Connect or Home Assistant, readings are copied there. Your profile never is. Energy estimates go to Home Assistant only if you turn that on.\n\nLocation history is off unless you turn it on. Its points stay on this phone, are never backed up or uploaded, and leave only in an export you choose to include them in.</string>
 
+    <string name="help_support_title">Support and guarantees</string>
+    <string name="help_support_body">This app is made by volunteers and given away for free. It comes as it is, without official support or any guarantee that it works, is accurate, or will be kept up to date. Kmart, Target and the ring\'s maker can\'t help with it.</string>
+
     <string name="help_problem_title">Reporting a problem</string>
     <string name="help_problem_body">Tap Share debug log at the bottom of this page. The log lists connections, syncs and errors. It leaves out your readings and any locations, and hides the ring\'s address and your token.\n\nThen open an issue at github.com/SeanLMcCullough/local-wearable/issues and attach the log. Issues are public, so check screenshots for health data first.</string>
 </resources>

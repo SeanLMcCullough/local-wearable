@@ -122,6 +122,14 @@ class RingSessionTest {
         }
 
     @Test
+    fun `a borrowed ring is only read from the day it was added`() =
+        runTest {
+            val link = FakeRing()
+            assertNull(sync(link, Ring(ADDRESS, "Ring", id = RING_ID, since = NOW.epochSecond - 60)).error)
+            assertEquals(listOf(0x10, 0x16, 0x01, 0x19), link.opcodes)
+        }
+
+    @Test
     fun `later syncs read only today and change no settings`() =
         runTest {
             val link = FakeRing()

@@ -97,6 +97,12 @@ class SettingsViewModel(
                     .map { HealthState(app.health.availability, shared, it) }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    val hasSecondRing =
+        app.dao
+            .observeExtraRing()
+            .map { it != null }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     /** Permissions can change outside the app, so this is checked again on every visit. */
     fun refreshHealth() {
         viewModelScope.launch {

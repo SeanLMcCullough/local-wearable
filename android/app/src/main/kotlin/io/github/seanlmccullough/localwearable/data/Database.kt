@@ -93,6 +93,10 @@ data class Ring(
     val heartRateSetTo: Int? = null,
     /** When it accepted that, in UTC epoch seconds. */
     val heartRateSetAt: Long? = null,
+    /** Worn next to the current ring to compare them. Its readings are kept apart, as [ComparedReading]. */
+    @ColumnInfo(defaultValue = "0") val isExtra: Boolean = false,
+    /** Anything older belongs to whoever wore it then. Null keeps everything. UTC epoch seconds. */
+    val since: Long? = null,
 )
 
 data class MetricSummary(
@@ -140,6 +144,52 @@ abstract class WearableDao {
         from: Long,
         until: Long,
     ): Flow<List<Reading>>
+
+    @Query("SELECT * FROM ring WHERE isExtra LIMIT 1")
+    abstract fun observeExtraRing(): Flow<Ring?>
+
+    @Query("SELECT * FROM ring WHERE isExtra LIMIT 1")
+    abstract suspend fun extraRing(): Ring?
+
+    @Query("SELECT * FROM compared_reading WHERE metric = :metric AND at >= :from AND at < :until ORDER BY at")
+    abstract fun observeCompared(
+        metric: Metric,
+        from: Long,
+        until: Long,
+    ): Flow<List<ComparedReading>>
+
+    @Query("SELECT MAX(at) FROM compared_reading WHERE ring = :ring AND metric = :metric")
+    abstract suspend fun latestComparedAt(
+        ring: Long,
+        metric: Metric,
+    ): Long?
+
+    @Query("SELECT * FROM pause WHERE ring = :ring")
+    abstract suspend fun pauses(ring: Long): List<Pause>
+
+    /** When the current ring was paused. Null if it isn't. */
+    @Query("SELECT pause.startedAt FROM pause JOIN ring ON ring.id = pause.ring WHERE ring.isCurrent AND endedAt IS NULL LIMIT 1")
+    abstract fun observePausedSince(): Flow<Long?>
+
+    @Query("SELECT EXISTS (SELECT 1 FROM pause WHERE ring = :ring AND endedAt IS NULL)")
+    abstract suspend fun isPaused(ring: Long): Boolean
+
+    @Insert
+    protected abstract suspend fun insert(pause: Pause)
+
+    @Transaction
+    open suspend fun pause(
+        ring: Long,
+        at: Long,
+    ) {
+        if (!isPaused(ring)) insert(Pause(ring, at))
+    }
+
+    @Query("UPDATE pause SET endedAt = :at WHERE ring = :ring AND endedAt IS NULL")
+    abstract suspend fun resume(
+        ring: Long,
+        at: Long,
+    )
 
     @Query("SELECT MAX(at) FROM reading WHERE ring = :ring AND metric = :metric")
     abstract suspend fun latestAt(
@@ -383,7 +433,60 @@ abstract class WearableDao {
         deleteRecordings(ring.id)
         deleteReadings(ring.id)
         deleteBattery(ring.id)
+        deletePauses(ring.id)
+        deleteCompared(ring.id)
         delete(ring)
+    }
+
+    @Query("DELETE FROM pause WHERE ring = :ring")
+    protected abstract suspend fun deletePauses(ring: Long)
+
+    @Query("DELETE FROM compared_reading WHERE ring = :ring")
+    protected abstract suspend fun deleteCompared(ring: Long)
+
+    @Query("UPDATE ring SET isExtra = 1, since = :since WHERE address = :address AND NOT isCurrent")
+    protected abstract suspend fun setExtra(
+        address: String,
+        since: Long,
+    )
+
+    @Query("UPDATE ring SET isExtra = 0, since = NULL WHERE id = :id")
+    protected abstract suspend fun clearExtra(id: Long)
+
+    @Query("SELECT EXISTS (SELECT 1 FROM reading WHERE ring = :ring)")
+    protected abstract suspend fun hasReadings(ring: Long): Boolean
+
+    /** Starts comparing with another ring, from [since]. */
+    @Transaction
+    open suspend fun addExtra(
+        address: String,
+        name: String,
+        since: Long,
+    ) {
+        extraRing()?.let { removeExtra(it) }
+        insert(Ring(address, name, isCurrent = false))
+        setExtra(address, since)
+    }
+
+    /** Stops comparing, and forgets what was compared. */
+    @Transaction
+    open suspend fun removeExtra(ring: Ring) {
+        deleteCompared(ring.id)
+        // It may have been the current ring once.
+        if (hasReadings(ring.id)) clearExtra(ring.id) else remove(ring)
+    }
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    protected abstract suspend fun saveCompared(readings: List<ComparedReading>)
+
+    @Transaction
+    open suspend fun saveExtra(
+        ring: Ring,
+        readings: List<Reading>,
+    ) {
+        val current = find(ring.id)?.takeIf { it.isExtra } ?: return
+        saveCompared(readings.map { ComparedReading(ring.id, it.metric, it.at, it.value) })
+        update(ring.keeping(current))
     }
 
     @Query("UPDATE ring SET isCurrent = (address = :address)")
@@ -394,6 +497,7 @@ abstract class WearableDao {
         address: String,
         name: String,
     ) {
+        extraRing()?.takeIf { it.address == address }?.let { removeExtra(it) }
         insert(Ring(address, name))
         setCurrent(address)
     }
@@ -407,13 +511,31 @@ abstract class WearableDao {
         val current = find(ring.id) ?: return
         save(readings)
         // Or paired another ring, or changed its settings.
-        update(ring.copy(isCurrent = current.isCurrent, finish = current.finish, heartRateEvery = current.heartRateEvery))
+        update(ring.keeping(current))
     }
+
+    private fun Ring.keeping(current: Ring) =
+        copy(
+            isCurrent = current.isCurrent,
+            finish = current.finish,
+            heartRateEvery = current.heartRateEvery,
+            isExtra = current.isExtra,
+            since = current.since,
+        )
 }
 
 @Database(
-    entities = [Reading::class, Ring::class, Profile::class, Recording::class, RecordingMinute::class, BatteryLevel::class],
-    version = 11,
+    entities = [
+        Reading::class,
+        Ring::class,
+        Profile::class,
+        Recording::class,
+        RecordingMinute::class,
+        BatteryLevel::class,
+        ComparedReading::class,
+        Pause::class,
+    ],
+    version = 12,
 )
 @TypeConverters(Converters::class)
 abstract class WearableDatabase : RoomDatabase() {
@@ -436,7 +558,24 @@ abstract class WearableDatabase : RoomDatabase() {
                     EXERCISE_IN_HEALTH,
                     BATTERY,
                     HEART_RATE_SETTING,
+                    TWO_RINGS,
                 ).build()
+
+        private val TWO_RINGS =
+            object : Migration(11, 12) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE ring ADD COLUMN isExtra INTEGER NOT NULL DEFAULT 0")
+                    db.execSQL("ALTER TABLE ring ADD COLUMN since INTEGER")
+                    db.execSQL(
+                        "CREATE TABLE compared_reading (ring INTEGER NOT NULL, metric INTEGER NOT NULL, at INTEGER NOT NULL, " +
+                            "value INTEGER NOT NULL, PRIMARY KEY(metric, at, ring))",
+                    )
+                    db.execSQL(
+                        "CREATE TABLE pause (ring INTEGER NOT NULL, startedAt INTEGER NOT NULL, endedAt INTEGER, " +
+                            "PRIMARY KEY(ring, startedAt))",
+                    )
+                }
+            }
 
         private val HEART_RATE_SETTING =
             object : Migration(10, 11) {
