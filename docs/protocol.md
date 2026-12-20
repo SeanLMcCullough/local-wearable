@@ -10,6 +10,12 @@ advertise `56FF`, so match on the name. Manufacturer data (company ID `0x594A`) 
 the MAC address, followed by what looks like the device and firmware IDs. It accepts one
 connection and advertises only intermittently; taking it out of its case restarts it.
 
+**Other rings.** A ring documented as `SMART_RING` advertises the same company ID and `FEF5`, and has the same
+`56FF` service. So those two together identify the family better than a name or model number, which are
+reused for other chips. `FEF5` is the firmware update service of Dialog (now Renesas) chips. The
+maker's update server lists the Anko ring's chip as Dialog too, and `V114` as its newest firmware
+(December 2026), so no update fixes the limits below.
+
 ## GATT
 
 | | UUID |
@@ -55,6 +61,12 @@ the offset in whole hours; part-hour zones are untested.
 | `51` | notify | Probably live steps: a u32 that rises about twice a second while walking |
 | `52` | notify | Unknown, seen once |
 | `F6` | notify | Firmware info |
+
+**Never send `0E`.** It isn't in our allowlist. PulseLoop reports that it covers factory reset, power off, restart and
+firmware update.
+
+PulseLoop also reports history requests for temperature (`39`), blood oxygen (`40`), activities (`25`) and stress
+(`55`), on rings that list them in their `20` reply. Not tried on the Anko ring.
 
 A refused request is answered with its opcode plus `0x80` (`90`, `96`).
 

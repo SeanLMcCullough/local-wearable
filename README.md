@@ -266,14 +266,23 @@ size and colour. The ring named `Anko43721191` was tested with firmware `0001005
 
 ### Other rings that use JRing
 
-The Anko ring isn't the only one. Similar low-cost rings are sold under other names and use the same JRing app,
-and at least one has been [documented](https://github.com/saksham2001/Smart-Ring-Protocol) using the same
-protocol. They may work, but **only the Anko ring has been tested**. Rings made for other apps usually speak a
-different protocol, and won't work.
+Similar low-cost rings are sold under many names for the same JRing app, and some share the Anko ring's protocol.
+They may work, but **only the Anko ring has been tested**.
 
-To try one, turn on **Show other Bluetooth devices** when choosing your ring.
+| Ring | What we know | Tested here |
+|---|---|---|
+| Anko | Sold by Kmart and Target in Australia | Yes |
+| Unbranded, appears in Bluetooth as `SMART_RING` | [Documented](https://github.com/saksham2001/Smart-Ring-Protocol) with the same protocol and maker ID | No |
+| SR08, also sold under other brands | Sold for the JRing app, and [listed](https://saksham2001.github.io/PulseLoopiOS/hardware/jring/) with the same protocol | No |
+| TGR008, R18 | Have JRing manuals. Protocol not checked | No |
+| R1, VL | Named on JRing's app page. Protocol not checked | No |
 
-If you try another ring, please open an issue with its advertised name, its firmware
+**Go by the app, not the model name.** The same model number, such as R06, R12 or SR16, can hide different electronics
+made for another app. If the manual says QRing, SmartHealth, Da Rings, LuckRing or RWfit, the ring almost
+certainly won't work here.
+
+To try one, turn on **Show other Bluetooth devices** when choosing your ring. Then please
+[open an issue](https://github.com/SeanLMcCullough/local-wearable/issues) with its advertised name, its firmware
 version and what worked. Leave out its MAC address.
 
 ## Questions
