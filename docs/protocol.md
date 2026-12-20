@@ -97,6 +97,8 @@ Seen on a real ring, but from few samples:
 - The last 7 bytes of `0C` change on every connection.
 - **Measuring adds readings.** Measuring blood oxygen every 2 minutes made the ring log background heart rate
   every 2 minutes as well, while it was connected. Without a connection it went back to 4 or 6.
+- **The pace can be changed by another app.** On a ring also used with JRing, readings were exactly 30 minutes
+  apart for two hours, until this app set it again.
 - **Recording and battery.** Live heart rate with blood oxygen every 2 minutes took the level from 99% to 58% in
   under 8 hours.
 - **Sleep.** On two rings, sleep blocks first appeared about three hours into the night, all at

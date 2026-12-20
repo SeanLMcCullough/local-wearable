@@ -142,9 +142,13 @@ private class ReportPage(
         } else {
             val rises = context.resources.getQuantityString(R.plurals.rises, heartRate.rises, heartRate.rises)
             val doubtful = if (heartRate.doubtful > 0) " ${string(R.string.doubtful_note, heartRate.doubtful)}" else ""
-            text("${string(R.string.night_heart_rate, heartRate.typical, heartRate.lowest)}. $rises$doubtful")
+            val fromRing = report.ringHeartRate
+            val filled = if (fromRing.isEmpty()) "" else " ${string(R.string.ring_log_note)}"
+            text("${string(R.string.night_heart_rate, heartRate.typical, heartRate.lowest)}. $rises$doubtful$filled")
             val values = report.heartRateByMinute
-            chart(Axis.around(values.minOf { it.value }, values.maxOf { it.value }), span, report) { x, level ->
+            val all = (values + fromRing).map { it.value }
+            chart(Axis.around(all.min(), all.max()), span, report) { x, level ->
+                for (sample in fromRing) canvas.drawCircle(x(sample.at), level(sample.value), 1.4f, fill(blue))
                 val (doubtfulOnes, rest) = values.partition { it.at in report.doubtfulMinutes }
                 for (minute in doubtfulOnes) canvas.drawCircle(x(minute.at), level(minute.value), 1.2f, fill(faint))
                 rest.zipWithNext { a, b ->

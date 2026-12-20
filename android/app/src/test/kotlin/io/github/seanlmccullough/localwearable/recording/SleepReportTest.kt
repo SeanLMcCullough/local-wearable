@@ -43,6 +43,15 @@ class SleepReportTest {
     }
 
     @Test
+    fun `the ring's own log shows up in gaps only, and leaves the summary alone`() {
+        val minutes = heartRate(0 until 1800) { 60 }
+        val ringLog = (0 until 60 step 4).map { Sample(START + it * 60, 90) }
+        val report = sleepReport(recording(60), minutes, ringLog)
+        assertEquals((32 until 60 step 4).map { START + it * 60 }, report.ringHeartRate.map { it.at })
+        assertEquals(sleepReport(recording(60), minutes), report.copy(ringHeartRate = emptyList()))
+    }
+
+    @Test
     fun `nothing measured is reported as nothing, not as zeros`() {
         val report = sleepReport(recording(60), emptyList())
         assertEquals(0, report.complete)

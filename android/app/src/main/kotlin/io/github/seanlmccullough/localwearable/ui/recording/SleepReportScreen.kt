@@ -118,6 +118,9 @@ private fun Completeness(
     Text(stringResource(R.string.percent, report.complete), style = MaterialTheme.typography.headlineMedium)
     Text(stringResource(R.string.complete_of, durationText(length)))
     if (report.longestGap > 0) Text(stringResource(R.string.longest_gap, durationText(report.longestGap)))
+    if (report.ringHeartRate.isNotEmpty()) {
+        Text(pluralStringResource(R.plurals.filled_by_ring, report.ringHeartRate.size, report.ringHeartRate.size))
+    }
     if (recording.drops > 0) Text(pluralStringResource(R.plurals.times_lost, recording.drops, recording.drops))
     if (recording.missedOxygen > 0) {
         Text(pluralStringResource(R.plurals.missed_oxygen, recording.missedOxygen, recording.missedOxygen))
@@ -173,7 +176,13 @@ internal fun RecordedHeartRate(
 ) {
     val summary = report.heartRateSummary
     val resources = LocalResources.current
-    val groups = remember(report) { listOf(report.heartRateByMinute.map { mark(it, span, resources.getString(R.string.bpm, it.value)) }) }
+    val groups =
+        remember(report) {
+            listOf(
+                report.heartRateByMinute.map { mark(it, span, resources.getString(R.string.bpm, it.value)) },
+                report.ringHeartRate.map { mark(it, span, resources.getString(R.string.bpm_ring_log, it.value)) },
+            )
+        }
     val trend =
         remember(report) {
             val runs = mutableListOf<MutableList<Sample>>()
@@ -191,12 +200,8 @@ internal fun RecordedHeartRate(
         groups = groups,
         axis =
             summary?.let {
-                Axis.around(
-                    report.heartRateByMinute.minOf { s ->
-                        s.value
-                    },
-                    report.heartRateByMinute.maxOf { s -> s.value },
-                )
+                val all = (report.heartRateByMinute + report.ringHeartRate).map { s -> s.value }
+                Axis.around(all.min(), all.max())
             },
         slots = 1,
         labels = hourLabels(span),
@@ -204,6 +209,7 @@ internal fun RecordedHeartRate(
             summary?.let {
                 listOfNotNull(
                     stringResource(R.string.minute_note),
+                    if (report.ringHeartRate.isEmpty()) null else stringResource(R.string.ring_log_note),
                     pluralStringResource(R.plurals.rises, it.rises, it.rises),
                     if (it.doubtful > 0) stringResource(R.string.doubtful_note, it.doubtful) else null,
                 ).joinToString(" ")

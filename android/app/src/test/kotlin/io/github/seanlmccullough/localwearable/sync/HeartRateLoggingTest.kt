@@ -4,17 +4,16 @@ import java.time.Instant
 import java.time.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class HeartRateLoggingTest {
     private fun starts(vararg minutesApart: Int) =
         minutesApart.runningFold(Instant.parse("2026-01-02T00:00:00Z")) { at, gap -> at.plusSeconds(gap * 60L) }
 
     @Test
-    fun `the recommended pace is the fastest that lasts all day`() {
-        assertNull(heartRateEnds(RECOMMENDED_HEART_RATE))
-        assertEquals(LocalTime.of(21, 15), heartRateEnds(RECOMMENDED_HEART_RATE - 1))
-        assertEquals(LocalTime.of(4, 15), heartRateEnds(1))
+    fun `only every 4 minutes runs out before the day ends`() {
+        assertEquals(mapOf(4 to LocalTime.of(17, 0)), HEART_RATE_CHOICES.associateWith(::heartRateEnds).filterValues { it != null })
+        assertTrue(RECOMMENDED_HEART_RATE in HEART_RATE_CHOICES)
     }
 
     @Test

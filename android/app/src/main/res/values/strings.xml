@@ -174,11 +174,14 @@
     <string name="more_battery">Uses more battery</string>
     <string name="less_detail">Less detail</string>
     <string name="less_battery">Uses less battery</string>
+    <string name="pace_closest">The most detail, and by far the most battery.</string>
     <string name="pace_fast">More detail, but only for part of the day.</string>
-    <string name="pace_recommended">Recommended. The most detail the ring can keep for a whole day.</string>
+    <string name="pace_recommended">Recommended. A good balance, and it lasts the whole day.</string>
     <string name="pace_slow">Follows your day more loosely, and should need charging less often. Short efforts are easier to miss.</string>
+    <string name="pace_battery_title">Expect to charge much more often</string>
+    <string name="pace_battery">The ring measures three times as often as at 6 minutes. It should keep the whole day, because it stores readings this close together as one run. We haven\'t confirmed that for a full day yet.\n\nTo follow exercise closely, record it instead. That takes a reading every second.</string>
     <string name="pace_warning_title">Heart rate will be missing from about %1$s</string>
-    <string name="pace_warning">The ring can send at most 255 readings for each day. At this pace they run out at about %1$s if you wear it from midnight.\n\nCharts, averages and energy estimates will miss the rest of the day, or more if your phone doesn\'t sync often. Steps and sleep aren\'t affected.\n\nTo follow exercise closely, record it instead. That takes a reading every second, without this limit.</string>
+    <string name="pace_warning">The ring can send at most 255 separate readings for each day. At this pace they run out at about %1$s if you wear it from midnight.\n\nCharts, averages and energy estimates will miss the rest of the day, or more if your phone doesn\'t sync often. Steps and sleep aren\'t affected.</string>
     <string name="pace_active">Your ring is using this.</string>
     <string name="pace_waiting">Your ring gets this at its next sync.</string>
     <string name="use_this_setting">Use this setting</string>
@@ -333,6 +336,12 @@
     <string name="keep_recording">Keep going</string>
     <string name="how_complete">How complete it is</string>
     <string name="complete_of">of minutes have a heart rate, over %1$s</string>
+    <plurals name="filled_by_ring">
+        <item quantity="one">The ring logged %1$d heart rate reading by itself in the gaps. Blood oxygen can\'t be filled in.</item>
+        <item quantity="other">The ring logged %1$d heart rate readings by itself in the gaps. Blood oxygen can\'t be filled in.</item>
+    </plurals>
+    <string name="bpm_ring_log">%1$d bpm, logged by the ring</string>
+    <string name="ring_log_note">Dots in shaded parts were logged by the ring itself, every few minutes.</string>
     <string name="longest_gap">Longest gap: %1$s</string>
     <string name="battery_used">Ring battery: %1$d%% to %2$d%%</string>
     <string name="patchy">Much of this recording is missing, so treat everything below with care.</string>
@@ -391,7 +400,7 @@
     <string name="exercise_energy">%1$s above resting</string>
     <string name="exercise_energy_note">A rough estimate, worked out the same way as on the Day tab. Easy exercise without steps can show little or nothing.</string>
     <string name="exercise_patchy">Only %1$d%% of minutes have a heart rate, so treat this with care.</string>
-    <string name="exercise_chart_note">The line shows the middle of every 10 seconds. Shaded parts are missing.</string>
+    <string name="exercise_chart_note">The line shows the middle of every 10 seconds. Shaded parts had no connection.</string>
     <string name="exercise_note_help">How it felt, where you went, or anything else.</string>
     <string name="efforts">How hard you worked</string>
     <string name="efforts_note">Compared with a maximum heart rate estimated from your age, which can be off by 10 bpm or more.</string>

@@ -24,9 +24,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -41,7 +43,6 @@ import io.github.seanlmccullough.localwearable.R
 import io.github.seanlmccullough.localwearable.sync.HEART_RATE_CHOICES
 import io.github.seanlmccullough.localwearable.sync.RECOMMENDED_HEART_RATE
 import io.github.seanlmccullough.localwearable.sync.heartRateEnds
-import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.roundToInt
@@ -75,10 +76,10 @@ internal fun HeartRateSetting(
                 val slider =
                     rememberSliderState(
                         value = saved.toFloat(),
-                        steps = choices.last - choices.first - 1,
+                        steps = choices.count() - 2,
                         trackRange = choices.first.toFloat()..choices.last.toFloat(),
                     )
-                val chosen = slider.value.roundToInt()
+                val chosen = (slider.value / choices.step).roundToInt() * choices.step
                 val chosenText = pluralStringResource(R.plurals.every_minutes, chosen, chosen)
                 Text(chosenText, style = MaterialTheme.typography.headlineSmall)
                 Slider(
@@ -96,12 +97,22 @@ internal fun HeartRateSetting(
                     stringResource(
                         when {
                             ends != null -> R.string.pace_fast
+                            chosen == choices.first -> R.string.pace_closest
                             chosen == RECOMMENDED_HEART_RATE -> R.string.pace_recommended
                             else -> R.string.pace_slow
                         },
                     ),
                 )
-                ends?.let { PaceWarning(it) }
+                if (ends != null) {
+                    val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(ends)
+                    PaceWarning(
+                        stringResource(R.string.pace_warning_title, time),
+                        stringResource(R.string.pace_warning, time),
+                        isSevere = true,
+                    )
+                } else if (chosen == choices.first) {
+                    PaceWarning(stringResource(R.string.pace_battery_title), stringResource(R.string.pace_battery), isSevere = false)
+                }
                 if (chosen == saved) {
                     Text(
                         stringResource(if (inUse == saved) R.string.pace_active else R.string.pace_waiting),
@@ -122,23 +133,28 @@ private fun Modifier.keepsSwipes(): Modifier {
     return systemGestureExclusion { Rect(-beyond, 0f, it.size.width + beyond, it.size.height.toFloat()) }
 }
 
-/** Red and yellow where the ring can't keep up, and a dot for each choice. */
+/** Yellow where it costs a lot of battery, red where the day doesn't fit, and a dot for each choice. */
 @Composable
 private fun PaceTrack() {
     val fine = MaterialTheme.colorScheme.primary
     val dot = MaterialTheme.colorScheme.surfaceContainerHighest
     Canvas(Modifier.fillMaxWidth().height(12.dp)) {
-        val steps = HEART_RATE_CHOICES.last - HEART_RATE_CHOICES.first
+        val first = HEART_RATE_CHOICES.first
+        val half = HEART_RATE_CHOICES.step / 2f
 
-        fun x(choice: Float) = size.width * (choice - HEART_RATE_CHOICES.first) / steps
-        // Halfway between the last risky choice and the first safe one.
-        val safeFrom = x(RECOMMENDED_HEART_RATE - 0.5f)
-        val corner = CornerRadius(size.height / 2)
-        drawRoundRect(fine, Offset.Zero, size, corner)
-        drawRoundRect(Brush.horizontalGradient(listOf(RED, AMBER), endX = safeFrom), Offset.Zero, Size(safeFrom, size.height), corner)
-        // Square where the two meet.
-        drawRect(AMBER, Offset(safeFrom - size.height / 2, 0f), Size(size.height / 2, size.height))
-        drawRect(fine, Offset(safeFrom, 0f), Size(size.height / 2, size.height))
+        fun x(minutes: Float) = size.width * (minutes - first) / (HEART_RATE_CHOICES.last - first)
+        clipPath(Path().apply { addRoundRect(RoundRect(Rect(Offset.Zero, size), CornerRadius(size.height / 2))) }) {
+            for (choice in HEART_RATE_CHOICES) {
+                val shade =
+                    when {
+                        heartRateEnds(choice) != null -> RED
+                        choice == first -> AMBER
+                        else -> fine
+                    }
+                // Each choice colours the line halfway to its neighbours.
+                drawRect(shade, Offset(x(choice - half), 0f), Size(x(choice + half) - x(choice - half) + 1, size.height))
+            }
+        }
         for (choice in HEART_RATE_CHOICES) {
             val centre = x(choice.toFloat()).coerceIn(size.height / 2, size.width - size.height / 2)
             drawCircle(dot, 2.dp.toPx(), Offset(centre, size.height / 2))
@@ -160,21 +176,22 @@ private fun EndLabel(
 }
 
 @Composable
-private fun PaceWarning(ends: LocalTime) {
+private fun PaceWarning(
+    title: String,
+    explanation: String,
+    isSevere: Boolean,
+) {
     val isDark = isSystemInDarkTheme()
-    // Before noon, most of the day is lost.
-    val isSevere = ends.hour < 12
     val colors = MaterialTheme.colorScheme
     val background = if (isSevere) colors.errorContainer else Color(if (isDark) 0xFF4A3A00 else 0xFFFFECB3)
     val text = if (isSevere) colors.onErrorContainer else Color(if (isDark) 0xFFFFE08A else 0xFF3E2F00)
-    val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(ends)
     Card(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         colors = CardDefaults.cardColors(containerColor = background, contentColor = text),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.pace_warning_title, time), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.pace_warning, time), style = MaterialTheme.typography.bodyMedium)
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(explanation, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

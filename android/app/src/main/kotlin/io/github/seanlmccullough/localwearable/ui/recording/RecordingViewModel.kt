@@ -16,6 +16,7 @@ import io.github.seanlmccullough.localwearable.recording.Activity
 import io.github.seanlmccullough.localwearable.recording.ExerciseReport
 import io.github.seanlmccullough.localwearable.recording.Recording
 import io.github.seanlmccullough.localwearable.recording.RecordingKind
+import io.github.seanlmccullough.localwearable.recording.Sample
 import io.github.seanlmccullough.localwearable.recording.SleepReport
 import io.github.seanlmccullough.localwearable.recording.exerciseReport
 import io.github.seanlmccullough.localwearable.recording.maximumHeartRate
@@ -92,6 +93,11 @@ class RecordingViewModel(
 
     fun stop() = app.recordings.stop()
 
+    private suspend fun ringLog(recording: Recording): List<Sample> =
+        app.dao
+            .readings(Metric.HEART_RATE, recording.startedAt, recording.endedAt ?: recording.plannedUntil)
+            .map { Sample(it.at, it.value) }
+
     /** Follows the last sync too, because steps come after the recording. */
     fun exerciseReport(id: Long): Flow<LoadedExercise> =
         combine(
@@ -104,15 +110,15 @@ class RecordingViewModel(
         ) { recording, profile, syncedAt ->
             val minutes = dao.minutes(id)
             val year = Instant.ofEpochSecond(recording.startedAt).atZone(ZoneId.systemDefault()).year
-            val report = exerciseReport(recording, minutes, profile?.maximumHeartRate(year))
+            val report = exerciseReport(recording, minutes, profile?.maximumHeartRate(year), ringLog(recording))
             val (from, until) = report.span
             val steps = app.dao.readings(Metric.STEPS, from / 60 * 60, until)
             val energy =
                 profile?.let {
                     val everyMinute =
-                        summarised(minutes.samples(Metric.HEART_RATE), 60).map { (at, bpm) ->
-                            Reading(recording.ring, Metric.HEART_RATE, at, bpm)
-                        }
+                        (summarised(minutes.samples(Metric.HEART_RATE), 60) + report.ringHeartRate)
+                            .sortedBy { (at, _) -> at }
+                            .map { (at, bpm) -> Reading(recording.ring, Metric.HEART_RATE, at, bpm) }
                     val kcal =
                         app.dao
                             .estimator(it, until)
@@ -124,12 +130,13 @@ class RecordingViewModel(
             LoadedExercise(recording, report, steps.sumOf { it.value }.takeIf { count -> count > 0 || syncedAt >= until }, energy)
         }.flowOn(Dispatchers.Default)
 
-    /** Follows the everyday readings too, because the ring's sleep log comes after the recording. */
+    /** Follows the everyday readings too, because the ring's own log comes after the recording. */
     fun sleepReport(id: Long): Flow<LoadedReport> =
         combine(
             dao.observe(id).filterNotNull().distinctUntilChangedBy { it.copy(note = "") },
             app.dao.observeLatest(Metric.SLEEP_STAGE),
-        ) { recording, _ ->
+            app.dao.observeLatest(Metric.HEART_RATE),
+        ) { recording, _, _ ->
             val until = recording.endedAt ?: recording.plannedUntil
             val stages = app.dao.readings(Metric.SLEEP_STAGE, recording.startedAt, until)
             val earlier =
@@ -138,7 +145,7 @@ class RecordingViewModel(
                     .map { it to sleepReport(it, dao.minutes(it.id)) }
             LoadedReport(
                 recording,
-                sleepReport(recording, dao.minutes(id)),
+                sleepReport(recording, dao.minutes(id), ringLog(recording)),
                 nightIn(stages, recording.startedAt until until),
                 earlier,
             )

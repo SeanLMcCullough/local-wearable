@@ -104,7 +104,9 @@ private fun ExerciseHeartRate(report: ExerciseReport) {
                     if (runs.isEmpty() || sample.at - runs.last().last().at > 30) runs += mutableListOf<Sample>()
                     runs.last() += sample
                     runs
-                }.map { run -> run.map { mark(it, report.span, resources.getString(R.string.bpm, it.value)) } }
+                }.map { run -> run.map { mark(it, report.span, resources.getString(R.string.bpm, it.value)) } } +
+                // On their own, so they are dots.
+                report.ringHeartRate.map { listOf(mark(it, report.span, resources.getString(R.string.bpm_ring_log, it.value))) }
         }
     ChartCard(
         title = stringResource(R.string.heart_rate),
@@ -116,10 +118,18 @@ private fun ExerciseHeartRate(report: ExerciseReport) {
             },
         type = ChartType.LINE,
         groups = groups,
-        axis = report.highest?.let { highest -> Axis.around(report.heartRate.minOf { it.value }, highest) },
+        axis =
+            report.highest?.let { _ ->
+                val all = (report.heartRate + report.ringHeartRate).map { it.value }
+                Axis.around(all.min(), all.max())
+            },
         slots = 1,
         labels = hourLabels(report.span),
-        note = stringResource(R.string.exercise_chart_note),
+        note =
+            listOfNotNull(
+                stringResource(R.string.exercise_chart_note),
+                if (report.ringHeartRate.isEmpty()) null else stringResource(R.string.ring_log_note),
+            ).joinToString(" "),
         shaded = report.gaps.map { (it.from - report.span.from) / length..(it.until - report.span.from) / length },
     )
 }

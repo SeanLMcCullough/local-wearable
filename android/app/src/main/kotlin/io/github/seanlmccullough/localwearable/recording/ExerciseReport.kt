@@ -46,6 +46,8 @@ data class ExerciseReport(
     /** Percent of minutes with at least one heart rate. */
     val complete: Int,
     val gaps: List<TimeSpan>,
+    /** What the ring logged by itself during [gaps], every few minutes. Not used in the summary. */
+    val ringHeartRate: List<Sample>,
     /** The middle of every ten seconds, to draw. */
     val heartRate: List<Sample>,
     /** Null without any heart rate. */
@@ -63,6 +65,7 @@ fun exerciseReport(
     recording: Recording,
     minutes: List<RecordingMinute>,
     maximum: Int?,
+    ringLog: List<Sample> = emptyList(),
 ): ExerciseReport {
     val samples = minutes.samples(Metric.HEART_RATE)
     val heartRate = summarised(samples, TEN_SECONDS)
@@ -72,11 +75,13 @@ fun exerciseReport(
             val counts = heartRate.groupingBy { sample -> Effort.of(sample.value, it) }.eachCount()
             Effort.entries.associateWith { effort -> (counts[effort] ?: 0) * TEN_SECONDS.toInt() }
         }
+    val gaps = gaps(samples.map { it.at }, span.from, span.until, shortest = 30)
     val expected = ((span.until - 1) / 60 - span.from / 60 + 1).toInt()
     return ExerciseReport(
         span = span,
         complete = (samples.map { it.at / 60 }.distinct().size * 100 / expected).coerceAtMost(100),
-        gaps = gaps(samples.map { it.at }, span.from, span.until, shortest = 30),
+        gaps = gaps,
+        ringHeartRate = ringLog.within(gaps),
         heartRate = heartRate,
         average = heartRate.takeIf { it.isNotEmpty() }?.let { some -> some.sumOf { it.value } / some.size },
         highest = heartRate.maxOfOrNull { it.value },

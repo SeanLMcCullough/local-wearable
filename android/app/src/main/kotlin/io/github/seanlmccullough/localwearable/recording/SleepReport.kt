@@ -36,6 +36,8 @@ data class SleepReport(
     /** The longest stretch without any heart rate, in minutes. */
     val longestGap: Int,
     val gaps: List<TimeSpan>,
+    /** What the ring logged by itself during [gaps], every few minutes. Not used in the summary. */
+    val ringHeartRate: List<Sample>,
     /** One for each minute, to draw. */
     val heartRateByMinute: List<Sample>,
     /** Those of [heartRateByMinute] about twice as high as the minutes around them. */
@@ -50,6 +52,7 @@ private const val MINUTE = 60L
 fun sleepReport(
     recording: Recording,
     minutes: List<RecordingMinute>,
+    ringLog: List<Sample> = emptyList(),
 ): SleepReport {
     val heartRate = minutes.samples(Metric.HEART_RATE)
     val oxygen = minutes.samples(Metric.BLOOD_OXYGEN)
@@ -62,6 +65,7 @@ fun sleepReport(
         complete = (byMinute.size * 100 / expected).coerceAtMost(100),
         longestGap = gaps.maxOfOrNull { ((it.until - it.from) / MINUTE).toInt() } ?: 0,
         gaps = gaps,
+        ringHeartRate = ringLog.within(gaps),
         heartRateByMinute = byMinute,
         doubtfulMinutes = doubtful(byMinute),
         oxygen = oxygen,
@@ -72,6 +76,10 @@ fun sleepReport(
 
 /** A blood oxygen reading pauses heart rate for up to 45 seconds, so only longer silences are gaps. */
 private const val SHORTEST_GAP = 90L
+
+/** The ring keeps logging without the phone, so this is what can still be known about the gaps. */
+internal fun List<Sample>.within(gaps: List<TimeSpan>): List<Sample> =
+    filter { sample -> gaps.any { it.from < sample.at && sample.at < it.until } }
 
 /** Silences longer than [shortest] seconds. */
 internal fun gaps(
