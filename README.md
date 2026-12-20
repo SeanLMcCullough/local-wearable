@@ -221,8 +221,6 @@ git config core.hooksPath .githooks
 
 To install a debug build on a phone with USB debugging on: `cd android && ./gradlew installDebug`
 
-To release, raise `appVersion` in `android/app/build.gradle.kts` and the version in the integration's `manifest.json`, commit, push, then run `scripts/release.sh`. It signs with the key described by `~/.android/local-wearable/signing.properties` (`storeFile`, `storePassword`, `keyAlias`). Back that folder up: without the key, existing installs can't be updated.
-
 [docs/images/rings](docs/images/rings) has transparent pictures of the ring in every colour, size and pose, drawn by `scripts/export-ring-images.sh`.
 
 ## Credits

@@ -10,12 +10,13 @@ The phone is the source of truth. Home Assistant and Health Connect are optional
 
 ## Components
 
-| Path | Role | State |
-|---|---|---|
-| `bench/` | Python tool for exploring the protocol from a desktop | Exists |
-| `android/protocol` | Pure Kotlin encoder/decoder, no Android dependencies | Exists |
-| `android/app` | BLE sync, Room storage, charts, uploads; later alerts | In use |
-| `custom_components/local_wearable` | HA integration and ready-made dashboard | In use |
+| Path | Role |
+|---|---|
+| `android/app` | Bluetooth sync, storage, charts and sharing |
+| `android/protocol` | Pure Kotlin encoder and decoder, with no Android dependencies |
+| `custom_components/local_wearable` | Home Assistant integration and dashboards |
+| `blueprints/` | Home Assistant automations |
+| `bench/` | Python tool for exploring the protocol from a desktop |
 
 ## Decisions
 
@@ -57,4 +58,4 @@ The phone is the source of truth. Home Assistant and Health Connect are optional
 
 **Import never overwrites.** It reads the app's own export and adds only times that have no reading yet, from any ring, so repeating it or importing after a sync doesn't double anything.
 
-**Honest health metrics.** Blood pressure is labelled an estimate and is not written to Health Connect by default. "Blood sugar" is not shown: an optical ring can't measure it.
+**Only metrics the ring can measure.** Blood pressure, blood sugar and stress are left out, because the ring can only guess them.

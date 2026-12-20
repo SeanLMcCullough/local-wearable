@@ -21,7 +21,7 @@ scripts/check.sh
 (cd android && ./gradlew :app:assembleRelease --console=plain -q)
 
 built=android/app/build/outputs/apk/release
-[ -f "$built/app-release.apk" ] || { echo "No signed APK; see README about the signing key" >&2; exit 1; }
+[ -f "$built/app-release.apk" ] || { echo "No signed APK; ~/.android/local-wearable/signing.properties needs storeFile, storePassword and keyAlias" >&2; exit 1; }
 apk="$built/local-wearable-$version.apk"
 cp "$built/app-release.apk" "$apk"
 
