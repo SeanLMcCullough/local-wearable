@@ -161,7 +161,7 @@ The Anko smart ring, sold in Australia by Kmart and Target. Its Bluetooth name i
 
 ### Other rings that use JRing
 
-Similar rings are sold under many names for the same JRing app, and some share the Anko ring's protocol. They may work, but this project only supports the Anko ring.
+Similar rings are sold under many names for the same JRing app, and some share the Anko ring's protocol. They may work, but this app is built for the Anko ring.
 
 | Ring | What is known |
 |---|---|
