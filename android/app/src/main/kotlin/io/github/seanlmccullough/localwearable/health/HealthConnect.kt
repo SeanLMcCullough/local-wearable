@@ -154,7 +154,7 @@ private fun metadata(
     version: Long,
 ) = Metadata.autoRecorded(Device(Device.TYPE_RING), id, version)
 
-/** Doesn't tell light sleep from deep, because what the ring means by its codes isn't confirmed. */
+/** Doesn't tell light sleep from deep, because the ring only guesses them. */
 internal fun Night.toRecord(
     day: LocalDate,
     zone: ZoneId,

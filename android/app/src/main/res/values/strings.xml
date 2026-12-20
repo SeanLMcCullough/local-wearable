@@ -116,7 +116,7 @@
     <string name="sleep_total">%1$s %2$s</string>
     <string name="sleep_per_night">%1$s a night on average</string>
     <string name="sleep_hours_note">Hours asleep, on the day you woke up.</string>
-    <string name="sleep_note">The ring\'s own guess, in quarter hours. What it means by light and deep isn\'t confirmed yet.</string>
+    <string name="sleep_note">The ring\'s own guess, in quarter hours. A ring can\'t measure sleep stages directly, so treat light and deep as rough.</string>
     <string name="stage_awake">Awake</string>
     <string name="stage_light">Light</string>
     <string name="stage_deep">Deep</string>

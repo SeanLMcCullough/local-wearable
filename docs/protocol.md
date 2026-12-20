@@ -104,8 +104,9 @@ Seen on a real ring, but from few samples:
 - **Sleep.** On two rings, sleep blocks first appeared about three hours into the night, all at
   once, then one for each quarter hour. Every block held a single stage, so the resolution is 15
   minutes. Only `28` and `63` were seen, never `00`. Blocks were missing where the wearer got up, so
-  treat a gap as awake. Heart rate did not differ between the two stages, so what they mean is still
-  unconfirmed.
+  treat a gap as awake. The ring maker's app, JRing, shows `28` as light and `63` as deep: one
+  whole night matched it in every quarter hour. How true the stages are to real sleep is unknown, and heart
+  rate did not differ between them.
 - **Heart rate is noisy.** Readings five minutes apart often differ by 20 bpm or more at rest,
   in the raw frames. Some are about double their neighbours, which suggests beats counted twice.
   How often varies between wearers. Use medians, not single readings.

@@ -217,8 +217,8 @@ class Export(
             steps.csv           Steps in the minute that starts at the given time. Minutes
                                 without steps are left out.
             blood_oxygen.csv    Percent, only when you measured it.
-            sleep_stages.csv    The ring's own code for each minute, not yet confirmed. Other
-                                projects report 0 as awake, 40 as light and 99 as deep.
+            sleep_stages.csv    The ring's own guess for each minute: 40 is light and 99 is deep.
+                                Minutes it left out during a night are when you were up.
 
             active_energy_estimate.csv is only there if you asked for it. It is this app's rough
             estimate of energy used above resting, in kcal for each minute, based on the profile

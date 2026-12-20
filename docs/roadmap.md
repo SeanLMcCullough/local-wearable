@@ -32,8 +32,8 @@ regularity (about a week), "unusual for you" (14 nights) and the battery estimat
 
 ## Later
 
-- **Sleep stages:** confirm what the ring's stage codes mean, then share them with Health Connect and
-  Home Assistant. Both already get the times asleep and awake.
+- **Sleep stages:** the codes now match the ring maker's app, so decide whether to share light and deep with
+  Health Connect and Home Assistant. Both already get the times asleep and awake.
 - **Better battery forecast:** the app now estimates when to charge. Check it against several full
   discharges of a real ring, then suggest a time when little is missed, such as while the wearer usually
   sits still.

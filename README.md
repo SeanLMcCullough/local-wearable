@@ -190,7 +190,7 @@ The Anko smart ring comes in three sizes and three colours, sold in Australia by
 | Large | Gold | 43796328 | 73190318 |
 
 Small and medium rings are known to work. The large size is untested, but expected to work. Sleep
-times are recorded, but what the ring means by light and deep sleep isn't confirmed yet.
+times are recorded, but light and deep sleep are the ring's own rough guess.
 
 The ring's Bluetooth name is `Anko` followed by a product code, which the app uses to guess the
 size and colour. The ring named `Anko43721191` was tested with firmware `00010056V114`.
