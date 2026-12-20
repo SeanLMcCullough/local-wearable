@@ -5,6 +5,8 @@ import android.companion.CompanionDeviceManager
 import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import io.github.seanlmccullough.localwearable.WearableApp
 import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.data.Reading
@@ -26,12 +28,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 
 enum class ComparedSpan {
     /** 8 pm to 10 am. */
@@ -65,6 +68,8 @@ class CompareViewModel(
 
     val extra = dao.observeExtraRing().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    val mainAddress = dao.observeRing().map { it?.address }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     /** Null until loaded, and without a second ring. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val comparison =
@@ -75,7 +80,7 @@ class CompareViewModel(
             ::Triple,
         ).flatMapLatest { (main, extra, span) ->
             if (main == null || extra == null) return@flatMapLatest flowOf(null)
-            val (from, until) = times(span)
+            val (from, until) = times(span, extra.since ?: 0)
 
             fun readings(metric: Metric) =
                 combine(dao.observeReadings(metric, from, until), dao.observeCompared(metric, from, until)) { all, compared ->
@@ -96,18 +101,26 @@ class CompareViewModel(
 
     private fun List<Reading>.beats() = map { Beat(it.at, it.value) }
 
-    private fun times(span: ComparedSpan): TimeSpan {
-        val now = Instant.now().epochSecond
-        if (span == ComparedSpan.LAST_DAY) return TimeSpan(now - Duration.ofDays(1).seconds, now)
-        val zone = ZoneId.systemDefault()
-        val today = LocalDate.now(zone)
-        val from =
-            today
-                .minusDays(1)
-                .atTime(20, 0)
-                .atZone(zone)
-                .toEpochSecond()
-        return TimeSpan(from, minOf(now, today.atTime(10, 0).atZone(zone).toEpochSecond()))
+    /** Never from before [since], so that both rings cover the same time. */
+    private fun times(
+        span: ComparedSpan,
+        since: Long,
+    ): TimeSpan {
+        val now = ZonedDateTime.now()
+        val (from, until) =
+            when (span) {
+                ComparedSpan.LAST_DAY -> {
+                    now.minusDays(1) to now
+                }
+
+                ComparedSpan.NIGHT -> {
+                    val today = now.truncatedTo(ChronoUnit.DAYS)
+                    val start = if (now.hour >= NIGHT_STARTS) today.withHour(NIGHT_STARTS) else today.minusDays(1).withHour(NIGHT_STARTS)
+                    start to minOf(now, start.plusDays(1).withHour(NIGHT_ENDS))
+                }
+            }
+        val first = maxOf(from.toEpochSecond(), since)
+        return TimeSpan(first, maxOf(until.toEpochSecond(), first + 60))
     }
 
     fun show(span: ComparedSpan) {
@@ -125,7 +138,22 @@ class CompareViewModel(
         return true
     }
 
+    /** Covers the second ring too, which is read after the first. */
+    val isSyncing =
+        listOf(SyncWorker.NOW, SyncWorker.PERIODIC)
+            .map(WorkManager.getInstance(app)::getWorkInfosForUniqueWorkFlow)
+            .let { (manual, background) ->
+                combine(manual, background) { asked, regular ->
+                    asked.any { !it.state.isFinished } || regular.any { it.state == WorkInfo.State.RUNNING }
+                }
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     fun sync() = SyncWorker.syncNow(app)
+
+    private companion object {
+        const val NIGHT_STARTS = 20
+        const val NIGHT_ENDS = 10
+    }
 
     @Suppress("DEPRECATION") // The replacement needs Android 13.
     fun stop() {

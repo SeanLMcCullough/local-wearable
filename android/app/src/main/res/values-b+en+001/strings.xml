@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    English outside the United States, such as British and Australian. The same words as in values, but
+    needed because Android would otherwise choose the American ones, as the closest English it has.
+-->
+<resources>
+    <string name="ring_colour">Colour</string>
+    <string name="check_close">Keep the phone within a metre or two of your hand, with nothing solid in between.</string>
+    <string name="not_medical">This isn\'t a medical test. The ring measures blood oxygen too rarely to detect sleep apnoea, so a night that looks normal doesn\'t rule anything out. If you snore loudly, wake up gasping, or feel sleepy during the day, see a doctor whatever this shows.</string>
+</resources>

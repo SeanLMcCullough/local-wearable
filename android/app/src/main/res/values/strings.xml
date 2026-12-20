@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="app_name">Local Wearable</string>
     <string name="welcome_title">Connect your ring</string>
     <string name="welcome_body">Readings stay on this phone unless you connect Home Assistant. If Google backup is on, they are also backed up to your account, encrypted so only you can read them.</string>
@@ -153,14 +153,16 @@
     <string name="rose_gold">Rose gold</string>
     <string name="gold">Gold</string>
     <string name="pick_title">Which ring is yours?</string>
-    <string name="pick_help">Hold your ring against the phone. It should move to the top and say Very close. If two rings look alike, move the other one away.</string>
+    <string name="pick_second_title">Which is the second ring?</string>
+    <string name="pick_help">Hold the ring against the phone and tap the one marked Very close. If two rings look alike, move the other one away.</string>
     <string name="pick_any_name">Show other Bluetooth devices</string>
     <string name="pick_any_name_help">For rings not sold as Anko. They work only if they use the same system, which the app checks when it connects.</string>
     <string name="pick_searching">Looking for rings…\n\nIf yours doesn\'t appear, put it in its case for a few seconds, then take it out.</string>
     <string name="pick_address">ID ends in %1$s</string>
     <string name="very_close">Very close</string>
     <string name="nearby">Nearby</string>
-    <string name="further_away">Further away</string>
+    <string name="not_close">Not close</string>
+    <string name="gone_quiet">Out of range</string>
     <string name="cancel">Cancel</string>
     <string name="remove">Remove</string>
     <string name="remove_ring">Remove ring and its readings</string>
@@ -215,6 +217,7 @@
     <string name="asleep">Asleep</string>
     <string name="both_together">Together, typically %1$d bpm. Within 5 bpm of each other in %2$d%% of %3$d matching readings.</string>
     <string name="share_csv_short">Share CSV</string>
+    <string name="compared_since">Comparing since %1$s. Anything older is left out.</string>
     <string name="stop_comparing">Stop comparing</string>
     <string name="stop_comparing_title">Stop comparing?</string>
     <string name="stop_comparing_help">This disconnects the second ring and deletes its readings from this phone.</string>

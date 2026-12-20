@@ -17,23 +17,16 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.IOException
-import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val RING_NAME_PREFIX = "Anko"
 
 /** What rings of this family send as their maker, whatever name they are sold under. The letters JY. */
 private const val RING_MAKER_ID = 0x594A
 
-/**
- * Rings in range, closest first, for as long as it is collected. Needs the scan permission.
- *
- * @param anyName also lists other named devices, for compatible rings sold under another name
- */
+/** Named Bluetooth devices in range, for as long as it is collected. Needs the scan permission. */
 @SuppressLint("MissingPermission")
-fun nearbyRings(
-    context: Context,
-    anyName: Boolean,
-): Flow<List<NearbyRing>> =
+internal fun scanForRings(context: Context): Flow<List<NearbyRing>> =
     callbackFlow {
         val scanner =
             context.getSystemService(BluetoothManager::class.java)?.adapter?.bluetoothLeScanner
@@ -46,14 +39,10 @@ fun nearbyRings(
                     result: ScanResult,
                 ) {
                     val record = result.scanRecord ?: return
-                    val isRing = record.getManufacturerSpecificData(RING_MAKER_ID) != null
-                    val name =
-                        record.deviceName?.takeIf { it.isNotBlank() }
-                            ?: if (isRing) context.getString(R.string.unnamed_ring) else return
-                    if (!(anyName || isRing || name.startsWith(RING_NAME_PREFIX))) return
-                    val now = SystemClock.elapsedRealtime()
-                    rings.add(result.device.address, name, result.rssi, now)
-                    trySend(rings.closestFirst(now))
+                    val name = record.deviceName?.takeIf { it.isNotBlank() }
+                    val isRing = record.getManufacturerSpecificData(RING_MAKER_ID) != null || name?.startsWith(RING_NAME_PREFIX) == true
+                    val shown = name ?: if (isRing) context.getString(R.string.unnamed_ring) else return
+                    rings.add(result.device.address, shown, isRing, result.rssi, SystemClock.elapsedRealtime())
                 }
 
                 override fun onScanFailed(errorCode: Int) {
@@ -62,11 +51,11 @@ fun nearbyRings(
             }
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
         scanner.startScan(null, settings, callback)
-        // Drops rings that have gone quiet. Runs on the main thread, as scan results do.
+        // At a steady pace instead of with every result. Runs on the main thread, as scan results do.
         launch {
             while (isActive) {
-                delay(2.seconds)
-                trySend(rings.closestFirst(SystemClock.elapsedRealtime()))
+                trySend(rings.inOrder(SystemClock.elapsedRealtime()))
+                delay(500.milliseconds)
             }
         }
         awaitClose { scanner.stopScan(callback) }

@@ -1,7 +1,10 @@
 package io.github.seanlmccullough.localwearable
 
 import android.content.Context
+import io.github.seanlmccullough.localwearable.ble.NearbyRing
+import io.github.seanlmccullough.localwearable.ble.NearbyRings
 import io.github.seanlmccullough.localwearable.ble.RingConnector
+import io.github.seanlmccullough.localwearable.ble.scanForRings
 import io.github.seanlmccullough.localwearable.sync.RingConnections
 import io.github.seanlmccullough.localwearable.sync.RingLink
 import kotlinx.coroutines.CoroutineScope
@@ -10,6 +13,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import localwearable.protocol.Command
@@ -20,6 +25,32 @@ import kotlin.random.Random
 
 /** Never a real ring: these addresses are only used in made-up data. */
 private val SIMULATED = setOf("02:00:00:00:00:01", "02:00:00:00:00:02")
+
+/** Has history from before it was added, as a borrowed ring does. */
+private const val SIMULATED_BORROWED = "02:00:00:00:00:02"
+
+/** Tests create a file to see a crowded room without any Bluetooth. Signals jump around as real ones do. */
+internal fun nearbyRings(context: Context): Flow<List<NearbyRing>> =
+    if (!File(context.filesDir, "simulated-scan").exists()) {
+        scanForRings(context)
+    } else {
+        flow {
+            val rings = NearbyRings()
+            var tick = 0
+            while (true) {
+                for (i in 0 until minOf(2 + tick / 2, 14)) {
+                    val isRing = i == 1 || i == 5
+                    val name = if (isRing) "Anko43721191" else "Device ${i + 1}"
+                    rings.add("02:00:00:00:00:0%X".format(i), name, isRing, -75 + Random.nextInt(-12, 12), tick * 500L)
+                }
+                // The one in use, held right against the phone.
+                rings.add("02:00:00:00:00:01", "Anko43721191", true, -40, tick * 500L)
+                emit(rings.inOrder(tick * 500L))
+                tick++
+                delay(500)
+            }
+        }
+    }
 
 /** Only in debug builds: an emulator has no Bluetooth, so this stands in for a ring. */
 internal fun ringConnections(
@@ -33,13 +64,14 @@ internal fun ringConnections(
         when {
             address !in SIMULATED -> real.connect(address)
             away.exists() -> throw IOException("The ring is out of range")
-            else -> SimulatedRing(away::exists)
+            else -> SimulatedRing(away::exists, hasHistory = address == SIMULATED_BORROWED)
         }
     }
 }
 
 private class SimulatedRing(
     private val isAway: () -> Boolean,
+    private val hasHistory: Boolean,
 ) : RingLink {
     override val frames = Channel<ByteArray>(Channel.UNLIMITED)
     private val scope = CoroutineScope(Dispatchers.Default)
@@ -52,10 +84,27 @@ private class SimulatedRing(
         reply(0x0B, 80)
     }
 
-    private fun clock(): IntArray {
-        val now = System.currentTimeMillis()
-        val seconds = (now + TimeZone.getDefault().getOffset(now)) / 1000
+    private fun clock(millis: Long = System.currentTimeMillis()): IntArray {
+        val seconds = (millis + TimeZone.getDefault().getOffset(millis)) / 1000
         return IntArray(4) { (seconds shr (8 * it)).toInt() and 0xFF }
+    }
+
+    /** The last three hours: a heart rate and some steps every 6 minutes, and sleep throughout. */
+    private fun sendHistory(isHeartRate: Boolean) {
+        val now = System.currentTimeMillis()
+        val times = (30 downTo 0).map { (now / 120_000 - it * 3) * 120_000 }
+        if (isHeartRate) {
+            reply(0x16, 0xF0, *clock(now), times.size, 0)
+            times.forEachIndexed { i, at ->
+                reply(0x16, 0xAA, i + 1, *clock(at), 1)
+                reply(0x16, 0xA0, *clock(at), 0, 0, *IntArray(12) { 70 })
+            }
+        } else {
+            for (at in times) {
+                reply(0x10, *clock(at), 20)
+                reply(0x11, *clock(at), *IntArray(6) { 0x28 })
+            }
+        }
     }
 
     private fun reply(vararg bytes: Int) {
@@ -70,7 +119,8 @@ private class SimulatedRing(
         val data = command.toByteArray()
         when (data[0].toInt()) {
             0x01, 0x19 -> frames.trySend(data)
-            0x16 -> reply(0x16, 0xFF)
+            0x10 -> if (hasHistory && data[1].toInt() == 0) sendHistory(isHeartRate = false)
+            0x16 -> if (hasHistory && data[1].toInt() == 0) sendHistory(isHeartRate = true) else reply(0x16, 0xFF)
             0x14 -> heartRate = heartRate.replacedBy { beat() }
             0x15 -> heartRate?.cancel()
             0x23 -> if (data[1].toInt() == 2) measurement = measurement.replacedBy { measure() } else measurement?.cancel()

@@ -83,6 +83,8 @@ private fun AddRing(viewModel: CompareViewModel) {
     val scope = rememberCoroutineScope()
     val pair =
         rememberPairing(
+            R.string.pick_second_title,
+            exclude = viewModel.mainAddress.collectAsStateWithLifecycle().value,
             onPaired = { address, name -> scope.launch { if (!viewModel.add(address, name)) problem = R.string.already_your_ring } },
             onProblem = { problem = it },
         )
@@ -234,6 +236,7 @@ private fun SecondRing(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var isAsking by rememberSaveable { mutableStateOf(false) }
+    val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
     val synced = ring.lastSyncedAt?.let { stringResource(R.string.last_synced, formatTime(it)) } ?: stringResource(R.string.never_synced)
     val battery = ring.batteryPercent?.let { stringResource(R.string.ring_battery, it) }
     Card(Modifier.fillMaxWidth()) {
@@ -244,9 +247,12 @@ private fun SecondRing(
                 modifier = Modifier.semantics { heading() },
             )
             Text(listOfNotNull(synced, battery).joinToString(" · "))
-            ring.lastError?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            Text(stringResource(R.string.compared_since, formatTime(ring.since ?: 0)), style = MaterialTheme.typography.bodySmall)
+            ring.lastError?.takeUnless { isSyncing }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(viewModel::sync, Modifier.weight(1f)) { Text(stringResource(R.string.sync_now)) }
+                OutlinedButton(viewModel::sync, Modifier.weight(1f), enabled = !isSyncing) {
+                    Text(stringResource(if (isSyncing) R.string.syncing else R.string.sync_now))
+                }
                 OutlinedButton({ scope.launch { context.startActivity(viewModel.shareCsv()) } }, Modifier.weight(1f)) {
                     Text(stringResource(R.string.share_csv_short))
                 }

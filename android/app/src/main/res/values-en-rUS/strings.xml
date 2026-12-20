@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what American English spells differently. -->
+<resources>
+    <string name="ring_colour">Color</string>
+    <string name="check_close">Keep the phone within a meter or two of your hand, with nothing solid in between.</string>
+    <string name="not_medical">This isn\'t a medical test. The ring measures blood oxygen too rarely to detect sleep apnea, so a night that looks normal doesn\'t rule anything out. If you snore loudly, wake up gasping, or feel sleepy during the day, see a doctor whatever this shows.</string>
+</resources>

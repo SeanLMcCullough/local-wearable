@@ -51,7 +51,8 @@ fun RingActions(
         if (pausedSince == null) PauseRing(viewModel::pauseRing) else PausedCard(pausedSince, viewModel::resumeRing)
     }
     var problem by rememberSaveable { mutableStateOf<Int?>(null) }
-    val pair = rememberPairing(onPaired = viewModel::pair, onProblem = { problem = it })
+    val pair =
+        rememberPairing(R.string.pick_title, exclude = today?.ring?.address, onPaired = viewModel::pair, onProblem = { problem = it })
     OutlinedButton(
         onClick = {
             problem = null

@@ -29,9 +29,13 @@ import io.github.seanlmccullough.localwearable.ble.NearbyRing
 /**
  * Returns a function that asks for permission, lists the rings in range, then has Android confirm
  * the chosen one. Pairing through Android lets the app reach the ring in the background.
+ *
+ * @param exclude the address of a ring that is already in use
  */
 @Composable
 fun rememberPairing(
+    title: Int,
+    exclude: String?,
     onPaired: (address: String, name: String) -> Unit,
     onProblem: (Int) -> Unit,
 ): () -> Unit {
@@ -53,6 +57,8 @@ fun rememberPairing(
         }
     if (isPicking) {
         RingPicker(
+            title = title,
+            exclude = exclude,
             onPick = { ring ->
                 isPicking = false
                 context.confirm(ring, { confirmation.launch(IntentSenderRequest.Builder(it).build()) }, onProblem)
