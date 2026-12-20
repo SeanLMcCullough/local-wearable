@@ -195,7 +195,7 @@
     <string name="paused_help">Nothing it records after %1$s will be added to your readings. Resume once you are wearing it again.</string>
     <string name="resume_ring">Resume</string>
     <string name="compare_rings">Compare two rings</string>
-    <string name="compare_help">Wear a second ring to see how far the two agree. Its readings stay out of your charts, averages and anything you share.</string>
+    <string name="compare_help">Wear a second ring to see how far the two agree. It reads heart rate as often as your own, and its readings stay out of your charts, averages and anything you share.</string>
     <string name="borrow_title">Borrowing a ring</string>
     <string name="borrow_step_1">On its owner\'s phone, open Settings, then Ring, and tap Pause this ring. Otherwise your readings end up in their app.</string>
     <string name="borrow_step_2">Wear both rings, and add the second one here.</string>

@@ -28,7 +28,9 @@ class SyncWorker(
 
     /** The ring worn for comparison. It failing says nothing about the main one. */
     private suspend fun syncExtra() {
-        val ring = app.dao.extraRing() ?: return
+        val extra = app.dao.extraRing() ?: return
+        // Read as often as the main ring, so that the two can be compared.
+        val ring = extra.copy(heartRateEvery = app.dao.ring()?.heartRateEvery ?: extra.heartRateEvery)
         val error =
             withLink(ring) { link ->
                 val result = session(ring, link, app.dao.latestComparedAt(ring.id, Metric.HEART_RATE)).run()
