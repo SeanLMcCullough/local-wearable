@@ -26,6 +26,14 @@ public class HistorySync(
         /** Restart the timer. */
         public data object KeepReading : Action
 
+        /**
+         * Everything announced has arrived, so start a timer of only [quietAfter]. A segment's count may
+         * wrap like the number of segments does, and a long one would then have more to come.
+         */
+        public data class AlmostDone(
+            val quietAfter: Duration = Duration.ofSeconds(1),
+        ) : Action
+
         /** Leave the timer running: live readings arrive every second and would hold it open. */
         public data object Ignore : Action
 
@@ -62,8 +70,8 @@ public class HistorySync(
     public val incompleteHeartRateDays: Set<Int> get() = incompleteDays.toSet()
 
     /**
-     * Days with more heart rate than the ring can send. It counts in one byte, so for 281 readings it
-     * sends the first 25. Asking again gives the same ones.
+     * Days with more stretches of heart rate than the ring can send. It counts them in one byte, so for
+     * 281 it sends the first 25. Asking again gives the same ones.
      */
     public val limitedHeartRateDays: Set<Int> get() = limitedDays.toSet()
 
@@ -106,7 +114,7 @@ public class HistorySync(
             is Frame.HeartRateEnd -> {
                 // A day without readings is just an end frame, with no header before it.
                 heartRateProgress { if (segmentsDue == null) segmentsDue = 0 }
-                    .let { if (it == Action.KeepReading) next() else it }
+                    .let { if (it is Action.KeepReading || it is Action.AlmostDone) next() else it }
             }
 
             is Frame.Refused -> {
@@ -135,14 +143,17 @@ public class HistorySync(
     ): Action {
         if (phase != Phase.HEART_RATE) return action
         update()
-        return if (heartRateComplete()) next() else action
+        return if (heartRateComplete()) Action.AlmostDone() else action
     }
 
-    private fun heartRateComplete() = segmentsDue == 0 && blocksDue == 0
+    /** Below zero when a segment had more blocks than its count could say. */
+    private fun allBlocksArrived() = blocksDue <= 0 && blocksDue % RING_LIMIT == 0
+
+    private fun heartRateComplete() = segmentsDue == 0 && allBlocksArrived()
 
     /** Only checked after silence, in case another ring sends everything it announced. */
     private fun stoppedAtRingLimit() =
-        segmentsAnnounced >= RING_LIMIT && segmentsDue == segmentsAnnounced / RING_LIMIT * RING_LIMIT && blocksDue == 0
+        segmentsAnnounced >= RING_LIMIT && segmentsDue == segmentsAnnounced / RING_LIMIT * RING_LIMIT && allBlocksArrived()
 
     private fun next(refused: Boolean = false): Action {
         if (phase == Phase.HEART_RATE && !refused && !heartRateComplete()) {

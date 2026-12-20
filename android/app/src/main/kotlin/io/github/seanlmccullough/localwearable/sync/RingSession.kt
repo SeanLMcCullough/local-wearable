@@ -151,9 +151,17 @@ class RingSession(
         var quietAfter = 0.seconds
         log("Reading history for days ${daysToRead()}")
         while (action != Action.Finished) {
-            (action as? Action.Send)?.let {
-                link.send(it.command)
-                quietAfter = it.quietAfter.toKotlinDuration()
+            when (val step = action) {
+                is Action.Send -> {
+                    link.send(step.command)
+                    quietAfter = step.quietAfter.toKotlinDuration()
+                }
+
+                is Action.AlmostDone -> {
+                    quietAfter = step.quietAfter.toKotlinDuration()
+                }
+
+                else -> {}
             }
             action = withTimeoutOrNull(quietAfter) { nextAction() } ?: history.onQuiet()
         }

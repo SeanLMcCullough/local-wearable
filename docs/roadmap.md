@@ -22,8 +22,9 @@ Only fixes until these are done. Tick one only after seeing it on a real ring an
 **Reliability**
 
 - [ ] Two phones sync for several days without losing readings
-- [ ] Updating from an older version keeps every reading
-- [ ] A day's totals match in the app, Home Assistant and Health Connect
+- [x] Updating from an older version keeps every reading
+- [x] A day's steps and sleep match in the app and Home Assistant
+- [ ] A day's totals match in Health Connect
 - [ ] The three Home Assistant blueprints import from the README and run
 
 These need longer, and don't hold up 1.0, because the app waits for enough data or calls them rough: sleep

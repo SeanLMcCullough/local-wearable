@@ -63,17 +63,23 @@ A refused request is answered with its opcode plus `0x80` (`90`, `96`).
 | Frame | Contents |
 |---|---|
 | `16 F0` | Local midnight [2..5], number of segments u16 [6..7]. From 256, see below |
-| `16 AA` | Segment number from 1 [2], ts [3..6], probably number of blocks [7] |
+| `16 AA` | Segment number from 1 [2], ts [3..6], number of blocks [7], seen up to 106 |
 | `16 A0` | ts [2..5], index u16 [6..7], 12 HR values [8..19] |
 | `16 FF` | Sent alone, without a header, for a day with no readings. Not sent after readings |
 
 A heart rate read is complete when every announced segment and block has arrived. Silence
 alone is not enough: a dropped link looks the same as the end of the data.
 
-**At most 255 readings a day.** The ring counts the segments it sends in one byte, so with 256 or more it
-sends only the number left over, starting from midnight. Seen on a real ring: 281 announced, 25 sent, and
-the same on every retry. Logging every 5 minutes reaches 256 at about 9:45 pm. Later readings that day can't
-be read with `16`.
+**At most 255 segments a day.** The ring counts the segments it sends in one byte, so with 256 or more it
+sends only the number left over, starting from midnight. Seen on two rings. On one, 281 were announced and
+25 sent, and the same on every retry. The rest of that day can't be read with `16`.
+
+**What makes a segment.** Every block starts on an even minute, and its 12 values probably cover 2 minutes. Blocks
+2 minutes apart share a segment: one had 106. Longer gaps start a new one. Logging every 5 minutes gives
+gaps of 4 and 6, so every reading is its own segment, and the limit comes at about 10 pm. If that is
+right, every 2 minutes would be one segment and stay clear of the limit. Not tried yet.
+
+It isn't known whether the block count [7] wraps too. Wait for a second of silence before treating a day as read.
 
 ## Observations
 
@@ -89,6 +95,10 @@ Seen on a real ring, but from few samples:
   one value per 20 s, not a stream. Both had the same fields filled in: HR, blood pressure, SpO2 and fatigue. Stress, sugar
   and HRV stayed zero in both, so this ring may not support them. Fatigue was 5 every time.
 - The last 7 bytes of `0C` change on every connection.
+- **Measuring adds readings.** Measuring blood oxygen every 2 minutes made the ring log background heart rate
+  every 2 minutes as well, while it was connected. Without a connection it went back to 4 or 6.
+- **Recording and battery.** Live heart rate with blood oxygen every 2 minutes took the level from 99% to 58% in
+  under 8 hours.
 - **Sleep.** On two rings, sleep blocks first appeared about three hours into the night, all at
   once, then one for each quarter hour. Every block held a single stage, so the resolution is 15
   minutes. Only `28` and `63` were seen, never `00`. Blocks were missing where the wearer got up, so
