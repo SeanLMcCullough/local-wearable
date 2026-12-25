@@ -115,13 +115,20 @@ class InsightsViewModel(
 
     fun setOn(on: Boolean) = app.insightsSetting.set(on)
 
-    /** Keeps the answers as given, with the scores shown this morning, and says how it compared. */
+    /** Today's check-in, to edit, or null if there is none yet. */
+    suspend fun todayCheckIn(): CheckIn? = app.dao.checkIn(LocalDate.now().toEpochDay())
+
+    /**
+     * Keeps the answers as given, with the scores shown this morning, and says how it compared. Saving again
+     * the same day edits that check-in, and keeps the scores from when it was first saved.
+     */
     suspend fun saveCheckIn(
         answers: List<Int>,
         tags: Set<CheckInTag>,
     ): CheckInResult {
         val shown = today.value
         val day = LocalDate.now().toEpochDay()
+        val earlier = app.dao.checkIn(day)
         val (refreshing, energy, calm, comfort, capable) = answers
         app.dao.add(
             CheckIn(
@@ -133,9 +140,9 @@ class InsightsViewModel(
                 comfort = comfort,
                 capable = capable,
                 tags = tags.joinToString(",") { it.name },
-                readiness = shown?.readiness?.value,
-                sleep = shown?.sleep?.value,
-                activity = shown?.activity?.value,
+                readiness = if (earlier != null) earlier.readiness else shown?.readiness?.value,
+                sleep = if (earlier != null) earlier.sleep else shown?.sleep?.value,
+                activity = if (earlier != null) earlier.activity else shown?.activity?.value,
             ),
         )
         val felt = (capable - 1) * 25
@@ -147,6 +154,6 @@ class InsightsViewModel(
                     else -> 0
                 }
             }
-        return CheckInResult(app.dao.checkInCount(), compared)
+        return CheckInResult(app.dao.checkInCount(), compared, isEdit = earlier != null)
     }
 }

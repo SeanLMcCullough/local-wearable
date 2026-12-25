@@ -161,6 +161,9 @@ abstract class WearableDao {
     @Query("SELECT * FROM check_in WHERE day >= :fromDay ORDER BY day")
     abstract suspend fun checkIns(fromDay: Long): List<CheckIn>
 
+    @Query("SELECT * FROM check_in WHERE day = :day")
+    abstract suspend fun checkIn(day: Long): CheckIn?
+
     @Query("SELECT COUNT(*) FROM check_in")
     abstract suspend fun checkInCount(): Int
 

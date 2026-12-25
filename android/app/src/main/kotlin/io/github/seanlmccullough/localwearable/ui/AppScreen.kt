@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.seanlmccullough.localwearable.R
+import io.github.seanlmccullough.localwearable.data.CheckIn
 import io.github.seanlmccullough.localwearable.ui.history.HistoryRoute
 import io.github.seanlmccullough.localwearable.ui.history.Span
 import io.github.seanlmccullough.localwearable.ui.history.historyViewModel
@@ -71,6 +72,16 @@ fun AppScreen(
     var insightPage by rememberSaveable { mutableStateOf<ScoreKind?>(null) }
     var isCheckingIn by rememberSaveable { mutableStateOf(false) }
     var checkInResult by remember { mutableStateOf<CheckInResult?>(null) }
+    // Today's answers so far, loaded each time the sheet opens, so any pencil edits the same check-in.
+    var earlierCheckIn by remember { mutableStateOf<CheckIn?>(null) }
+    var isCheckInLoaded by remember { mutableStateOf(false) }
+    LaunchedEffect(isCheckingIn) {
+        isCheckInLoaded = false
+        if (isCheckingIn) {
+            earlierCheckIn = insights.todayCheckIn()
+            isCheckInLoaded = true
+        }
+    }
     val scope = rememberCoroutineScope()
     // A tapped reminder opens the check-in on Today.
     LaunchedEffect(opensCheckIn) {
@@ -80,8 +91,9 @@ fun AppScreen(
             onCheckInOpened()
         }
     }
-    if (isCheckingIn) {
+    if (isCheckingIn && isCheckInLoaded) {
         CheckInSheet(
+            earlier = earlierCheckIn,
             result = checkInResult,
             onSave = { answers, tags -> scope.launch { checkInResult = insights.saveCheckIn(answers, tags) } },
             onClose = {

@@ -61,6 +61,8 @@
     <string name="tag_feeling_ill">Feeling ill</string>
     <string name="not_now">Not now</string>
     <string name="check_in_thanks">Thanks, that helps</string>
+    <string name="check_in_edit_title">Edit today\'s check-in</string>
+    <string name="check_in_updated">Check-in updated</string>
     <plurals name="check_in_count_plural">
         <item quantity="one">That\'s your first check-in.</item>
         <item quantity="other">That\'s %1$d check-ins.</item>

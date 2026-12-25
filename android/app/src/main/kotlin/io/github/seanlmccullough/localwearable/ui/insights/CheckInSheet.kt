@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.seanlmccullough.localwearable.R
+import io.github.seanlmccullough.localwearable.data.CheckIn
 import io.github.seanlmccullough.localwearable.data.CheckInTag
 
 /** One question, with its five answers worst first. Answers are words, not numbers, to avoid rating habits. */
@@ -87,6 +88,8 @@ data class CheckInResult(
     val count: Int,
     /** -1 if the wearer felt less ready than Readiness said, 1 if more, 0 if about the same, null without a score. */
     val comparedWithScore: Int?,
+    /** Whether this changed today's earlier check-in rather than adding one. */
+    val isEdit: Boolean = false,
 )
 
 /**
@@ -97,31 +100,39 @@ data class CheckInResult(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CheckInSheet(
+    /** Today's check-in so far, shown for editing, or null for a new one. */
+    earlier: CheckIn?,
     result: CheckInResult?,
     onSave: (List<Int>, Set<CheckInTag>) -> Unit,
     onClose: () -> Unit,
 ) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onClose, sheetState = state) {
-        if (result == null) Questions(onSave, onClose) else Thanks(result, onClose)
+        if (result == null) Questions(earlier, onSave, onClose) else Thanks(result, onClose)
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Questions(
+    earlier: CheckIn?,
     onSave: (List<Int>, Set<CheckInTag>) -> Unit,
     onClose: () -> Unit,
 ) {
-    val answers = rememberSaveable { mutableStateListOf<Int>().apply { repeat(QUESTIONS.size) { add(0) } } }
-    var tags by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val answers =
+        rememberSaveable(earlier?.at) {
+            mutableStateListOf<Int>().apply {
+                addAll(earlier?.let { listOf(it.refreshing, it.energy, it.calm, it.comfort, it.capable) } ?: List(QUESTIONS.size) { 0 })
+            }
+        }
+    var tags by rememberSaveable(earlier?.at) { mutableStateOf(earlier?.tagSet?.map { it.name } ?: emptyList()) }
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(20.dp, 0.dp, 20.dp, 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
-                stringResource(R.string.check_in_title),
+                stringResource(if (earlier == null) R.string.check_in_title else R.string.check_in_edit_title),
                 Modifier.weight(1f).semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
             )
@@ -204,7 +215,10 @@ private fun Thanks(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(painterResource(R.drawable.ic_check_circle), null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
-        Text(stringResource(R.string.check_in_thanks), style = MaterialTheme.typography.headlineSmall)
+        Text(
+            stringResource(if (result.isEdit) R.string.check_in_updated else R.string.check_in_thanks),
+            style = MaterialTheme.typography.headlineSmall,
+        )
         val comparison =
             when (result.comparedWithScore) {
                 -1 -> R.string.check_in_felt_less
@@ -213,7 +227,8 @@ private fun Thanks(
                 else -> R.string.check_in_no_score
             }
         Text(
-            pluralStringResource(R.plurals.check_in_count_plural, result.count, result.count) + " " + stringResource(comparison),
+            (if (result.isEdit) "" else pluralStringResource(R.plurals.check_in_count_plural, result.count, result.count) + " ") +
+                stringResource(comparison),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
