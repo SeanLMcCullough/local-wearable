@@ -136,6 +136,14 @@ fun SettingsRoute(
                         SettingsPage.HELP -> {
                             stringResource(R.string.status_help)
                         }
+
+                        SettingsPage.SOURCES -> {
+                            stringResource(R.string.status_sources)
+                        }
+
+                        SettingsPage.LICENCES -> {
+                            stringResource(R.string.status_licences)
+                        }
                     }
                 }
                 return@Column
@@ -194,6 +202,14 @@ fun SettingsRoute(
                 SettingsPage.HELP -> {
                     HelpTopics()
                     shareLog()
+                }
+
+                SettingsPage.SOURCES -> {
+                    SourcesSection()
+                }
+
+                SettingsPage.LICENCES -> {
+                    LicencesSection()
                 }
             }
         }

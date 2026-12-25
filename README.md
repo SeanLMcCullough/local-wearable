@@ -27,6 +27,7 @@ This is an unofficial, independent project, not made or endorsed by Kmart, Targe
 - **Exercise tracking** with heart rate every second, and how hard you worked.
 - **Detailed sleep recording** of one night, with a report to keep or share as a PDF.
 - **Trends** over a week, month or year, and a note when a night is unusual for you.
+- **Readiness, Sleep and Activity scores,** experimental and off until turned on, each compared with your own usual range.
 - **Two rings at once,** to compare them, and a way to pause a ring while someone borrows it.
 - **Notifications** for a low battery or a step goal, and a **home screen widget**.
 - **Sharing** with Health Connect, Home Assistant, and any spreadsheet through CSV export.
@@ -233,6 +234,8 @@ To install a debug build on a phone with USB debugging on: `cd android && ./grad
 Protocol knowledge builds on [PulseLoop](https://github.com/saksham2001/PulseLoopIOS) and [Smart-Ring-Protocol](https://github.com/saksham2001/Smart-Ring-Protocol) by Saksham Bhutani. See [NOTICE](NOTICE).
 
 Energy estimates use the Mifflin-St Jeor equation for resting energy, and Keytel et al. (2005) for exercise.
+
+The insights start from published research, listed with its authors in [docs/sources.json](docs/sources.json) and on the app's Sources page. The authors don't endorse this app.
 
 ## Licence
 

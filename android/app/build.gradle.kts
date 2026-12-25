@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
 plugins {
+    alias(libs.plugins.aboutlibraries.android)
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
@@ -9,7 +10,7 @@ plugins {
     alias(libs.plugins.room)
 }
 
-val appVersion = "0.27.2"
+val appVersion = "0.28.0"
 
 // The signing key lives outside the repo. Without it, release builds are unsigned.
 val signing =
@@ -79,6 +80,29 @@ room {
 ktlint {
     version = libs.versions.ktlint
     android = true
+}
+
+/** docs/sources.json is the one list of research the app credits, so the app copies it in when built. */
+abstract class CopySources : DefaultTask() {
+    @get:InputFile
+    abstract val source: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        source.get().asFile.copyTo(output.get().file("sources.json").asFile, overwrite = true)
+    }
+}
+
+val copySources =
+    tasks.register<CopySources>("copySources") {
+        source.set(rootProject.layout.projectDirectory.file("../docs/sources.json"))
+    }
+
+androidComponents {
+    onVariants { variant -> variant.sources.assets?.addGeneratedSourceDirectory(copySources, CopySources::output) }
 }
 
 dependencies {

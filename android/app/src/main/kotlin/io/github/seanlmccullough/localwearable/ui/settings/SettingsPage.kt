@@ -18,6 +18,8 @@ enum class SettingsPage(
     EXPORT(R.string.export_title, Group.DATA),
     UPDATES(R.string.updates, Group.HELP),
     HELP(R.string.help, Group.HELP),
+    SOURCES(R.string.sources, Group.HELP),
+    LICENCES(R.string.licences, Group.HELP),
     ;
 
     internal enum class Group(
