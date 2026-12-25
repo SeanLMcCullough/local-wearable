@@ -65,4 +65,5 @@ private fun ByteArray.u16(at: Int): Int = u8(at) or (u8(at + 1) shl 8)
 
 private fun ByteArray.u32(at: Int): Long = u16(at).toLong() or (u16(at + 2).toLong() shl 16)
 
-private fun ByteArray.reading(at: Int): Int? = u8(at).takeIf { it != 0 }
+/** 0 and FF both mean the ring has no value yet. */
+private fun ByteArray.reading(at: Int): Int? = u8(at).takeIf { it != 0 && it != 0xFF }

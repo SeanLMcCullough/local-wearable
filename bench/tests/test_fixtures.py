@@ -36,6 +36,7 @@ KINDS = {
     "rx_heart_rate_header": "hr_header",
     "rx_heart_rate_segment": "hr_segment",
     "rx_heart_rate_block": "hr_block",
+    "rx_heart_rate_block_empty": "hr_block",
     "rx_heart_rate_end": "hr_end",
     "rx_measurement": "measurement",
     "rx_measurement_warming_up": "measuring",
@@ -58,3 +59,10 @@ def test_encode(name):
 @pytest.mark.parametrize("name", KINDS)
 def test_decode(name):
     assert protocol.decode(FRAMES[name], timedelta(hours=10))["kind"] == KINDS[name]
+
+
+def test_empty_heart_rate_slots_have_no_reading():
+    block = protocol.decode(FRAMES["rx_heart_rate_block_empty"], timedelta(hours=10))
+    assert block["values"] == [0xFF] * 12
+    assert protocol.heart_rate(block["values"]) is None
+    assert protocol.heart_rate([0xFF, 70, 0, 72, 0xFF]) == 72

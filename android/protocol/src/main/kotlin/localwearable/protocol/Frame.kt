@@ -75,9 +75,9 @@ public sealed interface Frame {
         val index: Int,
         val values: List<Int>,
     ) : Frame {
-        /** The median sample, or null if the ring got no reading. */
+        /** The median sample, or null if the ring got no reading. It fills empty slots with 0 or FF. */
         public val bpm: Int?
-            get() = values.filter { it != 0 }.sorted().let { it.getOrNull(it.size / 2) }
+            get() = values.filter { it in PLAUSIBLE_BPM }.sorted().let { it.getOrNull(it.size / 2) }
     }
 
     public data object HeartRateEnd : Frame
@@ -117,3 +117,6 @@ public sealed interface SleepStage {
         override val code: Int,
     ) : SleepStage
 }
+
+/** Anything outside this is the ring having no reading, not a heart rate. */
+public val PLAUSIBLE_BPM: IntRange = 25..240

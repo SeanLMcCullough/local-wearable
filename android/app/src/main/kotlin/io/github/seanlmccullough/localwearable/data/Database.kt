@@ -151,6 +151,13 @@ abstract class WearableDao {
     @Query("SELECT * FROM ring WHERE isExtra LIMIT 1")
     abstract suspend fun extraRing(): Ring?
 
+    /** Heart rates the ring never measured, stored before they were recognised. */
+    @Query("DELETE FROM reading WHERE metric = 1 AND (value < 25 OR value > 240)")
+    abstract suspend fun deleteImpossibleHeartRates()
+
+    @Query("DELETE FROM compared_reading WHERE metric = 1 AND (value < 25 OR value > 240)")
+    abstract suspend fun deleteImpossibleComparedHeartRates()
+
     @Query("SELECT * FROM compared_reading WHERE metric = :metric AND at >= :from AND at < :until ORDER BY at")
     abstract fun observeCompared(
         metric: Metric,

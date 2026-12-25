@@ -16,7 +16,7 @@ from homeassistant.components.http.data_validator import RequestDataValidator
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, METRICS
+from .const import DOMAIN, HEART_RATE, METRICS
 from .hub import loaded_hub
 from .store import Reading
 
@@ -51,6 +51,14 @@ INGEST = vol.Schema(
     },
     extra=vol.REMOVE_EXTRA,
 )
+
+
+PLAUSIBLE_BPM = range(25, 241)
+
+
+def is_plausible(reading: dict) -> bool:
+    """Older app versions sent 255 for heart rate slots the ring never measured."""
+    return reading["metric"] != HEART_RATE or reading["value"] in PLAUSIBLE_BPM
 
 
 def owner_name(hass: HomeAssistant, user: User) -> str:
@@ -93,7 +101,9 @@ class IngestView(HomeAssistantView):
         readings = [
             Reading(**reading)
             for reading in data["readings"]
-            if reading["metric"] in METRICS and reading["at"] <= latest_allowed
+            if reading["metric"] in METRICS
+            and reading["at"] <= latest_allowed
+            and is_plausible(reading)
         ]
         ring = data["ring"]
         await hub.async_ingest(

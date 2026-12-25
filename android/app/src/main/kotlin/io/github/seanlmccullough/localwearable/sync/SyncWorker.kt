@@ -23,6 +23,8 @@ class SyncWorker(
     override suspend fun doWork(): Result =
         coroutineScope {
             launch { app.location.record() }
+            app.dao.deleteImpossibleHeartRates()
+            app.dao.deleteImpossibleComparedHeartRates()
             super.doWork().also { syncExtra() }
         }
 

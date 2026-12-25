@@ -104,6 +104,16 @@ class HeartRateHistory:
         return self.complete or ended
 
 
+PLAUSIBLE_BPM = range(25, 241)
+"""Anything outside this is the ring having no reading. It fills empty slots with 0 or 0xFF."""
+
+
+def heart_rate(values: list[int]) -> int | None:
+    """The median of a heart rate block's samples, or None if the ring got no reading."""
+    real = sorted(v for v in values if v in PLAUSIBLE_BPM)
+    return real[len(real) // 2] if real else None
+
+
 def _u32(data: bytes, at: int) -> int:
     return int.from_bytes(data[at : at + 4], "little")
 

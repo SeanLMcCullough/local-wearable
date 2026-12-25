@@ -22,6 +22,7 @@ class FrameDecoderTest {
                 "rx_heart_rate_header" to Frame.HeartRateHeader(4),
                 "rx_heart_rate_segment" to Frame.HeartRateSegment(1, FIXTURE_TIME, blocks = 1),
                 "rx_heart_rate_block" to Frame.HeartRateBlock(FIXTURE_TIME, 3, (60..71).toList()),
+                "rx_heart_rate_block_empty" to Frame.HeartRateBlock(FIXTURE_TIME, 4, List(12) { 0xFF }),
                 "rx_heart_rate_end" to Frame.HeartRateEnd,
                 "rx_measurement" to Frame.Measurement(80, 105, 64, 99, 5, null, null),
                 "rx_measurement_warming_up" to Frame.Measurement(null, null, null, null, null, null, null),
@@ -51,6 +52,9 @@ class FrameDecoderTest {
         fun bpm(vararg values: Int) = Frame.HeartRateBlock(FIXTURE_TIME, 0, values.toList()).bpm
         assertEquals(80, bpm(80, 74, 80, 0))
         assertEquals(null, bpm(0, 0))
+        assertEquals(null, bpm(0xFF, 0xFF, 0xFF), "the ring fills empty slots with FF too")
+        assertEquals(70, bpm(0xFF, 70, 0xFF))
+        assertEquals(null, decoder.decode(Fixtures["rx_heart_rate_block_empty"]).let { (it as Frame.HeartRateBlock).bpm })
     }
 
     @Test
