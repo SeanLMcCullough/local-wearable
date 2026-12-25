@@ -1,0 +1,77 @@
+{
+  "note": "Starting ranges are adapted from published research. The authors and publishers don't endorse this app.",
+  "sources": [
+    {
+      "id": "grosicki2026",
+      "authors": "Grosicki GJ, Robinson AT, Joyner MJ, Carter JR, von Hippel W, Presby DM, et al.",
+      "title": "Real-world effects of alcohol on heart rate, sleep, and physical activity by age and sex",
+      "published": "PLOS Digital Health 2026;5(3):e0001284",
+      "link": "https://doi.org/10.1371/journal.pdig.0001284",
+      "licence": "CC BY 4.0",
+      "use": "Typical heart rate while asleep, and hours asleep, by age and sex (Table 1)."
+    },
+    {
+      "id": "quer2020",
+      "authors": "Quer G, Gouda P, Galarnyk M, Topol EJ, Steinhubl SR",
+      "title": "Inter- and intraindividual variability in daily resting heart rate and its associations with age, sex, sleep, BMI, and time of year",
+      "published": "PLoS ONE 2020;15(2):e0227709",
+      "link": "https://doi.org/10.1371/journal.pone.0227709",
+      "licence": "CC BY 4.0",
+      "use": "How much one person's resting heart rate varies from day to day."
+    },
+    {
+      "id": "price2023",
+      "authors": "Price E, Li X, Xu Y, Mansuri A, McCall WV, Su S, Wang X",
+      "title": "Age, sex and race distribution of accelerometer-derived sleep variability in US school-aged children and adults",
+      "published": "Research Square preprint, 2023; later Scientific Reports 2023;13:22114",
+      "link": "https://doi.org/10.21203/rs.3.rs-2927692/v1",
+      "licence": "CC BY 4.0",
+      "use": "How much sleep length varies from night to night, by age (preprint Table 2)."
+    },
+    {
+      "id": "paluch2022",
+      "authors": "Paluch AE, Bajpai S, Bassett DR, Carnethon MR, Ekelund U, Evenson KR, et al.",
+      "title": "Daily steps and all-cause mortality: a meta-analysis of 15 international cohorts",
+      "published": "Lancet Public Health 2022;7(3):e219-e228",
+      "link": "https://doi.org/10.1016/S2468-2667(21)00302-9",
+      "licence": "CC BY-NC-ND 4.0",
+      "use": "Median daily steps under and over 60, as a starting point only."
+    },
+    {
+      "id": "alavi2022",
+      "authors": "Alavi A, Bogu GK, Wang M, Rangan ES, Brooks AW, Wang Q, et al.",
+      "title": "Real-time alerting system for COVID-19 and other stress events using wearable data",
+      "published": "Nature Medicine 2022;28:175-184",
+      "link": "https://doi.org/10.1038/s41591-021-01593-2",
+      "licence": "CC BY 4.0",
+      "use": "The rule of 4 bpm above usual on two nights in a row, and what else commonly raises heart rate."
+    },
+    {
+      "id": "gries1996",
+      "authors": "Gries RE, Brooks LJ",
+      "title": "Normal oxyhemoglobin saturation during sleep. How low does it go?",
+      "published": "Chest 1996;110(6):1489-1492",
+      "link": "https://doi.org/10.1378/chest.110.6.1489",
+      "licence": "Cited for a finding only",
+      "use": "That a single low blood oxygen reading at night can be ordinary."
+    },
+    {
+      "id": "aasm2015",
+      "authors": "Watson NF, Badr MS, Belenky G, et al.",
+      "title": "Recommended amount of sleep for a healthy adult: a joint consensus statement of the American Academy of Sleep Medicine and Sleep Research Society",
+      "published": "Sleep 2015;38(6):843-844",
+      "link": "https://doi.org/10.5665/sleep.4716",
+      "licence": "Cited for a finding only",
+      "use": "Adults should sleep at least 7 hours a night."
+    },
+    {
+      "id": "doherty2025",
+      "authors": "Doherty C, Baldwin M, Lambe R, Burke D, Altini M",
+      "title": "Readiness, recovery, and strain: an evaluation of composite health scores in consumer wearables",
+      "published": "Translational Exercise Biomedicine 2025;2(2):128-144",
+      "link": "https://doi.org/10.1515/teb-2025-0001",
+      "licence": "Cited for a finding only",
+      "use": "How long other wearables take to learn a baseline."
+    }
+  ]
+}
