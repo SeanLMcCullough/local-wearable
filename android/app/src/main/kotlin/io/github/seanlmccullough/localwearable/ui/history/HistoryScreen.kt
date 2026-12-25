@@ -13,6 +13,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -126,6 +127,13 @@ fun HistoryRoute(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp, 8.dp, 16.dp, 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    // On the page, not above it, so it slides with its day instead of moving the charts.
+                    shown?.takeIf { span == Span.DAY && it.wornMinutes > 0 }?.let {
+                        Text(
+                            stringResource(R.string.ring_worn, durationText(it.wornMinutes)),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     summary(span, last)
                     val loaded = shown
                     if (loaded == null) {
@@ -171,16 +179,15 @@ private fun PeriodBar(
                 Icon(painterResource(R.drawable.ic_chevron_right), stringResource(next))
             }
         }
-        // Always there, so the page doesn't move when it appears. Hidden from view and from screen readers on the latest.
-        HorizontalDivider(Modifier.alpha(if (isLatest) 0f else 1f))
+        // Always there and the same size, so nothing moves: a way back to now, or on the latest just its name.
+        HorizontalDivider()
+        // A disabled button, not plain text, so the latest takes exactly the same space as the jump.
         TextButton(
             { viewModel.showLatest(span) },
-            Modifier.fillMaxWidth().alpha(if (isLatest) 0f else 1f).then(if (isLatest) Modifier.clearAndSetSemantics {} else Modifier),
+            Modifier.fillMaxWidth(),
             enabled = !isLatest,
-        ) { Text(stringResource(span.jumpName)) }
-    }
-    history?.takeIf { span == Span.DAY && it.span == Span.DAY && it.last == last && it.wornMinutes > 0 }?.let {
-        Text(stringResource(R.string.ring_worn, durationText(it.wornMinutes)), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            colors = ButtonDefaults.textButtonColors(disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+        ) { Text(stringResource(if (isLatest) span.latestName else span.jumpName)) }
     }
     if (isPicking) {
         DayDialog(
@@ -230,6 +237,15 @@ private fun Long.toDay(): LocalDate = Instant.ofEpochMilli(this).atOffset(ZoneOf
 private val SPANS = listOf(Span.DAY to R.string.day, Span.WEEK to R.string.week, Span.MONTH to R.string.month, Span.YEAR to R.string.year)
 
 private val Span.title get() = SPANS.first { it.first == this }.second
+
+private val Span.latestName: Int
+    get() =
+        when (this) {
+            Span.DAY -> R.string.today
+            Span.WEEK -> R.string.this_week
+            Span.MONTH -> R.string.this_month
+            Span.YEAR -> R.string.this_year
+        }
 
 private val Span.jumpName: Int
     get() =

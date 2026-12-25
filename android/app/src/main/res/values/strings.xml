@@ -10,6 +10,9 @@
     <string name="never_synced">Not synced yet</string>
     <string name="last_synced">Synced %1$s</string>
     <string name="today">Today</string>
+    <string name="this_week">This week</string>
+    <string name="this_month">This month</string>
+    <string name="this_year">This year</string>
     <string name="day">Day</string>
     <string name="week">Week</string>
     <string name="month">Month</string>
