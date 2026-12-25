@@ -30,6 +30,10 @@
     <string name="previous_year">Previous year</string>
     <string name="next_year">Next year</string>
     <string name="choose_date">Choose a date</string>
+    <string name="jump_to_today">Jump to today</string>
+    <string name="jump_to_this_week">Jump to this week</string>
+    <string name="jump_to_this_month">Jump to this month</string>
+    <string name="jump_to_this_year">Jump to this year</string>
     <string name="date_range">%1$s to %2$s</string>
     <string name="value_at">%1$s, %2$s</string>
     <string name="day_range">%1$s: %2$d to %3$d bpm, typically %4$d</string>

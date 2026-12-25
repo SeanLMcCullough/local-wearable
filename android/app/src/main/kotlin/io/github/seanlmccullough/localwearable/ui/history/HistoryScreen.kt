@@ -4,6 +4,7 @@ import android.content.res.Resources
 import android.text.format.DateFormat
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,15 +17,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -57,6 +61,8 @@ import io.github.seanlmccullough.localwearable.ui.amountText
 import io.github.seanlmccullough.localwearable.ui.durationText
 import io.github.seanlmccullough.localwearable.ui.recording.hourLabels
 import io.github.seanlmccullough.localwearable.ui.settings.Choice
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -84,19 +90,21 @@ fun HistoryRoute(modifier: Modifier = Modifier) {
     val history by viewModel.history.collectAsStateWithLifecycle()
     val daysOff by viewModel.daysOff.collectAsStateWithLifecycle()
     val isLatest = lastDay(view, LocalDate.now()) >= LocalDate.now()
-    val swipe = rememberSwipe(isLatest, viewModel::previous, viewModel::next)
+    val slider = rememberSlider(isLatest, viewModel::previous, viewModel::next)
+    // The new period slides in once its readings are loaded, so it never shows the old ones.
+    LaunchedEffect(history?.span, history?.last) { slider.arrived() }
     // The span and date stay in place while the charts scroll under them.
-    Column(modifier.fillMaxSize().then(swipe.detector)) {
+    Column(modifier.fillMaxSize().onSizeChanged { slider.width = it.width.toFloat() }.then(slider.detector)) {
         Column(Modifier.padding(16.dp, 16.dp, 16.dp, 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Choice(SPANS.map { it.first to it.first.title }, view.span, viewModel::show)
-            PeriodBar(view, history, viewModel)
+            PeriodBar(view, history, viewModel, slider)
         }
         Column(
             Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp, 8.dp, 16.dp, 16.dp)
-                .graphicsLayer { translationX = swipe.offset },
+                .graphicsLayer { translationX = slider.offset },
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val loaded = history
@@ -109,44 +117,106 @@ fun HistoryRoute(modifier: Modifier = Modifier) {
     }
 }
 
-private class Swipe(
-    val detector: Modifier,
+/**
+ * Moves the charts like pages: the old period slides off one side and the new one in from the other.
+ * A chart only takes a drag after a touch and hold, for reading exact values.
+ */
+private class Slider(
+    private val scope: CoroutineScope,
     private val shift: Animatable<Float, AnimationVector1D>,
 ) {
+    var width = 0f
+    lateinit var detector: Modifier
+
+    /** -1 while going to the previous period, 1 while going to the next. */
+    private var going = 0
+
     val offset get() = shift.value
+
+    fun go(
+        direction: Int,
+        change: () -> Unit,
+    ) {
+        // Swipes during a slide still count, so flicking moves several periods.
+        if (going != 0) {
+            change()
+            return
+        }
+        going = direction
+        scope.launch {
+            // A new drag can interrupt the slide, and the period still changes.
+            try {
+                shift.animateTo(-direction * width, tween(OUT_MILLIS))
+            } finally {
+                change()
+            }
+        }
+        // In case the period's readings take a while, or don't change anything shown.
+        scope.launch {
+            delay(WAIT_MILLIS)
+            if (going == direction) arrived()
+        }
+    }
+
+    fun settle() = scope.launch { shift.animateTo(0f) }
+
+    fun moveTo(offset: Float) = scope.launch { shift.snapTo(offset) }
+
+    fun arrived() {
+        val direction = going
+        if (direction == 0) return
+        going = 0
+        scope.launch {
+            shift.snapTo(direction * width)
+            shift.animateTo(0f, tween(IN_MILLIS))
+        }
+    }
+
+    private companion object {
+        const val OUT_MILLIS = 160
+        const val IN_MILLIS = 220
+        const val WAIT_MILLIS = 1500L
+    }
 }
 
-/** The page follows the finger. A chart only takes a drag after a touch and hold, for reading exact values. */
 @Composable
-private fun rememberSwipe(
+private fun rememberSlider(
     isLatest: Boolean,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
-): Swipe {
-    val shift = remember { Animatable(0f) }
+): Slider {
     val scope = rememberCoroutineScope()
+    val slider = remember { Slider(scope, Animatable(0f)) }
     val latest by rememberUpdatedState(isLatest)
-    val detector =
-        Modifier.pointerInput(Unit) {
-            val far = 72.dp.toPx()
-            detectHorizontalDragGestures(
-                onDragEnd = {
-                    val moved = shift.value
-                    when {
-                        moved > far -> onPrevious()
-                        moved < -far && !latest -> onNext()
-                    }
-                    scope.launch { shift.animateTo(0f) }
-                },
-                onDragCancel = { scope.launch { shift.animateTo(0f) } },
-            ) { change, amount ->
-                change.consume()
-                // Resists at the latest period, as there is nothing after it.
-                val step = if (latest && shift.value + amount < 0) amount / 4 else amount
-                scope.launch { shift.snapTo(shift.value + step) }
+    slider.detector =
+        remember {
+            Modifier.pointerInput(Unit) {
+                val far = 72.dp.toPx()
+                // How far the finger went, counted here because the page's position lags behind it.
+                var moved = 0f
+                var from = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        moved = 0f
+                        from = slider.offset
+                    },
+                    onDragEnd = {
+                        when {
+                            moved > far -> slider.go(-1, onPrevious)
+                            moved < -far && !latest -> slider.go(1, onNext)
+                            else -> slider.settle()
+                        }
+                    },
+                    onDragCancel = { slider.settle() },
+                ) { change, amount ->
+                    change.consume()
+                    // Resists at the latest period, as there is nothing after it.
+                    moved += amount
+                    slider.moveTo(from + if (latest && moved < 0) moved / 4 else moved)
+                }
             }
         }
-    return remember(shift) { Swipe(detector, shift) }
+    return slider
 }
 
 @Composable
@@ -154,35 +224,41 @@ private fun PeriodBar(
     view: HistoryView,
     history: History?,
     viewModel: HistoryViewModel,
+    slider: Slider,
 ) {
     var isPicking by rememberSaveable { mutableStateOf(false) }
     val span = view.span
-    val isLatest = lastDay(view, LocalDate.now()) >= LocalDate.now()
-    val last = lastDay(view, LocalDate.now())
+    val today = LocalDate.now()
+    val last = lastDay(view, today)
+    val isLatest = last >= today
     val (previous, next) = span.stepNames
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(viewModel::previous) { Icon(painterResource(R.drawable.ic_chevron_left), stringResource(previous)) }
-        TextButton({ isPicking = true }, Modifier.weight(1f)) {
-            Text(
-                title(span, last),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() },
-            )
-            Icon(painterResource(R.drawable.ic_drop_down), stringResource(R.string.choose_date))
+    // One control: the arrows, the date, and a way back to now when looking at the past.
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(
+                { slider.go(-1, viewModel::previous) },
+            ) { Icon(painterResource(R.drawable.ic_chevron_left), stringResource(previous)) }
+            TextButton({ isPicking = true }, Modifier.weight(1f)) {
+                Text(
+                    title(span, last),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Icon(painterResource(R.drawable.ic_drop_down), stringResource(R.string.choose_date))
+            }
+            IconButton({ slider.go(1, viewModel::next) }, enabled = !isLatest) {
+                Icon(painterResource(R.drawable.ic_chevron_right), stringResource(next))
+            }
         }
-        IconButton(viewModel::next, enabled = !isLatest) { Icon(painterResource(R.drawable.ic_chevron_right), stringResource(next)) }
+        if (!isLatest) {
+            HorizontalDivider()
+            TextButton({ viewModel.showLatest(span) }, Modifier.fillMaxWidth()) { Text(stringResource(span.jumpName)) }
+        }
     }
-    val worn = history?.takeIf { span == Span.DAY && it.span == Span.DAY && it.last == last && it.wornMinutes > 0 }?.wornMinutes
-    if (worn != null || !isLatest) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                worn?.let { stringResource(R.string.ring_worn, durationText(it)) } ?: "",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (!isLatest) OutlinedButton({ viewModel.showLatest(span) }) { Text(stringResource(R.string.today)) }
-        }
+    history?.takeIf { span == Span.DAY && it.span == Span.DAY && it.last == last && it.wornMinutes > 0 }?.let {
+        Text(stringResource(R.string.ring_worn, durationText(it.wornMinutes)), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (isPicking) {
         DayDialog(
@@ -232,6 +308,15 @@ private fun Long.toDay(): LocalDate = Instant.ofEpochMilli(this).atOffset(ZoneOf
 private val SPANS = listOf(Span.DAY to R.string.day, Span.WEEK to R.string.week, Span.MONTH to R.string.month, Span.YEAR to R.string.year)
 
 private val Span.title get() = SPANS.first { it.first == this }.second
+
+private val Span.jumpName: Int
+    get() =
+        when (this) {
+            Span.DAY -> R.string.jump_to_today
+            Span.WEEK -> R.string.jump_to_this_week
+            Span.MONTH -> R.string.jump_to_this_month
+            Span.YEAR -> R.string.jump_to_this_year
+        }
 
 private val Span.stepNames: Pair<Int, Int>
     get() =
