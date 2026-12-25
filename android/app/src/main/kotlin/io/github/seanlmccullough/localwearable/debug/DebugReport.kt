@@ -26,7 +26,9 @@ object DebugReport {
         val ring = app.dao.ring()
         val zone = ZoneId.systemDefault()
         return buildString {
-            appendLine("Local Wearable debug log. Times are UTC. Readings are left out and the ring's address is masked.")
+            appendLine(
+                "Local Wearable debug log. Times are UTC. Readings are left out, and the ring's and Home Assistant's addresses are masked.",
+            )
             appendLine("Exported: ${Instant.now()} (phone zone $zone, offset ${zone.rules.getOffset(Instant.now())})")
             appendLine("App: ${app.packageManager.getPackageInfo(app.packageName, 0).versionName}")
             appendLine("Phone: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")

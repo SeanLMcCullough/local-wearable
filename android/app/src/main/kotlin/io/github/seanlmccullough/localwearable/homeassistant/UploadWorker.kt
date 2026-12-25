@@ -26,7 +26,7 @@ class UploadWorker(
 
     override suspend fun doWork(): Result {
         val login = app.login.load() ?: return Result.success()
-        app.log.mask(login.token)
+        login.secrets.forEach(app.log::mask)
         return try {
             val count = upload(login)
             app.log.add("Upload finished: $count readings")

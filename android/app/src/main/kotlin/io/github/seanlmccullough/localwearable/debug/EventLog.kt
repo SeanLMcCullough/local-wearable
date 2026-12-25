@@ -8,7 +8,7 @@ import java.time.temporal.ChronoUnit
 
 /**
  * A rolling log for diagnosing connection problems, kept in private storage until shared.
- * Don't log readings. Ring addresses and access tokens are masked on the way in.
+ * Don't log readings. Ring addresses, Home Assistant addresses and access tokens are masked on the way in.
  */
 class EventLog(
     directory: File,

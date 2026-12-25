@@ -89,7 +89,14 @@ class RingSession(
         val isLimited = 0 in history.limitedHeartRateDays
         val hasStopped = !isLimited && (newest == null || newest < now - LOGGING_OVERDUE)
         // Sent only when needed, because it also starts a live reading.
-        if (hasStopped || heartRateSetTo != ring.heartRateEvery || isOffPace(startsSinceSet(), ring.heartRateEvery)) setLogging()
+        val reason =
+            when {
+                hasStopped -> "the ring had stopped logging"
+                heartRateSetTo != ring.heartRateEvery -> "the pace changed"
+                isOffPace(startsSinceSet(), ring.heartRateEvery) -> "readings were off pace"
+                else -> null
+            }
+        reason?.let { setLogging(it) }
     }
 
     /** Reads the burst the ring sends on connecting, and returns the ring's time. */
@@ -118,12 +125,12 @@ class RingSession(
     }
 
     /** A ring that doesn't take the setting can still be read, so that doesn't fail the sync. */
-    private suspend fun setLogging() {
+    private suspend fun setLogging(reason: String) {
         val command = Command.autoLogging(enabled = true, cadenceMinutes = ring.heartRateEvery)
         if (isConfirmed(command, opcode = 0x19)) {
             heartRateSetTo = ring.heartRateEvery
             heartRateSetAt = now.epochSecond
-            log("Heart rate set to every ${ring.heartRateEvery} minutes")
+            log("Heart rate set to every ${ring.heartRateEvery} minutes, because $reason")
         } else {
             log("The ring didn't confirm heart rate every ${ring.heartRateEvery} minutes")
         }

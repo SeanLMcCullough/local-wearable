@@ -33,7 +33,7 @@ Timestamps are **local wall-clock seconds**: UTC epoch plus UTC offset. Time syn
 | `0C` | both | Status: version [1..2], MAC [3..8], cid [9..10], did [11..12], 7 unknown bytes |
 | `10 dd` | both | Step history for day `dd` (0 = today, to 6): ts [1..4], 15 one-minute counts |
 | `11` | notify | Sleep, sent with step history: ts [1..4], 15 stages (`00` awake, `28` light, `63` deep) |
-| `13` | notify | Daily summary |
+| `13` | notify | Ring clock: ts [1..4], the rest zero. Confirmed on two rings, where it matched the phone to the second |
 | `14` | both | Start live HR: ts [1..4], bpm [5], once a second |
 | `15` | write | Stop live HR; ring replies `27` then `15` |
 | `16 dd` | both | HR history: see below |

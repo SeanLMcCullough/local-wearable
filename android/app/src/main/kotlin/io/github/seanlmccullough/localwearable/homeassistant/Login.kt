@@ -9,6 +9,10 @@ class Login(
     val token: String,
 ) {
     override fun toString(): String = "Login($address)"
+
+    /** What to hide from logs, which people share. Errors such as a failed lookup name the host. */
+    val secrets: List<String>
+        get() = listOfNotNull(token, runCatching { URI(address).host }.getOrNull())
 }
 
 /**

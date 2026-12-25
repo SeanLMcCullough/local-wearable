@@ -249,7 +249,7 @@ class SettingsViewModel(
         val login = Login(address, typedToken.trim())
         connection.update { it.copy(isConnecting = true, error = null) }
         viewModelScope.launch {
-            app.log.mask(login.token)
+            login.secrets.forEach(app.log::mask)
             val error =
                 try {
                     app.homeAssistant.owner(login)
