@@ -1,7 +1,6 @@
 package io.github.seanlmccullough.localwearable.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -181,7 +180,7 @@ private fun PaceWarning(
     explanation: String,
     isSevere: Boolean,
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDark.current
     val colors = MaterialTheme.colorScheme
     val background = if (isSevere) colors.errorContainer else Color(if (isDark) 0xFF4A3A00 else 0xFFFFECB3)
     val text = if (isSevere) colors.onErrorContainer else Color(if (isDark) 0xFFFFE08A else 0xFF3E2F00)

@@ -30,6 +30,16 @@
     <string name="previous_year">Previous year</string>
     <string name="next_year">Next year</string>
     <string name="choose_date">Choose a date</string>
+    <string name="appearance">Appearance</string>
+    <string name="appearance_mode">Light or dark</string>
+    <string name="appearance_system">Like the phone</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_dark">Dark</string>
+    <string name="appearance_colours">Colours</string>
+    <string name="appearance_phone_colours">The phone\'s</string>
+    <string name="appearance_app_colours">The app\'s</string>
+    <string name="appearance_colours_help">The phone\'s colours come from its wallpaper and theme. The app\'s own are blue, and look the same on every phone.</string>
+    <string name="appearance_status">%1$s, %2$s colours</string>
     <string name="sources">Sources</string>
     <string name="status_sources">Research the insights draw on</string>
     <string name="source_used_for">Used for: %1$s</string>

@@ -63,6 +63,8 @@ fun SettingsRoute(
     val insights = (LocalContext.current.applicationContext as WearableApp).insightsSetting
     val insightsOn by insights.isOn.collectAsStateWithLifecycle()
     val insightsNotify by insights.notifies.collectAsStateWithLifecycle()
+    val appearanceSetting = (LocalContext.current.applicationContext as WearableApp).appearance
+    val appearance by appearanceSetting.appearance.collectAsStateWithLifecycle()
     val isSharingEnergy by viewModel.isSharingEnergy.collectAsStateWithLifecycle()
     // Permissions can change in Android's own settings, so they are checked again on every visit.
     LifecycleResumeEffect(Unit) {
@@ -110,6 +112,10 @@ fun SettingsRoute(
 
                         SettingsPage.INSIGHTS -> {
                             onOrOff(insightsOn)
+                        }
+
+                        SettingsPage.APPEARANCE -> {
+                            appearanceStatus(appearance)
                         }
 
                         SettingsPage.HEALTH_CONNECT -> {
@@ -173,6 +179,10 @@ fun SettingsRoute(
 
                 SettingsPage.INSIGHTS -> {
                     InsightsSection(insightsOn, insights::set, insightsNotify, insights::setNotifies)
+                }
+
+                SettingsPage.APPEARANCE -> {
+                    AppearanceSection(appearance, appearanceSetting::set)
                 }
 
                 SettingsPage.HEALTH_CONNECT -> {

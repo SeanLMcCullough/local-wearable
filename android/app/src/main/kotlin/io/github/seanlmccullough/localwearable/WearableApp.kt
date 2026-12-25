@@ -12,6 +12,7 @@ import io.github.seanlmccullough.localwearable.insights.InsightsSetting
 import io.github.seanlmccullough.localwearable.location.LocationHistory
 import io.github.seanlmccullough.localwearable.overview.DaysOff
 import io.github.seanlmccullough.localwearable.recording.Recordings
+import io.github.seanlmccullough.localwearable.ui.AppearanceSetting
 import io.github.seanlmccullough.localwearable.updates.UpdateCheck
 
 class WearableApp : Application() {
@@ -25,6 +26,7 @@ class WearableApp : Application() {
     val alerts by lazy { Alerts(this, dao) }
     val daysOff by lazy { DaysOff(this) }
     val insightsSetting by lazy { InsightsSetting(this) }
+    val appearance by lazy { AppearanceSetting(this) }
     val updates by lazy { UpdateCheck(this) }
     val login by lazy { LoginStore(this) }
     val homeAssistant by lazy { HomeAssistantClient() }
