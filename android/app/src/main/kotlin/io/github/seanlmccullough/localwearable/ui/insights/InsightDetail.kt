@@ -89,11 +89,6 @@ fun InsightDetail(
                 }
             }
         }
-        Text(
-            stringResource(if (insights.isLearning) R.string.detail_note_learning else R.string.detail_note, insights.ownNights),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
     if (isExplaining) LearningDialog(insights, onAddProfile) { isExplaining = false }
 }

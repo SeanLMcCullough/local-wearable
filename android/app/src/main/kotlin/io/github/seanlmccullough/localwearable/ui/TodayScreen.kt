@@ -153,9 +153,9 @@ private fun Summary(
     var open by rememberSaveable { mutableStateOf<Detail?>(null) }
     val toggle = { detail: Detail -> open = detail.takeIf { it != open } }
     val panel = @Composable { detail: Detail -> DetailPanel(detail, today, onMeasure.takeUnless { isBusy }, onOpenDay, onOpenTrends) }
-    TodayTiles(today, onAddProfile, open, toggle, panel)
     // Steps are compared on their own tile.
     OverviewCard(today.overview.filter { it.topic != Topic.STEPS }, open, toggle, panel)
+    TodayTiles(today, onAddProfile, open, toggle, panel)
     if (!today.isRecording && today.pausedSince == null) recordings()
 }
 

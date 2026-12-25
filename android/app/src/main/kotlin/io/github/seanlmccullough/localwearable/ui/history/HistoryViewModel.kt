@@ -11,6 +11,7 @@ import io.github.seanlmccullough.localwearable.energy.estimator
 import io.github.seanlmccullough.localwearable.overview.nightWindow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,29 +41,33 @@ class HistoryViewModel(
     private val _view = MutableStateFlow(HistoryView())
     val view = _view.asStateFlow()
 
-    /** Null until the first read from storage, and while another period loads. */
+    /** One period's charts, for a page of History. Each page loads its own, so neighbours are ready before a swipe. */
+    fun historyFor(
+        span: Span,
+        last: LocalDate,
+    ): Flow<History> {
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.now(zone)
+        val from = last.minusDays(span.days - 1).atStartOfDay(zone).toEpochSecond()
+        val until = last.plusDays(1).atStartOfDay(zone).toEpochSecond()
+        return combine(
+            dao.observeReadings(Metric.HEART_RATE, from, until),
+            dao.observeReadings(Metric.STEPS, from, until),
+            dao.observeReadings(Metric.SLEEP_STAGE, nightWindow(last.minusDays(span.days - 1), zone).first, until),
+            dao.observeProfile(),
+            daysOff,
+        ) { heartRate, steps, sleep, profile, daysOff ->
+            val active =
+                profile?.let { it.unit to activeByMinute(it, from, until, heartRate, steps, sleep) }
+            historyOf(span, last, last == today, zone, heartRate, steps, active, sleep, dao.firstAt() ?: Long.MAX_VALUE, daysOff)
+        }.flowOn(Dispatchers.Default)
+    }
+
+    /** The period in view. Null until the first read from storage. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val history =
         _view
-            .flatMapLatest { view ->
-                val zone = ZoneId.systemDefault()
-                val span = view.span
-                val today = LocalDate.now(zone)
-                val last = lastDay(view, today)
-                val from = last.minusDays(span.days - 1).atStartOfDay(zone).toEpochSecond()
-                val until = last.plusDays(1).atStartOfDay(zone).toEpochSecond()
-                combine(
-                    dao.observeReadings(Metric.HEART_RATE, from, until),
-                    dao.observeReadings(Metric.STEPS, from, until),
-                    dao.observeReadings(Metric.SLEEP_STAGE, nightWindow(last.minusDays(span.days - 1), zone).first, until),
-                    dao.observeProfile(),
-                    daysOff,
-                ) { heartRate, steps, sleep, profile, daysOff ->
-                    val active =
-                        profile?.let { it.unit to activeByMinute(it, from, until, heartRate, steps, sleep) }
-                    historyOf(span, last, last == today, zone, heartRate, steps, active, sleep, dao.firstAt() ?: Long.MAX_VALUE, daysOff)
-                }
-            }.flowOn(Dispatchers.Default)
+            .flatMapLatest { historyFor(it.span, lastDay(it, LocalDate.now())) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** A week at a time, because what counts as effort follows the resting heart rate of each week. */
@@ -99,6 +104,12 @@ class HistoryViewModel(
     fun previous() = change { it.copy(anchor = lastDay(it, today()).minusDays(it.span.days)) }
 
     fun next() = change { it.copy(anchor = lastDay(it, today()).plusDays(it.span.days)) }
+
+    /** For a swipe, which counts periods back from the latest. */
+    fun showPeriodsBack(
+        span: Span,
+        back: Int,
+    ) = change { HistoryView(span, today().minusDays(back * span.days).takeIf { back > 0 }) }
 
     /** Keeps the day, so that going from a day to its month and back returns to it. */
     private fun change(to: (HistoryView) -> HistoryView) =

@@ -2,16 +2,15 @@ package io.github.seanlmccullough.localwearable.ui.history
 
 import android.content.res.Resources
 import android.text.format.DateFormat
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
@@ -29,22 +28,21 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -61,16 +59,15 @@ import io.github.seanlmccullough.localwearable.ui.amountText
 import io.github.seanlmccullough.localwearable.ui.durationText
 import io.github.seanlmccullough.localwearable.ui.recording.hourLabels
 import io.github.seanlmccullough.localwearable.ui.settings.Choice
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlin.math.abs
 
 /** The same one for the tab and for buttons that open it at a span. */
 @Composable
@@ -82,7 +79,17 @@ fun historyViewModel(): HistoryViewModel =
             },
     )
 
-/** Days, weeks, months and years, with a swipe for the one before or after. */
+/** Periods a swipe can reach back, about ten years of days. */
+private const val PAGES = 3650
+
+/** Periods back from the latest that [view] shows. */
+private fun periodsBack(view: HistoryView): Int =
+    (ChronoUnit.DAYS.between(lastDay(view, LocalDate.now()), LocalDate.now()) / view.span.days).toInt().coerceIn(0, PAGES - 1)
+
+/**
+ * Days, weeks, months and years as pages, swiped like a book: the next one slides in as this one slides
+ * out, and the pages either side are loaded ahead. A chart only takes a drag after a touch and hold.
+ */
 @Composable
 fun HistoryRoute(
     modifier: Modifier = Modifier,
@@ -92,135 +99,44 @@ fun HistoryRoute(
     val view by viewModel.view.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     val daysOff by viewModel.daysOff.collectAsStateWithLifecycle()
-    val isLatest = lastDay(view, LocalDate.now()) >= LocalDate.now()
-    val slider = rememberSlider(isLatest, viewModel::previous, viewModel::next)
-    // The new period slides in once its readings are loaded, so it never shows the old ones.
-    LaunchedEffect(history?.span, history?.last) { slider.arrived() }
     // The span and date stay in place while the charts scroll under them.
-    Column(modifier.fillMaxSize().onSizeChanged { slider.width = it.width.toFloat() }.then(slider.detector)) {
+    Column(modifier.fillMaxSize()) {
         Column(Modifier.padding(16.dp, 16.dp, 16.dp, 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Choice(SPANS.map { it.first to it.first.title }, view.span, viewModel::show)
-            PeriodBar(view, history, viewModel, slider)
+            PeriodBar(view, history, viewModel)
         }
-        Column(
-            Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp, 8.dp, 16.dp, 16.dp)
-                .graphicsLayer { translationX = slider.offset },
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            summary(view.span, lastDay(view, LocalDate.now()))
-            val loaded = history
-            if (loaded == null) {
-                Text(stringResource(R.string.loading))
-            } else {
-                HistoryScreen(loaded) { SleepPatternCard(loaded, daysOff, viewModel::setDaysOff) }
+        // A new span starts a new set of pages, on the period around the chosen day.
+        key(view.span) {
+            val span = view.span
+            val pager = rememberPagerState(initialPage = PAGES - 1 - periodsBack(view)) { PAGES }
+            // A swipe moves the date above, and the arrows, date picker and Jump move the pages.
+            LaunchedEffect(pager) {
+                snapshotFlow { pager.settledPage }.collect { viewModel.showPeriodsBack(span, PAGES - 1 - it) }
             }
-        }
-    }
-}
-
-/**
- * Moves the charts like pages: the old period slides off one side and the new one in from the other.
- * A chart only takes a drag after a touch and hold, for reading exact values.
- */
-private class Slider(
-    private val scope: CoroutineScope,
-    private val shift: Animatable<Float, AnimationVector1D>,
-) {
-    var width = 0f
-    lateinit var detector: Modifier
-
-    /** -1 while going to the previous period, 1 while going to the next. */
-    private var going = 0
-
-    val offset get() = shift.value
-
-    fun go(
-        direction: Int,
-        change: () -> Unit,
-    ) {
-        // Swipes during a slide still count, so flicking moves several periods.
-        if (going != 0) {
-            change()
-            return
-        }
-        going = direction
-        scope.launch {
-            // A new drag can interrupt the slide, and the period still changes.
-            try {
-                shift.animateTo(-direction * width, tween(OUT_MILLIS))
-            } finally {
-                change()
+            val target = PAGES - 1 - periodsBack(view)
+            LaunchedEffect(target) {
+                if (pager.settledPage != target && !pager.isScrollInProgress) {
+                    if (abs(pager.settledPage - target) <= 3) pager.animateScrollToPage(target) else pager.scrollToPage(target)
+                }
             }
-        }
-        // In case the period's readings take a while, or don't change anything shown.
-        scope.launch {
-            delay(WAIT_MILLIS)
-            if (going == direction) arrived()
-        }
-    }
-
-    fun settle() = scope.launch { shift.animateTo(0f) }
-
-    fun moveTo(offset: Float) = scope.launch { shift.snapTo(offset) }
-
-    fun arrived() {
-        val direction = going
-        if (direction == 0) return
-        going = 0
-        scope.launch {
-            shift.snapTo(direction * width)
-            shift.animateTo(0f, tween(IN_MILLIS))
-        }
-    }
-
-    private companion object {
-        const val OUT_MILLIS = 160
-        const val IN_MILLIS = 220
-        const val WAIT_MILLIS = 1500L
-    }
-}
-
-@Composable
-private fun rememberSlider(
-    isLatest: Boolean,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
-): Slider {
-    val scope = rememberCoroutineScope()
-    val slider = remember { Slider(scope, Animatable(0f)) }
-    val latest by rememberUpdatedState(isLatest)
-    slider.detector =
-        remember {
-            Modifier.pointerInput(Unit) {
-                val far = 72.dp.toPx()
-                // How far the finger went, counted here because the page's position lags behind it.
-                var moved = 0f
-                var from = 0f
-                detectHorizontalDragGestures(
-                    onDragStart = {
-                        moved = 0f
-                        from = slider.offset
-                    },
-                    onDragEnd = {
-                        when {
-                            moved > far -> slider.go(-1, onPrevious)
-                            moved < -far && !latest -> slider.go(1, onNext)
-                            else -> slider.settle()
-                        }
-                    },
-                    onDragCancel = { slider.settle() },
-                ) { change, amount ->
-                    change.consume()
-                    // Resists at the latest period, as there is nothing after it.
-                    moved += amount
-                    slider.moveTo(from + if (latest && moved < 0) moved / 4 else moved)
+            HorizontalPager(pager, Modifier.weight(1f), beyondViewportPageCount = 1, key = { it }) { page ->
+                val last = LocalDate.now().minusDays((PAGES - 1 - page) * span.days)
+                val shown by remember(span, last) { viewModel.historyFor(span, last) }.collectAsStateWithLifecycle(null)
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp, 8.dp, 16.dp, 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    summary(span, last)
+                    val loaded = shown
+                    if (loaded == null) {
+                        Text(stringResource(R.string.loading))
+                    } else {
+                        HistoryScreen(loaded) { SleepPatternCard(loaded, daysOff, viewModel::setDaysOff) }
+                    }
                 }
             }
         }
-    return slider
+    }
 }
 
 @Composable
@@ -228,7 +144,6 @@ private fun PeriodBar(
     view: HistoryView,
     history: History?,
     viewModel: HistoryViewModel,
-    slider: Slider,
 ) {
     var isPicking by rememberSaveable { mutableStateOf(false) }
     val span = view.span
@@ -240,7 +155,7 @@ private fun PeriodBar(
     OutlinedCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(
-                { slider.go(-1, viewModel::previous) },
+                viewModel::previous,
             ) { Icon(painterResource(R.drawable.ic_chevron_left), stringResource(previous)) }
             TextButton({ isPicking = true }, Modifier.weight(1f)) {
                 Text(
@@ -252,14 +167,17 @@ private fun PeriodBar(
                 )
                 Icon(painterResource(R.drawable.ic_drop_down), stringResource(R.string.choose_date))
             }
-            IconButton({ slider.go(1, viewModel::next) }, enabled = !isLatest) {
+            IconButton(viewModel::next, enabled = !isLatest) {
                 Icon(painterResource(R.drawable.ic_chevron_right), stringResource(next))
             }
         }
-        if (!isLatest) {
-            HorizontalDivider()
-            TextButton({ viewModel.showLatest(span) }, Modifier.fillMaxWidth()) { Text(stringResource(span.jumpName)) }
-        }
+        // Always there, so the page doesn't move when it appears. Hidden from view and from screen readers on the latest.
+        HorizontalDivider(Modifier.alpha(if (isLatest) 0f else 1f))
+        TextButton(
+            { viewModel.showLatest(span) },
+            Modifier.fillMaxWidth().alpha(if (isLatest) 0f else 1f).then(if (isLatest) Modifier.clearAndSetSemantics {} else Modifier),
+            enabled = !isLatest,
+        ) { Text(stringResource(span.jumpName)) }
     }
     history?.takeIf { span == Span.DAY && it.span == Span.DAY && it.last == last && it.wornMinutes > 0 }?.let {
         Text(stringResource(R.string.ring_worn, durationText(it.wornMinutes)), color = MaterialTheme.colorScheme.onSurfaceVariant)

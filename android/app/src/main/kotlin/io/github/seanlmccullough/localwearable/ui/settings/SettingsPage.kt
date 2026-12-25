@@ -28,8 +28,8 @@ enum class SettingsPage(
         val title: Int?,
     ) {
         YOU(R.string.group_you),
-        SHARE(R.string.group_share),
+        SHARE(R.string.group_connect),
         DATA(R.string.group_data),
-        HELP(null),
+        HELP(R.string.group_about),
     }
 }

@@ -125,7 +125,6 @@ internal fun SleepChart(
                 drawText(last, topLeft = Offset(lastLeft, axis + 7.dp.toPx()))
             }
             Text(totals.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(R.string.sleep_note), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             footer()
         }
     }
