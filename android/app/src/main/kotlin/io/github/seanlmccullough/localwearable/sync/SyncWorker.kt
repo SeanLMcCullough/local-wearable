@@ -9,6 +9,7 @@ import io.github.seanlmccullough.localwearable.data.BatteryLevel
 import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.data.Ring
 import io.github.seanlmccullough.localwearable.data.ownReadings
+import io.github.seanlmccullough.localwearable.insights.checkUnusual
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import java.time.Duration
@@ -69,6 +70,7 @@ class SyncWorker(
     ) {
         app.dao.setOutcome(ring.id, Instant.now().epochSecond, error)
         app.alerts.check()
+        checkUnusual(app, app.dao, app.insightsSetting)
     }
 
     companion object {

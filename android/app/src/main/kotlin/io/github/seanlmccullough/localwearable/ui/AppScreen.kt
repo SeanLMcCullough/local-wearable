@@ -1,5 +1,6 @@
 package io.github.seanlmccullough.localwearable.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -12,8 +13,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -26,6 +29,11 @@ import io.github.seanlmccullough.localwearable.R
 import io.github.seanlmccullough.localwearable.ui.history.HistoryRoute
 import io.github.seanlmccullough.localwearable.ui.history.Span
 import io.github.seanlmccullough.localwearable.ui.history.historyViewModel
+import io.github.seanlmccullough.localwearable.ui.insights.InsightDetail
+import io.github.seanlmccullough.localwearable.ui.insights.InsightsViewModel
+import io.github.seanlmccullough.localwearable.ui.insights.PeriodSummary
+import io.github.seanlmccullough.localwearable.ui.insights.ScoreKind
+import io.github.seanlmccullough.localwearable.ui.insights.TodayInsights
 import io.github.seanlmccullough.localwearable.ui.recording.RecordingCard
 import io.github.seanlmccullough.localwearable.ui.recording.RecordingPage
 import io.github.seanlmccullough.localwearable.ui.recording.RecordingRoute
@@ -49,6 +57,15 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
     var settingsPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     val recordings: RecordingViewModel = viewModel()
     val history = historyViewModel()
+    val insights: InsightsViewModel = viewModel()
+    val dayInsights by insights.today.collectAsStateWithLifecycle()
+    val isInsightsOn by insights.isOn.collectAsStateWithLifecycle()
+    var insightPage by rememberSaveable { mutableStateOf<ScoreKind?>(null) }
+    val openProfile = {
+        insightPage = null
+        page = Page.SETTINGS
+        settingsPage = SettingsPage.PROFILE
+    }
     var savedRecordingPage by rememberSaveable { mutableLongStateOf(RecordingPage.toSaved(null)) }
     val recordingPage = RecordingPage.fromSaved(savedRecordingPage)
     val openRecording = { page: RecordingPage? -> savedRecordingPage = RecordingPage.toSaved(page) }
@@ -72,6 +89,7 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
                                 onClick = {
                                     page = it
                                     settingsPage = null
+                                    insightPage = null
                                     openRecording(null)
                                 },
                                 text = { Text(stringResource(it.title)) },
@@ -91,6 +109,13 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
         val modifier = Modifier.padding(insets)
         when (if (hasNoRing) Page.TODAY else page) {
             Page.TODAY -> {
+                val shown = dayInsights
+                val kind = insightPage
+                if (kind != null && shown != null && !hasNoRing) {
+                    BackHandler { insightPage = null }
+                    InsightDetail(kind, shown, onBack = { insightPage = null }, onAddProfile = openProfile, modifier = modifier)
+                    return@Scaffold
+                }
                 if (recordingPage != null && !hasNoRing) {
                     RecordingRoute(recordingPage, openRecording, today?.ring, recordings, modifier)
                     return@Scaffold
@@ -112,11 +137,37 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
                     },
                     recordings = { RecordingCard(recordings, openRecording) },
                     modifier = modifier,
+                    insights = {
+                        if (isInsightsOn) {
+                            TodayInsights(
+                                dayInsights,
+                                onOpen = { kind -> insightPage = kind },
+                                onAddProfile = openProfile,
+                                onOpenNight = {
+                                    history.showLatest(Span.DAY)
+                                    page = Page.HISTORY
+                                },
+                            )
+                        }
+                    },
                 )
             }
 
             Page.HISTORY -> {
-                HistoryRoute(modifier)
+                HistoryRoute(modifier) { span, last ->
+                    // Keyed, so another period starts empty instead of showing the last one's scores.
+                    if (isInsightsOn) {
+                        key(span, last) {
+                            val period by remember {
+                                insights.period(
+                                    last.minusDays(span.days - 1),
+                                    last,
+                                )
+                            }.collectAsStateWithLifecycle(null)
+                            PeriodSummary(period, if (span == Span.DAY) R.string.scores_for_day else R.string.scores_on_average)
+                        }
+                    }
+                }
             }
 
             Page.SETTINGS -> {

@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -29,6 +30,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.seanlmccullough.localwearable.R
+import io.github.seanlmccullough.localwearable.WearableApp
 import io.github.seanlmccullough.localwearable.data.Ring
 import io.github.seanlmccullough.localwearable.ui.compare.CompareRings
 import io.github.seanlmccullough.localwearable.ui.ring.RingFinish
@@ -58,6 +60,9 @@ fun SettingsRoute(
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val homeAssistant by viewModel.homeAssistant.collectAsStateWithLifecycle()
     val hasSecondRing by viewModel.hasSecondRing.collectAsStateWithLifecycle()
+    val insights = (LocalContext.current.applicationContext as WearableApp).insightsSetting
+    val insightsOn by insights.isOn.collectAsStateWithLifecycle()
+    val insightsNotify by insights.notifies.collectAsStateWithLifecycle()
     val isSharingEnergy by viewModel.isSharingEnergy.collectAsStateWithLifecycle()
     // Permissions can change in Android's own settings, so they are checked again on every visit.
     LifecycleResumeEffect(Unit) {
@@ -101,6 +106,10 @@ fun SettingsRoute(
 
                         SettingsPage.ALERTS -> {
                             onOrOff(alertSettings.on.isNotEmpty())
+                        }
+
+                        SettingsPage.INSIGHTS -> {
+                            onOrOff(insightsOn)
                         }
 
                         SettingsPage.HEALTH_CONNECT -> {
@@ -152,6 +161,10 @@ fun SettingsRoute(
 
                 SettingsPage.ALERTS -> {
                     AlertsSection(alertSettings, viewModel::areAlertsAllowed, viewModel::change)
+                }
+
+                SettingsPage.INSIGHTS -> {
+                    InsightsSection(insightsOn, insights::set, insightsNotify, insights::setNotifies)
                 }
 
                 SettingsPage.HEALTH_CONNECT -> {

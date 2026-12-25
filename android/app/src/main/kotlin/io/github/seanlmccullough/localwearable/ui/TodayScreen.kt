@@ -64,6 +64,7 @@ fun TodayRoute(
     onOpenTrends: () -> Unit,
     recordings: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    insights: @Composable () -> Unit = {},
 ) {
     val today by viewModel.today.collectAsStateWithLifecycle()
     TodayScreen(
@@ -80,6 +81,7 @@ fun TodayRoute(
             ShareLogButton(viewModel)
         },
         modifier = modifier,
+        insights = insights,
     )
 }
 
@@ -95,6 +97,7 @@ fun TodayScreen(
     recordings: @Composable () -> Unit,
     ringActions: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    insights: @Composable () -> Unit = {},
 ) {
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -103,7 +106,7 @@ fun TodayScreen(
         when {
             today == null -> Unit
             today.ring == null -> Welcome(ringActions)
-            else -> Summary(today, today.ring, onSync, onMeasure, onResume, onAddProfile, onOpenDay, onOpenTrends, recordings)
+            else -> Summary(today, today.ring, onSync, onMeasure, onResume, onAddProfile, onOpenDay, onOpenTrends, recordings, insights)
         }
     }
 }
@@ -136,6 +139,7 @@ private fun Summary(
     onOpenDay: () -> Unit,
     onOpenTrends: () -> Unit,
     recordings: @Composable () -> Unit,
+    insights: @Composable () -> Unit,
 ) {
     val isBusy = today.sync?.isSyncing == true || today.measure.running || today.isRecording || today.pausedSince != null
     Header(today, ring, onSync.takeUnless { isBusy })
@@ -145,6 +149,7 @@ private fun Summary(
         LateNotice(today.sync)
     }
     if (today.isRecording) recordings()
+    insights()
     var open by rememberSaveable { mutableStateOf<Detail?>(null) }
     val toggle = { detail: Detail -> open = detail.takeIf { it != open } }
     val panel = @Composable { detail: Detail -> DetailPanel(detail, today, onMeasure.takeUnless { isBusy }, onOpenDay, onOpenTrends) }

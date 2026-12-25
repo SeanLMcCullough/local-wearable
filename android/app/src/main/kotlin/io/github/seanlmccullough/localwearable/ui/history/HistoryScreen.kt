@@ -84,7 +84,10 @@ fun historyViewModel(): HistoryViewModel =
 
 /** Days, weeks, months and years, with a swipe for the one before or after. */
 @Composable
-fun HistoryRoute(modifier: Modifier = Modifier) {
+fun HistoryRoute(
+    modifier: Modifier = Modifier,
+    summary: @Composable (Span, LocalDate) -> Unit = { _, _ -> },
+) {
     val viewModel = historyViewModel()
     val view by viewModel.view.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
@@ -107,6 +110,7 @@ fun HistoryRoute(modifier: Modifier = Modifier) {
                 .graphicsLayer { translationX = slider.offset },
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            summary(view.span, lastDay(view, LocalDate.now()))
             val loaded = history
             if (loaded == null) {
                 Text(stringResource(R.string.loading))
