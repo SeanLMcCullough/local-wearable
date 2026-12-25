@@ -29,6 +29,8 @@ class SyncWorker(
             super.doWork().also { syncExtra() }
         }
 
+    private var batteryCheck: BatteryCheck? = null
+
     /** The ring worn for comparison. It failing says nothing about the main one. */
     private suspend fun syncExtra() {
         val extra = app.dao.extraRing() ?: return
@@ -58,7 +60,24 @@ class SyncWorker(
         app.dao.save(result.ring, result.readings.ownReadings(ring.since, app.dao.pauses(ring.id)))
         if (result.error == null) {
             val now = Instant.now().epochSecond
-            result.ring.batteryPercent?.let { app.dao.add(BatteryLevel(ring.id, now, it)) }
+            result.ring.batteryPercent?.let { battery ->
+                // Before a battery alert, a short live reading says whether the ring is on a finger.
+                if (app.alerts.isBatteryAlertDue(battery)) {
+                    val before = app.dao.lastBattery(ring.id)?.percent
+                    val worn = runCatching { isWorn(link) }.getOrNull()
+                    batteryCheck = BatteryCheck(worn, isCharging = before != null && battery > before)
+                    app.log.add(
+                        "Battery alert due: ${if (worn == null) {
+                            "couldn't tell if worn"
+                        } else if (worn) {
+                            "worn"
+                        } else {
+                            "not worn"
+                        }}",
+                    )
+                }
+                app.dao.add(BatteryLevel(ring.id, now, battery))
+            }
             app.recordings.mergeFinished(now, result.ring.batteryPercent)
         }
         return result.error
@@ -69,7 +88,7 @@ class SyncWorker(
         error: String?,
     ) {
         app.dao.setOutcome(ring.id, Instant.now().epochSecond, error)
-        app.alerts.check()
+        app.alerts.check(batteryCheck)
         checkUnusual(app, app.dao, app.insightsSetting)
     }
 

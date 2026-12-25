@@ -436,6 +436,8 @@ abstract class WearableDao {
     @Query("SELECT * FROM battery WHERE ring = :ring ORDER BY at DESC LIMIT 1")
     protected abstract suspend fun latestBattery(ring: Long): BatteryLevel?
 
+    suspend fun lastBattery(ring: Long): BatteryLevel? = latestBattery(ring)
+
     /** The ring that is paired now, in order of time. */
     @Query("SELECT battery.* FROM battery JOIN ring ON ring.id = battery.ring WHERE ring.isCurrent AND at >= :from ORDER BY at")
     abstract fun observeBattery(from: Long): Flow<List<BatteryLevel>>

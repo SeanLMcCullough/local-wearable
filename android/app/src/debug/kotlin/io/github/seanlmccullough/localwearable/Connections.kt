@@ -64,7 +64,7 @@ internal fun ringConnections(
         when {
             address !in SIMULATED -> real.connect(address)
             away.exists() -> throw IOException("The ring is out of range")
-            else -> SimulatedRing(away::exists, hasHistory = address == SIMULATED_BORROWED)
+            else -> SimulatedRing(away::exists, hasHistory = address == SIMULATED_BORROWED, context.filesDir)
         }
     }
 }
@@ -72,6 +72,7 @@ internal fun ringConnections(
 private class SimulatedRing(
     private val isAway: () -> Boolean,
     private val hasHistory: Boolean,
+    private val files: File,
 ) : RingLink {
     override val frames = Channel<ByteArray>(Channel.UNLIMITED)
     private val scope = CoroutineScope(Dispatchers.Default)
@@ -81,7 +82,15 @@ private class SimulatedRing(
     init {
         reply(0x0C, 0x72, 0, 2, 0, 0, 0, 0, 1, 1, 0, 0x56, 0)
         reply(0x03, *clock())
-        reply(0x0B, 80)
+        // Tests can set the battery in simulated-battery, and take it off a finger with simulated-off-finger.
+        reply(
+            0x0B,
+            File(files, "simulated-battery")
+                .takeIf { it.exists() }
+                ?.readText()
+                ?.trim()
+                ?.toIntOrNull() ?: 80,
+        )
     }
 
     private fun clock(millis: Long = System.currentTimeMillis()): IntArray {
@@ -134,7 +143,7 @@ private class SimulatedRing(
 
     private suspend fun CoroutineScope.beat() {
         while (isActive) {
-            reply(0x14, *clock(), 62 + Random.nextInt(6))
+            reply(0x14, *clock(), if (File(files, "simulated-off-finger").exists()) 0 else 62 + Random.nextInt(6))
             delay(1000)
         }
     }

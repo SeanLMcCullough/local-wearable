@@ -456,6 +456,8 @@
     <string name="alerts_blocked">Android is blocking notifications from this app.</string>
     <string name="alert_battery_low">Ring battery low</string>
     <string name="alert_battery_low_text">%1$d%% left. Charge it soon to keep recording.</string>
+    <string name="alert_battery_low_worn">%1$d%% left. Charge it when you next take it off.</string>
+    <string name="alert_battery_low_off">%1$d%% left. It\'s off your finger, so now is a good time to charge it.</string>
     <string name="alert_charged">Ring charged</string>
     <string name="alert_charged_text">Its battery is full. Put it back on when you are ready.</string>
     <string name="alert_goal_met">Step goal met</string>

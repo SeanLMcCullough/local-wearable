@@ -2,6 +2,8 @@ package io.github.seanlmccullough.localwearable.alerts
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 private const val HOUR = 3600L
 
@@ -15,8 +17,10 @@ class AlertRulesTest {
         today: Long = 1,
         now: Long = 100 * HOUR,
         lastSyncedAt: Long? = now,
+        isWorn: Boolean? = null,
+        isCharging: Boolean = false,
     ): Set<Alert> {
-        val (alerts, next) = alertsFor(Facts(now, today, battery, steps, stepGoal = 8_000, lastSyncedAt), noticed)
+        val (alerts, next) = alertsFor(Facts(now, today, battery, steps, stepGoal = 8_000, lastSyncedAt, isWorn, isCharging), noticed)
         noticed = next
         return alerts
     }
@@ -31,6 +35,32 @@ class AlertRulesTest {
     fun `charged means reaching full after being below it`() {
         val levels = listOf(100, 100, 98, 100, 75, 93, 100, 100)
         assertEquals(listOf(6), levels.indices.filter { Alert.CHARGED in sync(battery = levels[it]) })
+    }
+
+    @Test
+    fun `a ring back on a finger isn't called charged`() {
+        sync(battery = 60)
+        assertEquals(emptySet(), sync(battery = 100, isWorn = true))
+        sync(battery = 60)
+        assertEquals(setOf(Alert.CHARGED), sync(battery = 100, isWorn = false))
+        sync(battery = 60)
+        assertEquals(setOf(Alert.CHARGED), sync(battery = 100, isWorn = null), "unknown keeps the old behaviour")
+    }
+
+    @Test
+    fun `a charging ring isn't called low, but still is if the charge stops short`() {
+        sync(battery = 40)
+        assertEquals(emptySet(), sync(battery = 18, isCharging = true))
+        assertEquals(setOf(Alert.BATTERY_LOW), sync(battery = 19))
+    }
+
+    @Test
+    fun `a battery alert is due only when one would be shown`() {
+        assertTrue(isBatteryAlertDue(20, Noticed()))
+        assertFalse(isBatteryAlertDue(20, Noticed(isBatteryLow = true)))
+        assertTrue(isBatteryAlertDue(100, Noticed(needsCharge = true)))
+        assertFalse(isBatteryAlertDue(100, Noticed()))
+        assertFalse(isBatteryAlertDue(60, Noticed(needsCharge = true)))
     }
 
     @Test

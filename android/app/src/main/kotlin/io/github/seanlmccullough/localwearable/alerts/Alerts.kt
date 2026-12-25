@@ -7,6 +7,7 @@ import androidx.core.content.edit
 import io.github.seanlmccullough.localwearable.R
 import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.data.WearableDao
+import io.github.seanlmccullough.localwearable.sync.BatteryCheck
 import io.github.seanlmccullough.localwearable.ui.MainActivity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,7 +52,7 @@ class Alerts(
     }
 
     /** Keeps track even of alerts that are off, so turning one on doesn't bring up old news. */
-    suspend fun check() {
+    suspend fun check(battery: BatteryCheck? = null) {
         val ring = dao.ring() ?: return
         val today = LocalDate.now()
         val midnight = today.atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
@@ -63,11 +64,15 @@ class Alerts(
                 steps = dao.total(Metric.STEPS, midnight),
                 stepGoal = settings.value.stepGoal,
                 lastSyncedAt = ring.lastSyncedAt,
+                isWorn = battery?.isWorn,
+                isCharging = battery?.isCharging == true,
             )
         val (alerts, noticed) = alertsFor(facts, noticed())
         remember(noticed)
         for (alert in alerts) if (alert in settings.value.on) show(alert, facts)
     }
+
+    fun isBatteryAlertDue(battery: Int): Boolean = isBatteryAlertDue(battery, noticed())
 
     /** For a new ring, which has its own battery and history. */
     fun forget() = remember(Noticed())
@@ -95,10 +100,27 @@ class Alerts(
         val title = context.getString(alert.title)
         val text =
             when (alert) {
-                Alert.BATTERY_LOW -> context.getString(R.string.alert_battery_low_text, facts.batteryPercent)
-                Alert.CHARGED -> context.getString(R.string.alert_charged_text)
-                Alert.GOAL_MET -> context.getString(R.string.alert_goal_met_text, facts.steps)
-                Alert.NOT_SYNCED -> context.getString(R.string.alert_not_synced_text)
+                Alert.BATTERY_LOW -> {
+                    val text =
+                        when (facts.isWorn) {
+                            true -> R.string.alert_battery_low_worn
+                            false -> R.string.alert_battery_low_off
+                            null -> R.string.alert_battery_low_text
+                        }
+                    context.getString(text, facts.batteryPercent)
+                }
+
+                Alert.CHARGED -> {
+                    context.getString(R.string.alert_charged_text)
+                }
+
+                Alert.GOAL_MET -> {
+                    context.getString(R.string.alert_goal_met_text, facts.steps)
+                }
+
+                Alert.NOT_SYNCED -> {
+                    context.getString(R.string.alert_not_synced_text)
+                }
             }
         context.notify(alert.name, title, alert.ordinal, title, text, Intent(context, MainActivity::class.java))
     }

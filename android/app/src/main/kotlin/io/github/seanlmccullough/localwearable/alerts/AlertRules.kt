@@ -20,6 +20,10 @@ data class Facts(
     val steps: Int,
     val stepGoal: Int,
     val lastSyncedAt: Long?,
+    /** From a short live reading when a battery alert was due, or null if none was taken or it didn't answer. */
+    val isWorn: Boolean? = null,
+    /** The level rose since the last sync. */
+    val isCharging: Boolean = false,
 )
 
 /** Remembers what has been pointed out, so nothing is repeated. */
@@ -38,10 +42,18 @@ private const val FULL = 100
 private const val WELL_BELOW_FULL = 95
 private val LONG_SILENCE = Duration.ofHours(6).seconds
 
+/** Whether [battery] would bring up a battery alert, so it is worth checking where the ring is first. */
+fun isBatteryAlertDue(
+    battery: Int,
+    noticed: Noticed,
+): Boolean = (battery <= BATTERY_LOW && !noticed.isBatteryLow) || (battery == FULL && noticed.needsCharge)
+
 /**
  * Finds what is new in [facts]. The ring doesn't say when it is charging, so reaching a full
- * battery after being below it is taken as the end of a charge.
+ * battery after being below it is taken as the end of a charge. A ring already back on a finger
+ * needs no "charged" alert, and one that is charging needs no "low" alert.
  */
+
 fun alertsFor(
     facts: Facts,
     noticed: Noticed,
@@ -49,14 +61,15 @@ fun alertsFor(
     val alerts = mutableSetOf<Alert>()
     var next = noticed
     facts.batteryPercent?.let { battery ->
-        if (battery <= BATTERY_LOW && !noticed.isBatteryLow) {
+        // Left unnoticed while charging, so it still comes up if the charge stops short.
+        if (battery <= BATTERY_LOW && !noticed.isBatteryLow && !facts.isCharging) {
             alerts += Alert.BATTERY_LOW
             next = next.copy(isBatteryLow = true)
         }
         if (battery > NO_LONGER_LOW) next = next.copy(isBatteryLow = false)
         if (battery < WELL_BELOW_FULL) next = next.copy(needsCharge = true)
         if (battery == FULL && noticed.needsCharge) {
-            alerts += Alert.CHARGED
+            if (facts.isWorn != true) alerts += Alert.CHARGED
             next = next.copy(needsCharge = false)
         }
     }
