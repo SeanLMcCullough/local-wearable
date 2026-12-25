@@ -25,7 +25,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.seanlmccullough.localwearable.R
 import io.github.seanlmccullough.localwearable.ui.history.HistoryRoute
 import io.github.seanlmccullough.localwearable.ui.history.Span
-import io.github.seanlmccullough.localwearable.ui.history.TrendsRoute
+import io.github.seanlmccullough.localwearable.ui.history.historyViewModel
 import io.github.seanlmccullough.localwearable.ui.recording.RecordingCard
 import io.github.seanlmccullough.localwearable.ui.recording.RecordingPage
 import io.github.seanlmccullough.localwearable.ui.recording.RecordingRoute
@@ -37,8 +37,7 @@ private enum class Page(
     val title: Int,
 ) {
     TODAY(R.string.today),
-    DAY(R.string.day),
-    TRENDS(R.string.trends),
+    HISTORY(R.string.history),
     SETTINGS(R.string.settings),
 }
 
@@ -49,6 +48,7 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
     var page by rememberSaveable { mutableStateOf(Page.TODAY) }
     var settingsPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     val recordings: RecordingViewModel = viewModel()
+    val history = historyViewModel()
     var savedRecordingPage by rememberSaveable { mutableLongStateOf(RecordingPage.toSaved(null)) }
     val recordingPage = RecordingPage.fromSaved(savedRecordingPage)
     val openRecording = { page: RecordingPage? -> savedRecordingPage = RecordingPage.toSaved(page) }
@@ -102,19 +102,21 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
                         settingsPage = SettingsPage.PROFILE
                     },
                     // A night is best seen minute by minute, and the rest against other days.
-                    onOpenDay = { page = Page.DAY },
-                    onOpenTrends = { page = Page.TRENDS },
+                    onOpenDay = {
+                        history.showLatest(Span.DAY)
+                        page = Page.HISTORY
+                    },
+                    onOpenTrends = {
+                        history.showLatest(Span.WEEK)
+                        page = Page.HISTORY
+                    },
                     recordings = { RecordingCard(recordings, openRecording) },
                     modifier = modifier,
                 )
             }
 
-            Page.DAY -> {
-                HistoryRoute(Span.DAY, modifier)
-            }
-
-            Page.TRENDS -> {
-                TrendsRoute(modifier)
+            Page.HISTORY -> {
+                HistoryRoute(modifier)
             }
 
             Page.SETTINGS -> {

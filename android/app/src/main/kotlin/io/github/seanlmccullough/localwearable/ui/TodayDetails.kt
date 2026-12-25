@@ -26,7 +26,6 @@ import io.github.seanlmccullough.localwearable.ui.history.DayPicture
 import io.github.seanlmccullough.localwearable.ui.history.HistoryViewModel
 import io.github.seanlmccullough.localwearable.ui.history.NightHeartRateChart
 import io.github.seanlmccullough.localwearable.ui.history.SleepChart
-import io.github.seanlmccullough.localwearable.ui.history.Span
 import io.github.seanlmccullough.localwearable.ui.history.StepsChart
 
 /** What can be opened up on the Today tab. */
@@ -52,11 +51,11 @@ internal fun DetailPanel(
     onOpenDay: () -> Unit,
     onOpenTrends: () -> Unit,
 ) {
-    // Its own copy, because the Day tab may be showing another day.
+    // Its own copy, because the History tab may be showing another day.
     val viewModel =
         viewModel<HistoryViewModel>(
             key = "today",
-            factory = viewModelFactory { initializer { HistoryViewModel(checkNotNull(this[APPLICATION_KEY]), Span.DAY) } },
+            factory = viewModelFactory { initializer { HistoryViewModel(checkNotNull(this[APPLICATION_KEY])) } },
         )
     val loaded by viewModel.history.collectAsStateWithLifecycle()
     val links =

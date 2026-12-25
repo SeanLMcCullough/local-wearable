@@ -14,7 +14,7 @@ This is an unofficial, independent project, not made or endorsed by Kmart, Targe
 |---|---|
 | <img src="docs/images/today.png" width="400" alt="Today tab in light and dark mode, with tiles for heart rate, steps, energy and blood oxygen"> | <img src="docs/images/today-open.png" width="400" alt="Today tab in light and dark mode, with a chart of sleep, heart rate and steps"> |
 | **Trends** | **Exercise** |
-| <img src="docs/images/trends.png" width="400" alt="Trends tab in light and dark mode, with a month of sleep lengths and sleep times"> | <img src="docs/images/exercise.png" width="400" alt="Summary of a run in light and dark mode, with heart rate and effort"> |
+| <img src="docs/images/trends.png" width="400" alt="History tab in light and dark mode, with a month of sleep lengths and sleep times"> | <img src="docs/images/exercise.png" width="400" alt="Summary of a run in light and dark mode, with heart rate and effort"> |
 | **Detailed sleep recording** | **Ring settings** |
 | <img src="docs/images/sleep-recording.png" width="400" alt="Sleep report in light and dark mode, with blood oxygen and heart rate through the night"> | <img src="docs/images/ring.png" width="400" alt="Ring settings in light and dark mode, with how often to read heart rate and a battery chart"> |
 

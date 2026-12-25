@@ -106,11 +106,23 @@ internal fun SleepChart(
                         )
                     }
                 }
-                val first = measurer.measure(clock(start), textStyle)
+                // A tick each hour. The first and last times are always labelled, and hours between where they fit.
+                val axis = rows.size * row
+                val gap = 8.dp.toPx()
                 val last = measurer.measure(clock(end), textStyle)
-                val below = rows.size * row + 6.dp.toPx()
-                drawText(first, topLeft = Offset(left, below))
-                drawText(last, topLeft = Offset(right - last.size.width, below))
+                val lastLeft = right - last.size.width
+                var free = left
+                for (at in listOf(start) + hoursBetween(start, end)) {
+                    drawLine(colors.outline, Offset(x(at), axis), Offset(x(at), axis + 4.dp.toPx()), 1.dp.toPx())
+                    val text = measurer.measure(clock(at), textStyle)
+                    val textLeft = if (at == start) left else x(at) - text.size.width / 2f
+                    if (textLeft >= free && textLeft + text.size.width <= lastLeft - gap) {
+                        drawText(text, topLeft = Offset(textLeft, axis + 7.dp.toPx()))
+                        free = textLeft + text.size.width + gap
+                    }
+                }
+                drawLine(colors.outline, Offset(right, axis), Offset(right, axis + 4.dp.toPx()), 1.dp.toPx())
+                drawText(last, topLeft = Offset(lastLeft, axis + 7.dp.toPx()))
             }
             Text(totals.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
             Text(stringResource(R.string.sleep_note), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
@@ -118,6 +130,11 @@ internal fun SleepChart(
         }
     }
 }
+
+private fun hoursBetween(
+    start: Long,
+    end: Long,
+): List<Long> = generateSequence((start / 3600 + 1) * 3600) { it + 3600 }.takeWhile { it < end }.toList()
 
 /** The same as in [ChartCard], so that charts of one period line up. */
 private val LABELS = 44.dp

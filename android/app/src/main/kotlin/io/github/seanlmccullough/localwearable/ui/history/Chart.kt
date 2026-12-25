@@ -1,7 +1,7 @@
 package io.github.seanlmccullough.localwearable.ui.history
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -129,7 +129,10 @@ internal fun ChartCard(
                     .semantics { contentDescription = "$title. $summary" }
                     .pointerInput(marks) { detectTapGestures { select(it, size.width) } }
                     .pointerInput(marks) {
-                        detectHorizontalDragGestures { change, _ -> select(change.position, size.width) }
+                        detectDragGesturesAfterLongPress(onDragStart = { select(it, size.width) }) { change, _ ->
+                            change.consume()
+                            select(change.position, size.width)
+                        }
                     },
             ) {
                 val plot = plotArea(size)
@@ -166,9 +169,11 @@ internal fun ChartCard(
                     drawText(text, topLeft = Offset(plot.left - 8.dp.toPx() - text.size.width, y(tick) - text.size.height / 2f))
                 }
                 for (label in labels) {
+                    val at = plot.left + label.x * plot.width
+                    drawLine(colors.outline, Offset(at, plot.bottom), Offset(at, plot.bottom + 4.dp.toPx()), 1.dp.toPx())
                     val text = measurer.measure(label.text, textStyle)
-                    val centred = plot.left + label.x * plot.width - text.size.width / 2f
-                    drawText(text, topLeft = Offset(min(centred, size.width - text.size.width), plot.bottom + 6.dp.toPx()))
+                    val centred = at - text.size.width / 2f
+                    drawText(text, topLeft = Offset(min(centred, size.width - text.size.width), plot.bottom + 7.dp.toPx()))
                 }
 
                 val slot = plot.width / slots

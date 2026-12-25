@@ -2,6 +2,9 @@ package io.github.seanlmccullough.localwearable.ui.history
 
 import android.content.res.Resources
 import android.text.format.DateFormat
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,21 +13,37 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,61 +57,196 @@ import io.github.seanlmccullough.localwearable.ui.amountText
 import io.github.seanlmccullough.localwearable.ui.durationText
 import io.github.seanlmccullough.localwearable.ui.recording.hourLabels
 import io.github.seanlmccullough.localwearable.ui.settings.Choice
+import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-/** The charts over a week or longer. */
+/** The same one for the tab and for buttons that open it at a span. */
 @Composable
-fun TrendsRoute(modifier: Modifier = Modifier) {
-    var span by rememberSaveable { mutableStateOf(Span.WEEK) }
-    HistoryRoute(span, modifier) {
-        Choice(listOf(Span.WEEK to R.string.week, Span.MONTH to R.string.month, Span.YEAR to R.string.year), span) { span = it }
-    }
-}
+fun historyViewModel(): HistoryViewModel =
+    viewModel(
+        factory =
+            viewModelFactory {
+                initializer { HistoryViewModel(checkNotNull(this[APPLICATION_KEY])) }
+            },
+    )
 
+/** Days, weeks, months and years, with a swipe for the one before or after. */
 @Composable
-fun HistoryRoute(
-    span: Span,
-    modifier: Modifier = Modifier,
-    header: @Composable () -> Unit = {},
-) {
-    val viewModel =
-        viewModel<HistoryViewModel>(
-            key = span.name,
-            factory = viewModelFactory { initializer { HistoryViewModel(checkNotNull(this[APPLICATION_KEY]), span) } },
-        )
+fun HistoryRoute(modifier: Modifier = Modifier) {
+    val viewModel = historyViewModel()
+    val view by viewModel.view.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     val daysOff by viewModel.daysOff.collectAsStateWithLifecycle()
-    Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        header()
-        val loaded = history
-        if (loaded == null) {
-            Text(stringResource(R.string.loading))
-        } else {
-            HistoryScreen(loaded, viewModel::earlier, viewModel::later) { SleepPatternCard(loaded, daysOff, viewModel::setDaysOff) }
+    val isLatest = lastDay(view, LocalDate.now()) >= LocalDate.now()
+    val swipe = rememberSwipe(isLatest, viewModel::previous, viewModel::next)
+    // The span and date stay in place while the charts scroll under them.
+    Column(modifier.fillMaxSize().then(swipe.detector)) {
+        Column(Modifier.padding(16.dp, 16.dp, 16.dp, 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Choice(SPANS.map { it.first to it.first.title }, view.span, viewModel::show)
+            PeriodBar(view, history, viewModel)
+        }
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp, 8.dp, 16.dp, 16.dp)
+                .graphicsLayer { translationX = swipe.offset },
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val loaded = history
+            if (loaded == null) {
+                Text(stringResource(R.string.loading))
+            } else {
+                HistoryScreen(loaded) { SleepPatternCard(loaded, daysOff, viewModel::setDaysOff) }
+            }
         }
     }
 }
 
+private class Swipe(
+    val detector: Modifier,
+    private val shift: Animatable<Float, AnimationVector1D>,
+) {
+    val offset get() = shift.value
+}
+
+/** The page follows the finger. A chart only takes a drag after a touch and hold, for reading exact values. */
+@Composable
+private fun rememberSwipe(
+    isLatest: Boolean,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+): Swipe {
+    val shift = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val latest by rememberUpdatedState(isLatest)
+    val detector =
+        Modifier.pointerInput(Unit) {
+            val far = 72.dp.toPx()
+            detectHorizontalDragGestures(
+                onDragEnd = {
+                    val moved = shift.value
+                    when {
+                        moved > far -> onPrevious()
+                        moved < -far && !latest -> onNext()
+                    }
+                    scope.launch { shift.animateTo(0f) }
+                },
+                onDragCancel = { scope.launch { shift.animateTo(0f) } },
+            ) { change, amount ->
+                change.consume()
+                // Resists at the latest period, as there is nothing after it.
+                val step = if (latest && shift.value + amount < 0) amount / 4 else amount
+                scope.launch { shift.snapTo(shift.value + step) }
+            }
+        }
+    return remember(shift) { Swipe(detector, shift) }
+}
+
+@Composable
+private fun PeriodBar(
+    view: HistoryView,
+    history: History?,
+    viewModel: HistoryViewModel,
+) {
+    var isPicking by rememberSaveable { mutableStateOf(false) }
+    val span = view.span
+    val isLatest = lastDay(view, LocalDate.now()) >= LocalDate.now()
+    val last = lastDay(view, LocalDate.now())
+    val (previous, next) = span.stepNames
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(viewModel::previous) { Icon(painterResource(R.drawable.ic_chevron_left), stringResource(previous)) }
+        TextButton({ isPicking = true }, Modifier.weight(1f)) {
+            Text(
+                title(span, last),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
+            )
+            Icon(painterResource(R.drawable.ic_drop_down), stringResource(R.string.choose_date))
+        }
+        IconButton(viewModel::next, enabled = !isLatest) { Icon(painterResource(R.drawable.ic_chevron_right), stringResource(next)) }
+    }
+    val worn = history?.takeIf { span == Span.DAY && it.span == Span.DAY && it.last == last && it.wornMinutes > 0 }?.wornMinutes
+    if (worn != null || !isLatest) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                worn?.let { stringResource(R.string.ring_worn, durationText(it)) } ?: "",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (!isLatest) OutlinedButton({ viewModel.showLatest(span) }) { Text(stringResource(R.string.today)) }
+        }
+    }
+    if (isPicking) {
+        DayDialog(
+            shown = last,
+            onChoose = {
+                isPicking = false
+                viewModel.showDay(it)
+            },
+            onCancel = { isPicking = false },
+        )
+    }
+}
+
+/** Days are passed as epoch days, which the picker reports as midnight UTC whatever the time zone. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DayDialog(
+    shown: LocalDate?,
+    onChoose: (LocalDate) -> Unit,
+    onCancel: () -> Unit,
+) {
+    val today = remember { LocalDate.now() }
+    val picker =
+        rememberDatePickerState(
+            initialSelectedDateMillis = shown?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
+            selectableDates =
+                object : SelectableDates {
+                    override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis.toDay() <= today
+
+                    override fun isSelectableYear(year: Int) = year <= today.year
+                },
+        )
+    DatePickerDialog(
+        onDismissRequest = onCancel,
+        confirmButton = {
+            val chosen = picker.selectedDateMillis
+            TextButton({ chosen?.let { onChoose(it.toDay()) } }, enabled = chosen != null) { Text(stringResource(R.string.ok)) }
+        },
+        dismissButton = { TextButton(onCancel) { Text(stringResource(R.string.cancel)) } },
+    ) {
+        DatePicker(picker)
+    }
+}
+
+private fun Long.toDay(): LocalDate = Instant.ofEpochMilli(this).atOffset(ZoneOffset.UTC).toLocalDate()
+
+private val SPANS = listOf(Span.DAY to R.string.day, Span.WEEK to R.string.week, Span.MONTH to R.string.month, Span.YEAR to R.string.year)
+
+private val Span.title get() = SPANS.first { it.first == this }.second
+
+private val Span.stepNames: Pair<Int, Int>
+    get() =
+        when (this) {
+            Span.DAY -> R.string.previous_day to R.string.next_day
+            Span.WEEK -> R.string.previous_week to R.string.next_week
+            Span.MONTH -> R.string.previous_month to R.string.next_month
+            Span.YEAR -> R.string.previous_year to R.string.next_year
+        }
+
 @Composable
 private fun HistoryScreen(
     history: History,
-    onEarlier: () -> Unit,
-    onLater: () -> Unit,
     sleepPattern: @Composable () -> Unit,
 ) {
-    Text(
-        title(history),
-        style = MaterialTheme.typography.headlineSmall,
-        modifier = Modifier.semantics { heading() },
-    )
-    if (history.span == Span.DAY && history.wornMinutes > 0) Text(stringResource(R.string.ring_worn, durationText(history.wornMinutes)))
     when (history.span) {
         Span.DAY -> {
             SleepChart(history.nights.single(), history.zone)
@@ -107,18 +261,30 @@ private fun HistoryScreen(
     HeartRateChart(history)
     StepsChart(history)
     history.activeEnergy?.let { ActiveEnergyChart(history, it) }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        TextButton(onEarlier) { Text(stringResource(R.string.earlier)) }
-        TextButton(onLater, enabled = !history.isLatest) { Text(stringResource(R.string.later)) }
-    }
 }
 
+/** The year only when it isn't this one, to keep the title on one line. */
 @Composable
-private fun title(history: History): String {
-    val medium = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-    return when (history.span) {
-        Span.DAY -> history.last.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))
-        else -> stringResource(R.string.date_range, history.first.format(medium), history.last.format(medium))
+private fun title(
+    span: Span,
+    last: LocalDate,
+): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val thisYear = LocalDate.now().year
+    val first = last.minusDays(span.days - 1)
+
+    fun format(
+        day: LocalDate,
+        skeleton: String,
+    ): String {
+        val withYear = first.year != thisYear || last.year != thisYear
+        return day.format(
+            DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, if (withYear) "${skeleton}y" else skeleton), locale),
+        )
+    }
+    return when (span) {
+        Span.DAY -> format(last, "EEEEdMMMM")
+        else -> stringResource(R.string.date_range, format(first, "dMMM"), format(last, "dMMM"))
     }
 }
 

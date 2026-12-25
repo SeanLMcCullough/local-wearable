@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
@@ -22,23 +23,32 @@ import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+
+/** What the History tab shows: [span]s ending on a day, or ending today if [anchor] is null. */
+data class HistoryView(
+    val span: Span = Span.DAY,
+    val anchor: LocalDate? = null,
+)
 
 class HistoryViewModel(
     application: Application,
-    private val span: Span,
 ) : AndroidViewModel(application) {
     private val dao = (application as WearableApp).dao
     private val savedDaysOff = (application as WearableApp).daysOff
     val daysOff = savedDaysOff.days
-    private val pagesBack = MutableStateFlow(0L)
+    private val _view = MutableStateFlow(HistoryView())
+    val view = _view.asStateFlow()
 
-    /** Null until the first read from storage. */
+    /** Null until the first read from storage, and while another period loads. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val history =
-        pagesBack
-            .flatMapLatest { pages ->
+        _view
+            .flatMapLatest { view ->
                 val zone = ZoneId.systemDefault()
-                val last = LocalDate.now(zone).minusDays(pages * span.days)
+                val span = view.span
+                val today = LocalDate.now(zone)
+                val last = lastDay(view, today)
                 val from = last.minusDays(span.days - 1).atStartOfDay(zone).toEpochSecond()
                 val until = last.plusDays(1).atStartOfDay(zone).toEpochSecond()
                 combine(
@@ -50,7 +60,7 @@ class HistoryViewModel(
                 ) { heartRate, steps, sleep, profile, daysOff ->
                     val active =
                         profile?.let { it.unit to activeByMinute(it, from, until, heartRate, steps, sleep) }
-                    historyOf(span, last, pages == 0L, zone, heartRate, steps, active, sleep, dao.firstAt() ?: Long.MAX_VALUE, daysOff)
+                    historyOf(span, last, last == today, zone, heartRate, steps, active, sleep, dao.firstAt() ?: Long.MAX_VALUE, daysOff)
                 }
             }.flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -79,7 +89,40 @@ class HistoryViewModel(
 
     fun setDaysOff(days: Set<DayOfWeek>) = savedDaysOff.set(days)
 
-    fun earlier() = pagesBack.update { it + 1 }
+    /** Keeps the chosen day in view, so that a week shows the week around the day being looked at. */
+    fun show(span: Span) = change { it.copy(span = span) }
 
-    fun later() = pagesBack.update { (it - 1).coerceAtLeast(0) }
+    fun showLatest(span: Span) = change { HistoryView(span) }
+
+    fun showDay(day: LocalDate) = change { it.copy(anchor = day) }
+
+    fun previous() = change { it.copy(anchor = lastDay(it, today()).minusDays(it.span.days)) }
+
+    fun next() = change { it.copy(anchor = lastDay(it, today()).plusDays(it.span.days)) }
+
+    /** Keeps the day, so that going from a day to its month and back returns to it. */
+    private fun change(to: (HistoryView) -> HistoryView) =
+        _view.update {
+            to(it).let { view ->
+                if (view.anchor?.let { it >= today() } ==
+                    true
+                ) {
+                    view.copy(anchor = null)
+                } else {
+                    view
+                }
+            }
+        }
+
+    private fun today() = LocalDate.now(ZoneId.systemDefault())
+}
+
+/** Periods line up with today, so the latest always ends today. */
+internal fun lastDay(
+    view: HistoryView,
+    today: LocalDate,
+): LocalDate {
+    val anchor = view.anchor ?: return today
+    val periods = Math.floorDiv(ChronoUnit.DAYS.between(anchor, today), view.span.days)
+    return today.minusDays(periods.coerceAtLeast(0) * view.span.days)
 }
