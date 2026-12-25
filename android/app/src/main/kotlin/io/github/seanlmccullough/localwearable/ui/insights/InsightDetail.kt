@@ -138,8 +138,9 @@ private fun RangeBar(
 ) {
     val colors = MaterialTheme.colorScheme
     val surface = colors.surfaceContainerHighest
-    val track = trackFor(colors.onSurface, surface)
-    val range = trackFor(colors.primary, surface)
+    // The usual range in the dial's colour, the rest as its track, and this day as a dot ringed in the card colour.
+    val range = fillFor(colors.primary, colors.onSurface, surface)
+    val track = trackFor(range, surface)
     Canvas(Modifier.fillMaxWidth().height(12.dp)) {
         val low = usual.value - 3 * usual.spread
         val span = 6 * usual.spread
@@ -153,7 +154,9 @@ private fun RangeBar(
             Offset(x(usual.value - usual.spread), top),
             Size(x(usual.value + usual.spread) - x(usual.value - usual.spread), bar),
         )
-        drawCircle(colors.onSurface, size.height / 2, Offset(x(value), size.height / 2))
+        val dot = Offset(x(value), size.height / 2)
+        drawCircle(surface, size.height / 2 + 2.dp.toPx(), dot)
+        drawCircle(colors.onSurface, size.height / 2, dot)
     }
 }
 

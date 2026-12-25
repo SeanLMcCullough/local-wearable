@@ -3,6 +3,7 @@ package io.github.seanlmccullough.localwearable.ui.insights
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,7 +48,7 @@ internal fun Dial(
     description: String,
     modifier: Modifier = Modifier,
 ) {
-    val fill = MaterialTheme.colorScheme.primary
+    val fill = fillFor(MaterialTheme.colorScheme.primary, LocalContentColor.current, surface)
     val track = remember(fill, surface) { trackFor(fill, surface) }
     val height = width / 2 + stroke / 2
     Box(modifier.size(width, height).semantics { contentDescription = description }, contentAlignment = Alignment.BottomCenter) {
@@ -79,6 +80,16 @@ internal fun Dial(
         Text(score?.toString() ?: "–", style = numberStyle)
     }
 }
+
+/**
+ * The accent if it stands out at least 3 to 1 on [surface], else [content], the text colour there, which
+ * always does. Phones with a grey theme give an accent close to the card it sits on.
+ */
+internal fun fillFor(
+    accent: Color,
+    content: Color,
+    surface: Color,
+): Color = if (contrast(accent, surface) >= 3f) accent else content
 
 /** WCAG contrast between two colours, from 1 to 21. */
 internal fun contrast(
