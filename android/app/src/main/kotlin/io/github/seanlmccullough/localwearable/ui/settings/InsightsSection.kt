@@ -27,6 +27,8 @@ internal fun InsightsSection(
     onChange: (Boolean) -> Unit,
     notifies: Boolean,
     onNotifiesChange: (Boolean) -> Unit,
+    reminds: Boolean,
+    onRemindsChange: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -35,6 +37,13 @@ internal fun InsightsSection(
     if (isOn) {
         Toggle(R.string.insights_notify, notifies) { wantsOn ->
             onNotifiesChange(wantsOn)
+            val needsAsking =
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            if (wantsOn && needsAsking) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        Toggle(R.string.check_in_remind, reminds) { wantsOn ->
+            onRemindsChange(wantsOn)
             val needsAsking =
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED

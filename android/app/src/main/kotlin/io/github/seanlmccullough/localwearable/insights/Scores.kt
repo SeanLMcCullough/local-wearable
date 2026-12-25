@@ -1,5 +1,6 @@
 package io.github.seanlmccullough.localwearable.insights
 
+import io.github.seanlmccullough.localwearable.data.CheckIn
 import io.github.seanlmccullough.localwearable.energy.Sex
 import java.time.Instant
 import java.time.LocalDate
@@ -53,6 +54,8 @@ data class Contributor(
 data class Score(
     val value: Int,
     val contributors: List<Contributor>,
+    /** Points added, or taken off, to match how the wearer has said they feel. */
+    val adjustment: Int = 0,
 ) {
     val band: Band get() = Band.of(value)
 }
@@ -83,6 +86,11 @@ data class DayInsights(
     val ownNights: Int,
     /** Whether the published values came from the person's own age and sex. */
     val hasProfile: Boolean,
+    val hasCheckedIn: Boolean = false,
+    /** How many check-ins Readiness learnt from. */
+    val checkIns: Int = 0,
+    /** Recent check-ins often disagreed with Readiness, so asking again would help. */
+    val seemsOff: Boolean = false,
 )
 
 /**
@@ -93,6 +101,8 @@ class Insights(
     private val readings: Readings,
     private val sex: Sex?,
     private val age: Int?,
+    /** By local day, as days since 1970. */
+    private val checkIns: Map<Long, CheckIn> = emptyMap(),
 ) {
     private val nights = mutableMapOf<LocalDate, NightFigures?>()
     private val days = mutableMapOf<LocalDate, DayFigures?>()
@@ -112,7 +122,8 @@ class Insights(
         now: Instant,
     ): DayInsights {
         val learning = learning(day, now)
-        val readinessToday = readiness(day, now, learning)
+        val calibration = calibration(day, now)
+        val readinessToday = readiness(day, now, learning)?.let { calibration.apply(it) }
         val history =
             (0 until Tuning.Resilience.DAYS).mapNotNull { back ->
                 if (back == 0) readinessToday else readiness(day.minusDays(back.toLong()), now, learning(day.minusDays(back.toLong()), now))
@@ -132,7 +143,45 @@ class Insights(
             isLearning = learning.isLearning,
             ownNights = learning.ownNights,
             hasProfile = sex != null && age != null,
+            hasCheckedIn = day.toEpochDay() in checkIns,
+            checkIns = calibration.count,
+            seemsOff = calibration.seemsOff,
         )
+    }
+
+    private class Calibration(
+        val count: Int,
+        val points: Int,
+        val seemsOff: Boolean,
+    ) {
+        fun apply(score: Score): Score =
+            if (points == 0) score else score.copy(value = (score.value + points).coerceIn(0, 100), adjustment = points)
+    }
+
+    /**
+     * How far Readiness has been from the wearer's own answer to "How well could you handle a demanding day?"
+     * over check-ins before [day]. Compared with the score before any adjustment, so it doesn't chase itself.
+     */
+    private fun calibration(
+        day: LocalDate,
+        now: Instant,
+    ): Calibration {
+        val first = day.minusDays(Tuning.USUAL_DAYS.toLong()).toEpochDay()
+        val gaps =
+            checkIns.values
+                .filter { it.day in first until day.toEpochDay() }
+                .sortedBy { it.day }
+                .mapNotNull { checkIn ->
+                    val date = LocalDate.ofEpochDay(checkIn.day)
+                    readiness(date, now, learning(date, now))?.let { (checkIn.capable - 1) * 25.0 - it.value }
+                }
+        val n = gaps.size
+        val recent = gaps.takeLast(Tuning.CheckIns.RECENT)
+        val seemsOff = recent.count { abs(it) >= Tuning.CheckIns.OFF_BY } >= Tuning.CheckIns.OFF_OF
+        if (n < Tuning.CheckIns.ADJUST_AFTER) return Calibration(n, 0, seemsOff)
+        val strength = minOf(1.0, n.toDouble() / Tuning.CheckIns.FULL_AFTER)
+        val points = (median(gaps) * Tuning.CheckIns.SHARE * strength).roundToInt()
+        return Calibration(n, points.coerceIn(-Tuning.CheckIns.MOST_POINTS, Tuning.CheckIns.MOST_POINTS), seemsOff)
     }
 
     private data class Learning(

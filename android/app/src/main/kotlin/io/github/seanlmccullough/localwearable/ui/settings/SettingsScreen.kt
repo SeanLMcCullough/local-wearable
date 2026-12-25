@@ -63,6 +63,7 @@ fun SettingsRoute(
     val insights = (LocalContext.current.applicationContext as WearableApp).insightsSetting
     val insightsOn by insights.isOn.collectAsStateWithLifecycle()
     val insightsNotify by insights.notifies.collectAsStateWithLifecycle()
+    val insightsReminds by insights.reminds.collectAsStateWithLifecycle()
     val appearanceSetting = (LocalContext.current.applicationContext as WearableApp).appearance
     val appearance by appearanceSetting.appearance.collectAsStateWithLifecycle()
     val isSharingEnergy by viewModel.isSharingEnergy.collectAsStateWithLifecycle()
@@ -178,7 +179,7 @@ fun SettingsRoute(
                 }
 
                 SettingsPage.INSIGHTS -> {
-                    InsightsSection(insightsOn, insights::set, insightsNotify, insights::setNotifies)
+                    InsightsSection(insightsOn, insights::set, insightsNotify, insights::setNotifies, insightsReminds, insights::setReminds)
                 }
 
                 SettingsPage.APPEARANCE -> {

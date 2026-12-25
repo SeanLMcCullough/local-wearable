@@ -10,6 +10,8 @@ class DatabaseSource(
     private val dao: WearableDao,
     private val locationDao: LocationDao,
 ) : ExportSource {
+    override suspend fun checkIns(fromDay: Long) = dao.checkIns(fromDay)
+
     override suspend fun rings() = dao.rings()
 
     override suspend fun page(

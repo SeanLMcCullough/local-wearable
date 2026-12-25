@@ -151,6 +151,19 @@ abstract class WearableDao {
     @Query("SELECT * FROM ring WHERE isExtra LIMIT 1")
     abstract suspend fun extraRing(): Ring?
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun add(checkIn: CheckIn)
+
+    /** From [fromDay], days since 1970, oldest first. */
+    @Query("SELECT * FROM check_in WHERE day >= :fromDay ORDER BY day")
+    abstract fun observeCheckIns(fromDay: Long): Flow<List<CheckIn>>
+
+    @Query("SELECT * FROM check_in WHERE day >= :fromDay ORDER BY day")
+    abstract suspend fun checkIns(fromDay: Long): List<CheckIn>
+
+    @Query("SELECT COUNT(*) FROM check_in")
+    abstract suspend fun checkInCount(): Int
+
     /** Heart rates the ring never measured, stored before they were recognised. */
     @Query("DELETE FROM reading WHERE metric = 1 AND (value < 25 OR value > 240)")
     abstract suspend fun deleteImpossibleHeartRates()
@@ -541,8 +554,9 @@ abstract class WearableDao {
         BatteryLevel::class,
         ComparedReading::class,
         Pause::class,
+        CheckIn::class,
     ],
-    version = 12,
+    version = 13,
 )
 @TypeConverters(Converters::class)
 abstract class WearableDatabase : RoomDatabase() {
@@ -566,7 +580,18 @@ abstract class WearableDatabase : RoomDatabase() {
                     BATTERY,
                     HEART_RATE_SETTING,
                     TWO_RINGS,
+                    CHECK_IN,
                 ).build()
+
+        private val CHECK_IN =
+            object : Migration(12, 13) {
+                override fun migrate(db: SupportSQLiteDatabase) =
+                    db.execSQL(
+                        "CREATE TABLE check_in (day INTEGER NOT NULL, at INTEGER NOT NULL, refreshing INTEGER NOT NULL, " +
+                            "energy INTEGER NOT NULL, calm INTEGER NOT NULL, comfort INTEGER NOT NULL, capable INTEGER NOT NULL, " +
+                            "tags TEXT NOT NULL, readiness INTEGER, sleep INTEGER, activity INTEGER, PRIMARY KEY(day))",
+                    )
+            }
 
         private val TWO_RINGS =
             object : Migration(11, 12) {

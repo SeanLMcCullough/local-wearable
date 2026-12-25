@@ -81,6 +81,15 @@ fun InsightDetail(
                 readinessWhy(insights)?.let { Text(it, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
+        score?.adjustment?.takeIf { it != 0 }?.let {
+            Text(
+                stringResource(if (it > 0) R.string.adjusted_up else R.string.adjusted_down, kotlin.math.abs(it), insights.checkIns),
+                Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (score != null) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {

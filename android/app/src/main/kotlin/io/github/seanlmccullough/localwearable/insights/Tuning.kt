@@ -124,6 +124,25 @@ object Tuning {
      */
     const val OVERNIGHT_QUANTILE = 25
 
+    /** How check-ins shape Readiness. Each answer is 1 to 5, read as 0 to 100. */
+    object CheckIns {
+        /** Check-ins before Readiness is adjusted at all, and before the adjustment is at full strength. */
+        const val ADJUST_AFTER = 7
+        const val FULL_AFTER = 14
+
+        /** Readiness moves this share of the way to how the wearer says they feel, and never more than [MOST_POINTS]. */
+        const val SHARE = 0.5
+        const val MOST_POINTS = 15
+
+        /** The score seems off when it and the answer differ by this much on [OFF_OF] of the last [RECENT] check-ins. */
+        const val OFF_BY = 25
+        const val OFF_OF = 3
+        const val RECENT = 5
+
+        /** The morning reminder waits until this hour. */
+        const val REMIND_FROM_HOUR = 7
+    }
+
     /** Fewest heart rate readings, one each 6 minutes, for an overnight value: an hour. */
     const val FEWEST_NIGHT_READINGS = 10
 

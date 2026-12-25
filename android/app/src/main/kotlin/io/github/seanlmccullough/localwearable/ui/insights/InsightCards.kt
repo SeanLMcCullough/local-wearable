@@ -83,6 +83,7 @@ fun TodayInsights(
     onOpen: (ScoreKind) -> Unit,
     onAddProfile: () -> Unit,
     onOpenNight: () -> Unit,
+    onCheckIn: () -> Unit = {},
 ) {
     var isExplaining by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -105,6 +106,7 @@ fun TodayInsights(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.readiness), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                    CheckInButton(onCheckIn)
                     if (insights?.isLearning == true) LearningButton { isExplaining = true }
                 }
                 Text(
@@ -116,14 +118,22 @@ fun TodayInsights(
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        SmallScore(ScoreKind.SLEEP, insights?.sleep, insights?.let { sleepCaption(it) }, isLoading, Modifier.weight(1f)) {
+        SmallScore(ScoreKind.SLEEP, insights?.sleep, insights?.let { sleepCaption(it) }, isLoading, Modifier.weight(1f), onCheckIn) {
             onOpen(ScoreKind.SLEEP)
         }
-        SmallScore(ScoreKind.ACTIVITY, insights?.activity, insights?.let { activityCaption(it) }, isLoading, Modifier.weight(1f)) {
+        SmallScore(
+            ScoreKind.ACTIVITY,
+            insights?.activity,
+            insights?.let { activityCaption(it) },
+            isLoading,
+            Modifier.weight(1f),
+            onCheckIn,
+        ) {
             onOpen(ScoreKind.ACTIVITY)
         }
     }
     if (insights == null) return
+    if (insights.seemsOff && !insights.hasCheckedIn) CheckInPrompt(insights, onCheckIn)
     if (insights.notes.isNotEmpty()) UnusualCard(insights.notes, onOpenNight)
     if (isExplaining) LearningDialog(insights, onAddProfile) { isExplaining = false }
 }
@@ -135,6 +145,7 @@ private fun SmallScore(
     caption: String?,
     isLoading: Boolean,
     modifier: Modifier,
+    onCheckIn: () -> Unit,
     onClick: () -> Unit,
 ) {
     val surface = MaterialTheme.colorScheme.surfaceContainerHighest
@@ -144,7 +155,10 @@ private fun SmallScore(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(stringResource(kind.title), Modifier.fillMaxWidth(), style = MaterialTheme.typography.labelLarge)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(kind.title), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                CheckInButton(onCheckIn)
+            }
             Dial(score?.value, SMALL_DIAL, 9.dp, surface, MaterialTheme.typography.titleLarge, scoreDescription(kind, score))
             Text(
                 score?.band?.let { stringResource(it.title) } ?: if (isLoading) "" else stringResource(R.string.no_data),
@@ -158,6 +172,40 @@ private fun SmallScore(
                     textAlign = TextAlign.Center,
                 )
             }
+        }
+    }
+}
+
+@Composable
+internal fun CheckInButton(onClick: () -> Unit) {
+    IconButton(onClick, Modifier.size(32.dp)) {
+        Icon(painterResource(R.drawable.ic_pencil), stringResource(R.string.check_in_action), Modifier.size(18.dp))
+    }
+}
+
+/** Shown only when recent check-ins and Readiness disagreed, and not yet answered today. */
+@Composable
+private fun CheckInPrompt(
+    insights: DayInsights,
+    onCheckIn: () -> Unit,
+) {
+    Card(onClick = onCheckIn, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.padding(16.dp, 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(R.drawable.ic_pencil), null, Modifier.size(20.dp))
+            Text(
+                stringResource(R.string.check_in_prompt, insights.readiness?.band?.let { stringResource(it.title) } ?: ""),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                stringResource(R.string.check_in_action_short),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }

@@ -27,7 +27,7 @@ This is an unofficial, independent project, not made or endorsed by Kmart, Targe
 - **Exercise tracking** with heart rate every second, and how hard you worked.
 - **Detailed sleep recording** of one night, with a report to keep or share as a PDF.
 - **Trends** over a week, month or year, and a note when a night is unusual for you.
-- **Readiness, Sleep and Activity scores,** experimental and off until turned on, each compared with your own usual range.
+- **Readiness, Sleep and Activity scores,** experimental and off until turned on, each compared with your own usual range, with a 30-second morning check-in that helps them fit you.
 - **Two rings at once,** to compare them, and a way to pause a ring while someone borrows it.
 - **Notifications** for a low battery or a step goal, and a **home screen widget**.
 - **Sharing** with Health Connect, Home Assistant, and any spreadsheet through CSV export.

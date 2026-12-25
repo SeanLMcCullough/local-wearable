@@ -1,5 +1,6 @@
 package io.github.seanlmccullough.localwearable.export
 
+import io.github.seanlmccullough.localwearable.data.CheckIn
 import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.data.Reading
 import io.github.seanlmccullough.localwearable.data.Ring
@@ -163,6 +164,23 @@ class ExportTest {
     fun `energy and location are left out unless asked for`() =
         runTest {
             val (_, files) = export(FakeSource(emptyList(), listOf(LocationPoint(1_767_286_800, 1.0, 2.0, 3f, null))))
-            assertEquals(setOf("README.txt", "heart_rate.csv", "steps.csv", "blood_oxygen.csv", "sleep_stages.csv"), files.keys)
+            assertEquals(
+                setOf("README.txt", "heart_rate.csv", "steps.csv", "blood_oxygen.csv", "sleep_stages.csv", "check_ins.csv"),
+                files.keys,
+            )
+        }
+
+    @Test
+    fun `check-ins are exported as answered`() =
+        runTest {
+            val checkIn = CheckIn(20_468, 1_768_438_800, 2, 3, 4, 5, 1, "ALCOHOL,TRAVEL", 72, 61, null)
+            val source =
+                object : ExportSource by FakeSource(emptyList(), emptyList()) {
+                    override suspend fun checkIns(fromDay: Long) = listOf(checkIn)
+                }
+            val (_, files) = export(source)
+            val csv = files.getValue("check_ins.csv")
+            assertEquals("date,time_utc,refreshing,energy,calm,comfort,capable,tags,readiness,sleep,activity", csv[0])
+            assertEquals("2026-01-15,2026-01-15T01:00:00Z,2,3,4,5,1,ALCOHOL TRAVEL,72,61,", csv[1])
         }
 }

@@ -1,5 +1,6 @@
 package io.github.seanlmccullough.localwearable.export
 
+import io.github.seanlmccullough.localwearable.data.CheckIn
 import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.data.Reading
 import io.github.seanlmccullough.localwearable.data.Ring
@@ -32,6 +33,9 @@ interface ExportSource {
         from: Long,
         until: Long,
     ): Map<Long, Double>?
+
+    /** Check-ins from [fromDay], days since 1970, oldest first. */
+    suspend fun checkIns(fromDay: Long): List<CheckIn> = emptyList()
 
     /** The next [limit] points in order of time, later than [after]. */
     suspend fun locations(
@@ -99,12 +103,24 @@ class Export(
                 }
             }
             if (includeEnergy) file("active_energy_estimate.csv") { writeEnergy(it, days) }
+            file("check_ins.csv") { writeCheckIns(it) }
             if (includeLocation) {
                 file("location.csv") { writeLocationCsv(it) }
                 file("location.gpx") { writeGpx(it) }
             }
         }
         return count
+    }
+
+    private suspend fun writeCheckIns(csv: Writer) {
+        csv.write("date,time_utc,refreshing,energy,calm,comfort,capable,tags,readiness,sleep,activity\n")
+        for (c in source.checkIns(from / 86_400 - 1)) {
+            val date = LocalDate.ofEpochDay(c.day)
+            if (date.startSeconds() < from || date.startSeconds() >= until) continue
+            val time = Instant.ofEpochSecond(c.at).toString()
+            csv.write("$date,$time,${c.refreshing},${c.energy},${c.calm},${c.comfort},${c.capable},${c.tags.replace(',', ' ')},")
+            csv.write("${c.readiness ?: ""},${c.sleep ?: ""},${c.activity ?: ""}\n")
+        }
     }
 
     /** One local day at a time, because a workout's readings have to be looked at together. */
@@ -223,6 +239,12 @@ class Export(
             active_energy_estimate.csv is only there if you asked for it. It is this app's rough
             estimate of energy used above resting, in kcal for each minute, based on the profile
             you had when you exported.
+
+            check_ins.csv has your morning check-ins, as answered. Each answer is 1 to 5, worst
+            first: refreshing sleep (not at all to very), energy (none to plenty), calm (very tense
+            to not at all), comfort (very sore to not at all), and capable, how well you could
+            handle a demanding day (not at all to very well). tags are what you ticked. readiness,
+            sleep and activity are the scores the app showed that morning.
 
             location.csv and location.gpx are only there if you asked for them. They show where
             your phone was, about every 15 minutes, and so reveal places such as your home.

@@ -17,6 +17,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -29,6 +30,8 @@ import io.github.seanlmccullough.localwearable.R
 import io.github.seanlmccullough.localwearable.ui.history.HistoryRoute
 import io.github.seanlmccullough.localwearable.ui.history.Span
 import io.github.seanlmccullough.localwearable.ui.history.historyViewModel
+import io.github.seanlmccullough.localwearable.ui.insights.CheckInResult
+import io.github.seanlmccullough.localwearable.ui.insights.CheckInSheet
 import io.github.seanlmccullough.localwearable.ui.insights.InsightDetail
 import io.github.seanlmccullough.localwearable.ui.insights.InsightsViewModel
 import io.github.seanlmccullough.localwearable.ui.insights.PeriodSummary
@@ -40,6 +43,7 @@ import io.github.seanlmccullough.localwearable.ui.recording.RecordingRoute
 import io.github.seanlmccullough.localwearable.ui.recording.RecordingViewModel
 import io.github.seanlmccullough.localwearable.ui.settings.SettingsPage
 import io.github.seanlmccullough.localwearable.ui.settings.SettingsRoute
+import kotlinx.coroutines.launch
 
 private enum class Page(
     val title: Int,
@@ -51,7 +55,11 @@ private enum class Page(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppScreen(viewModel: TodayViewModel = viewModel()) {
+fun AppScreen(
+    viewModel: TodayViewModel = viewModel(),
+    opensCheckIn: Boolean = false,
+    onCheckInOpened: () -> Unit = {},
+) {
     val today by viewModel.today.collectAsStateWithLifecycle()
     var page by rememberSaveable { mutableStateOf(Page.TODAY) }
     var settingsPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
@@ -61,6 +69,27 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
     val dayInsights by insights.today.collectAsStateWithLifecycle()
     val isInsightsOn by insights.isOn.collectAsStateWithLifecycle()
     var insightPage by rememberSaveable { mutableStateOf<ScoreKind?>(null) }
+    var isCheckingIn by rememberSaveable { mutableStateOf(false) }
+    var checkInResult by remember { mutableStateOf<CheckInResult?>(null) }
+    val scope = rememberCoroutineScope()
+    // A tapped reminder opens the check-in on Today.
+    LaunchedEffect(opensCheckIn) {
+        if (opensCheckIn) {
+            page = Page.TODAY
+            isCheckingIn = true
+            onCheckInOpened()
+        }
+    }
+    if (isCheckingIn) {
+        CheckInSheet(
+            result = checkInResult,
+            onSave = { answers, tags -> scope.launch { checkInResult = insights.saveCheckIn(answers, tags) } },
+            onClose = {
+                isCheckingIn = false
+                checkInResult = null
+            },
+        )
+    }
     val openProfile = {
         insightPage = null
         page = Page.SETTINGS
@@ -147,6 +176,7 @@ fun AppScreen(viewModel: TodayViewModel = viewModel()) {
                                     history.showLatest(Span.DAY)
                                     page = Page.HISTORY
                                 },
+                                onCheckIn = { isCheckingIn = true },
                             )
                         }
                     },

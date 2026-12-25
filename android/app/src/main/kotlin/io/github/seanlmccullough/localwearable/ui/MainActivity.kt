@@ -1,5 +1,6 @@
 package io.github.seanlmccullough.localwearable.ui
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -11,13 +12,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.seanlmccullough.localwearable.WearableApp
 
 class MainActivity : ComponentActivity() {
+    /** Set when a check-in reminder opened the app. */
+    private var opensCheckIn by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        opensCheckIn = intent?.getBooleanExtra(OPEN_CHECK_IN, false) == true
         enableEdgeToEdge()
         setContent {
             AppTheme { isDark ->
@@ -31,11 +38,19 @@ class MainActivity : ComponentActivity() {
                         }
                     enableEdgeToEdge(style, style)
                 }
-                AppScreen()
+                AppScreen(opensCheckIn = opensCheckIn, onCheckInOpened = { opensCheckIn = false })
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(OPEN_CHECK_IN, false)) opensCheckIn = true
+    }
 }
+
+/** Marks the intent of a check-in reminder. */
+const val OPEN_CHECK_IN = "openCheckIn"
 
 /** The wearer's choice of colours and of light or dark, which follow the phone unless changed. */
 @Composable

@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.seanlmccullough.localwearable.WearableApp
+import io.github.seanlmccullough.localwearable.data.CheckIn
+import io.github.seanlmccullough.localwearable.data.CheckInTag
 import io.github.seanlmccullough.localwearable.data.Metric
 import io.github.seanlmccullough.localwearable.energy.Sex
 import io.github.seanlmccullough.localwearable.insights.DayInsights
@@ -52,16 +54,18 @@ class InsightsViewModel(
         val from = first.minusDays(lookBack).atStartOfDay(zone).toEpochSecond()
         val until = last.plusDays(1).atStartOfDay(zone).toEpochSecond()
         val dao = app.dao
-        return combine(
-            dao.observeReadings(Metric.HEART_RATE, from, until),
-            dao.observeReadings(Metric.STEPS, from, until),
-            dao.observeReadings(Metric.SLEEP_STAGE, from, until),
-            dao.observeReadings(Metric.BLOOD_OXYGEN, from, until),
-            dao.observeProfile(),
-        ) { heartRate, steps, sleep, oxygen, profile ->
+        val readings =
+            combine(
+                dao.observeReadings(Metric.HEART_RATE, from, until),
+                dao.observeReadings(Metric.STEPS, from, until),
+                dao.observeReadings(Metric.SLEEP_STAGE, from, until),
+                dao.observeReadings(Metric.BLOOD_OXYGEN, from, until),
+                dao.observeProfile(),
+            ) { heartRate, steps, sleep, oxygen, profile -> Readings(heartRate, steps, sleep, oxygen, zone) to profile }
+        return combine(readings, dao.observeCheckIns(first.minusDays(lookBack).toEpochDay())) { (readings, profile), checkIns ->
             val sex = profile?.sex?.takeIf { it != Sex.UNSPECIFIED }
             val age = profile?.let { LocalDate.now(zone).year - it.birthYear }
-            Insights(Readings(heartRate, steps, sleep, oxygen, zone), sex, age)
+            Insights(readings, sex, age, checkIns.associateBy { it.day })
         }
     }
 
@@ -110,4 +114,39 @@ class InsightsViewModel(
     }
 
     fun setOn(on: Boolean) = app.insightsSetting.set(on)
+
+    /** Keeps the answers as given, with the scores shown this morning, and says how it compared. */
+    suspend fun saveCheckIn(
+        answers: List<Int>,
+        tags: Set<CheckInTag>,
+    ): CheckInResult {
+        val shown = today.value
+        val day = LocalDate.now().toEpochDay()
+        val (refreshing, energy, calm, comfort, capable) = answers
+        app.dao.add(
+            CheckIn(
+                day = day,
+                at = Instant.now().epochSecond,
+                refreshing = refreshing,
+                energy = energy,
+                calm = calm,
+                comfort = comfort,
+                capable = capable,
+                tags = tags.joinToString(",") { it.name },
+                readiness = shown?.readiness?.value,
+                sleep = shown?.sleep?.value,
+                activity = shown?.activity?.value,
+            ),
+        )
+        val felt = (capable - 1) * 25
+        val compared =
+            shown?.readiness?.value?.let {
+                when {
+                    felt <= it - Tuning.CheckIns.OFF_BY -> -1
+                    felt >= it + Tuning.CheckIns.OFF_BY -> 1
+                    else -> 0
+                }
+            }
+        return CheckInResult(app.dao.checkInCount(), compared)
+    }
 }

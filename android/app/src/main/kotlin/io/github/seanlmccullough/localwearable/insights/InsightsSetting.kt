@@ -16,6 +16,18 @@ class InsightsSetting(
     private val _notifies = MutableStateFlow(preferences.getBoolean(NOTIFIES, false))
     val notifies = _notifies.asStateFlow()
 
+    private val _reminds = MutableStateFlow(preferences.getBoolean(REMINDS, false))
+    val reminds = _reminds.asStateFlow()
+
+    fun setReminds(on: Boolean) {
+        preferences.edit { putBoolean(REMINDS, on) }
+        _reminds.value = on
+    }
+
+    internal fun remindedOn(): LocalDate? = preferences.getLong(REMINDED_ON, -1).takeIf { it >= 0 }?.let(LocalDate::ofEpochDay)
+
+    internal fun setRemindedOn(day: LocalDate) = preferences.edit { putLong(REMINDED_ON, day.toEpochDay()) }
+
     fun set(on: Boolean) {
         preferences.edit { putBoolean(ON, on) }
         _isOn.value = on
@@ -38,5 +50,7 @@ class InsightsSetting(
         const val ON = "on"
         const val NOTIFIES = "notifies"
         const val NOTIFIED_ON = "notifiedOn"
+        const val REMINDS = "reminds"
+        const val REMINDED_ON = "remindedOn"
     }
 }

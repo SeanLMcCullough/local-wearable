@@ -143,6 +143,44 @@ class InsightsTest {
         assertNotNull(result.readiness)
     }
 
+    private fun checkIns(
+        days: Int,
+        capable: Int,
+    ) = (1..days).associate {
+        val day = today.minusDays(it.toLong()).toEpochDay()
+        day to
+            io.github.seanlmccullough.localwearable.data
+                .CheckIn(day, 0, 3, 3, 3, 3, capable, "", null, null, null)
+    }
+
+    private fun withCheckIns(
+        p: Person,
+        days: Int,
+        capable: Int,
+    ): DayInsights {
+        fun sorted(list: List<Reading>) = list.sortedBy { it.at }
+        return Insights(
+            Readings(sorted(p.heartRate), sorted(p.steps), sorted(p.sleep), sorted(p.oxygen), zone),
+            Sex.MALE,
+            45,
+            checkIns(days, capable),
+        ).on(today, now)
+    }
+
+    @Test
+    fun `check-ins pull Readiness towards how someone feels, after a week`() {
+        val plain = insights(person(30)).readiness!!.value
+        val few = withCheckIns(person(30), 5, capable = 2)
+        assertEquals(plain, few.readiness!!.value, "too few to adjust")
+        assertTrue(few.seemsOff, "but enough to see the score is off")
+        val many = withCheckIns(person(30), 14, capable = 2)
+        assertTrue(many.readiness!!.value < plain, "${many.readiness} against $plain")
+        assertEquals(-Tuning.CheckIns.MOST_POINTS, many.readiness!!.adjustment, "never more than the most")
+        val agree = withCheckIns(person(30), 14, capable = 5)
+        assertFalse(agree.seemsOff)
+        assertTrue(agree.readiness!!.adjustment in 0..10)
+    }
+
     @Test
     fun `bands match the dial`() {
         assertEquals(listOf(Band.PAY_ATTENTION, Band.FAIR, Band.GOOD, Band.OPTIMAL), listOf(59, 60, 70, 85).map(Band::of))
